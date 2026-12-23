@@ -4121,6 +4121,172 @@ if(typeof window!=='undefined'){
  })
 }
 
+// Newest first. Keep each published ID stable so the badge only returns for a new issue.
+const bulletins=[
+ {
+  id:'20261223-endless-lords',date:'2026.12.23',category:'无尽挑战',art:'crown',
+  label:'续玩与十二魔王',title:'无尽续玩，魔王降临',lead:'每轮都有一位魔王改写战场规则。',
+  notes:[
+   ['离开战场，进度自动保存','用原来的浏览器打开同一份游戏文件，点「继续无尽」回到战场。','离线时敌人不会前进。读档后，等你点击「继续战斗」才恢复计时。'],
+   ['十二位隐藏魔王','每轮随机登场一位。有的会改写植物威力，有的能让整列植物换位。','点战场上方的法则栏，暂停查看对策。遭遇过的魔王会记入图录。'],
+   ['魔王越线，立即战败','哪怕还剩三颗心，或有安魂萤守护路线，魔王越线也会结束这局。','战败只清除本局进度。最高纪录、解锁内容和魔王图录都会保留。']
+  ]
+ },
+ {
+  id:'20261223-five-waves',date:'2026.12.23',category:'无尽挑战',art:'siege',
+  label:'五波连战与首领',title:'五波连战，首领集结',lead:'阵地留到下一轮，地图和敌群都会变。',
+  notes:[
+   ['守住五波才算一轮','前四波清场后只有 1.6 秒喘息时间，尽量提前补好防线。','击退第五波的首领后，战斗暂停。你可以保留卡组或重选七张卡。'],
+   ['换图时保留防线','植物会保留位置、等级和生命。把卡移出卡组也不会铲掉场上的植物。','看看新地图上哪些植物适生，再决定要在哪一路补充火力。'],
+   ['首领也会跟着队伍前进','第 4 轮起，末波会出现多位首领。第 6 轮起，首领先锋也会沿路推进。','敌人的生命和攻击增长越来越快，植物伤害每波只增加初始值的 1%。']
+  ]
+ },
+ {
+  id:'20261223-unions',date:'2026.12.23',category:'植物图鉴',art:'union',
+  label:'配队与联合进化',title:'让植物联合进化',lead:'从 117 张植物卡中选出七张，试试新组合。',
+  notes:[
+   ['先查配方，再选亲本','在「作战图鉴」里查看联合体配方。战前选卡时，点「亲本入队」。','战斗中按 U 打开进化面板，查看每条路线还缺哪些条件。'],
+   ['试着培育雷潮王莲','把潮汐芋和雷公松种在同一路。累计击败 5 名敌人，留好 65 能量。','从第 2 波起就能让它们进化，王莲会出现在潮汐芋的位置。'],
+   ['解锁后可以直接选用','正式战斗中成功进化一次，即使战败也能保留解锁。','下次选卡就能直接带上雷潮王莲。部署要 265 能量，冷却 17 秒。']
+  ]
+ }
+]
+const bulletinKey='riot.news.v1'
+let bulletinIndex=0,readBulletin=''
+try{readBulletin=localStorage.getItem(bulletinKey)}catch{}
+window.addEventListener('storage',e=>{if(e.key===bulletinKey)readBulletin=e.newValue})
+function openBulletins(){
+ page='news';bulletinIndex=0;toastT=0
+ readBulletin=bulletins[0].id
+ try{localStorage.setItem(bulletinKey,readBulletin)}catch{}
+}
+function turnBulletin(step){
+ bulletinIndex=(bulletinIndex+step+bulletins.length)%bulletins.length
+}
+function bulletinHorn(x,y,s){
+ trans(()=>{
+  ctx.translate(x,y);ctx.rotate(-.28);ctx.scale(s,s)
+  poly([[-16,4],[-6,2],[1,24],[-10,24]],'#ff7854',K,4)
+  rect(-27,-10,26,20,7,'#fa4645',K,4)
+  poly([[-12,-10],[20,-23],[20,23],[-12,10]],grad(-21,42,cream,'#ffc134','#f58225'),K,4)
+  oval(19,0,9,24,'#ffcc40',K,4);oval(20,0,5,17,'#993e42')
+  line(-5,-8,8,-13,'#fffbd5',4)
+  for(let j=-1;j<=1;j++)line(35,j*9,43-abs(j)*2,j*15,cream,4)
+ })
+}
+function bulletinButton(){
+ const latest=bulletins[0],unread=readBulletin!==latest.id
+ const hover=zone('news',25,22,301,88,openBulletins)
+ const y=65+(down?.id==='news'?3:hover?-2:0)
+ rect(25,y-38,301,86,22,'#131933',K,4)
+ rect(25,y-43,301,85,22,grad(y-43,85,hover?'#367ca0':'#315875','#172543'),K,4)
+ rect(29,y-39,293,77,18,null,unread?gold:'#85a4b8',2)
+ bulletinHorn(74,y,.9)
+ txt('更新公告',123,y-14,27,gold,3,K,'left')
+ txt(latest.label,123,y+17,20,cream,0,K,'left',700,172)
+ if(unread){
+  rect(262,y-32,49,32,13,'#ed3757',K,3)
+  txt('新',286,y-16,20,'white')
+  sparkle(305,y-30,9+2*sin(t*4))
+ }else icon('right',300,y,.64)
+}
+// Hand-drawn cover art hints at the new enemies without revealing the hidden portraits.
+function bulletinCover(b){
+ const crown=b.art==='crown',siege=b.art==='siege'
+ const [dark,bright,accent]=crown?['#301f51','#9940ac','#ffb8f7']:siege?['#512342','#d95334','#ffdc73']:['#113b49','#299f8f','#acffce']
+ const x=517,y=168,w=944,h=206
+ trans(()=>{
+  path(()=>ctx.roundRect(x,y,w,h,23),grad(y,h,dark,bright));ctx.clip()
+  const u=1283,v=283+sin(t*2)*4
+  shine(u,v,240,accent,.66)
+  trans(()=>{
+   ctx.translate(u,v);ctx.rotate(t*.07)
+   for(let j=0;j<16;j++){
+    ctx.rotate(PI/8)
+    poly([[0,0],[350,-24],[350,21]],'#ffefa419')
+   }
+  })
+  if(crown){
+   const ink='#1b112f'
+   oval(u,v,96,96,'#f07bd8','#ffc9ed',3)
+   oval(u,v,86,86,'#672c87',cream,2)
+   trans(()=>{
+    ctx.translate(u,v);ctx.rotate(-.085)
+    for(let side of [-1,1])trans(()=>{
+     ctx.scale(side,1)
+     poly([[36,-19],[113,-49],[138,-84],[128,-16],[98,8],[156,2],[98,35],[183,93],[0,130]],ink,'#cd75ed',4)
+     poly([[84,35],[148,88],[102,80],[58,102]],'#562660')
+     line(101,-21,116,-32,'#e996fa',4)
+    })
+    poly([[-61,-32],[-60,33],[-93,110],[95,110],[66,34],[57,-36]],ink)
+    poly([[-61,-23],[-79,-79],[-37,-51],[-24,-86],[-9,-60],[4,-100],[25,-57],[70,-81],[55,-22],[-3,-7]],grad(-98,88,cream,gold,'#ee653e'),ink,6)
+    star(1,-42,21,'#d83379',ink,4,.41,3)
+    for(let side of [-1,1])trans(()=>{
+     ctx.scale(side,1)
+     poly([[5,18],[51,-1],[33,25],[14,25]],'#ff88cd')
+     line(15,17,36,9,cream,5)
+     poly([[2,78],[69,38],[47,75],[78,69],[26,109]],'#683389')
+    })
+    star(0,80,22,'#ff86e6',ink,4,.5)
+   })
+  }else if(siege){
+   titanic(2,u+89,v+37,.235)
+   titanic(1,u-54,v+26,.314)
+  }else{
+   plant(19,u-115,v+68,.87)
+   plant(20,u+109,v+75,.87)
+   plant(107,u-6,v+80,1.08)
+  }
+  for(let i=0;i<14;i++)sparkle(1052+i*29,190+(i*79)%164,4+i%5,.68+.31*sin(i+t*2),cream)
+  const shade=ctx.createLinearGradient(810,0,1195,0)
+  shade.addColorStop(0,dark);shade.addColorStop(1,dark+'00')
+  rect(x,y,w,h,23,shade)
+ })
+ rect(x,y,w,h,23,null,accent,3)
+ txt(b.category+'    /    '+b.date,558,211,22,accent,0,K,'left',800)
+ txt(b.title,556,272,47,cream,5,K,'left',900,542)
+ txt(b.lead,558,332,22,'#fffcf6',0,K,'left',700,539)
+}
+function bulletinScreen(){
+ skyGarden();rect(0,0,1600,900,0,'#10162ecb')
+ panel(87,45,1426,807,35)
+ bulletinHorn(163,110,1.22)
+ txt('更新公告',231,111,41,gold,5,K,'left')
+ roundBtn('newsClose',1436,109,home,'x',32)
+ const n=bulletins.length,b=bulletins[bulletinIndex],first=floor(bulletinIndex/4)*4
+ const firstVisible=bulletins.slice(first,first+4),step=n<4?165:127,h=step-19
+ rect(126,168,360,634,24,'#14253f','#4e6889',3)
+ firstVisible.forEach((entry,j)=>{
+  const i=first+j,y=191+step*j,on=i===bulletinIndex
+  const hover=zone('issue'+i,143,y,326,h,()=>bulletinIndex=i)
+  rect(143,y+5,326,h,18,K)
+  rect(143,y,326,h,18,on?grad(y,h,'#ffe97a','#ffac37'):hover?'#3f678c':'#263f60',on?'#fff3c4':'#496584',3)
+  const color=on?'#52243a':cream
+  txt(i===0?'本期更新':entry.category,167,y+h/2-23,20,on?'#813c2d':mint,0,K,'left')
+  txt(entry.label,166,y+h/2+21,28,color,0,K,'left',900,252)
+  icon('right',440,y+h/2,.69,color)
+ })
+ if(n>1){
+  line(158,696,453,696,'#3b5371',2)
+  roundBtn('prevNews',198,748,()=>turnBulletin(-1),'left',29)
+  roundBtn('nextNews',414,748,()=>turnBulletin(1),'right',29)
+  txt((bulletinIndex+1)+'   /   '+n,306,749,24,cream)
+ }
+ bulletinCover(b)
+ b.notes.forEach(([title,detail,extra],i)=>{
+  const y=410+i*107
+  star(542,y,13,gold,K,4,.56,2)
+  txt(title,572,y,26,gold,0,K,'left')
+  txt(detail,572,y+35,23,'#f1f8ff',0,K,'left',700,865)
+  if(extra)txt(extra,572,y+65,23,'#f1f8ff',0,K,'left',700,865)
+ })
+ line(528,715,1453,715,'#53728d',2)
+ const guide=b.art==='union',ready=!!(resumeSlot||save.stars[5])
+ const sub=guide?'在图鉴中选择「联合体」，查看全部配方。':resumeSlot?'当前进度    '+waveLabel(resumeSlot.wave):ready?'无尽挑战已解锁':'通关普通第 6 关后解锁无尽挑战'
+ txt(sub,535,768,22,mint,0,K,'left',700,567)
+ btn('newsAction',guide?'作战图鉴':resumeSlot?'继续无尽':ready?'无尽挑战':'关卡地图',1291,767,302,65,guide?()=>{book();browse(-2)}:ready?()=>start(30):()=>map(0),'orange',guide?'book':ready?'inf':'map',27)
+}
+
 const canvas=document.getElementById('game'),PI=Math.PI,T=2*PI
 let ctx=canvas.getContext('2d',{alpha:false})
 const {sin,cos,abs,floor,ceil,max,min}=Math,K='#201934',cream='#fff5cf',gold='#ffdb42',navy='#213557',mint='#8fecaa'
@@ -4459,9 +4625,7 @@ function titleScreen(){
  btn('start',totalStars()?'继续冒险':'开始冒险',800,519,422,104,()=>start(topStage()),'orange','play',53)
  btn('map','关卡地图',682,652,214,74,()=>map(),'blue','map',30)
  btn('book','作战图鉴',918,652,214,74,book,'blue','book',30)
- rect(25,26,296,58,25,'#14233ade',K,3)
- img('bolt',61,55,.64)
- txt('万象图鉴  ·  117 株',189,55,25,gold)
+ bulletinButton()
  if(resumeSlot)btn('survival','继续无尽   ·   '+waveLabel(resumeSlot.wave),800,760,477,70,()=>start(30),'pink','inf',25)
  else if(save.stars[5])btn('survival','无尽挑战',800,754,270,62,()=>start(30),'pink','inf',26)
  else{
@@ -5042,6 +5206,10 @@ window.onkeydown=e=>{
  else if(k==='n')volumeStep('musicLevel')
  else if(k==='v')volumeStep('fxLevel')
  else if(k==='f')fullscreen()
+ else if(page==='news'){
+  if(k==='escape')home()
+  if(k==='arrowleft'||k==='arrowright'){e.preventDefault();turnBulletin(k==='arrowleft'?-1:1)}
+ }
  else if(page==='draft'){
   if(k==='escape'){if(replaceWith!==null)replaceWith=null;else exitDraft()}
   if(k==='enter'&&packing)deploy()
@@ -5081,6 +5249,7 @@ function loop(ms){
  positionSearch()
  if(page==='battle'&&!match.running&&!match.result){warmOne();warmPoses()}
  if(page==='home')titleScreen()
+ else if(page==='news')bulletinScreen()
  else if(page==='draft')planning()
  else if(page==='map')mapScreen()
  else if(page==='book')bookScreen()

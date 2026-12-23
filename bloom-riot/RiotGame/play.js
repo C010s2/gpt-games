@@ -336,9 +336,7 @@ function titleScreen(){
  btn('start',totalStars()?'继续冒险':'开始冒险',800,519,422,104,()=>start(topStage()),'orange','play',53)
  btn('map','关卡地图',682,652,214,74,()=>map(),'blue','map',30)
  btn('book','作战图鉴',918,652,214,74,book,'blue','book',30)
- rect(25,26,296,58,25,'#14233ade',K,3)
- img('bolt',61,55,.64)
- txt('万象图鉴  ·  117 株',189,55,25,gold)
+ bulletinButton()
  if(resumeSlot)btn('survival','继续无尽   ·   '+waveLabel(resumeSlot.wave),800,760,477,70,()=>start(30),'pink','inf',25)
  else if(save.stars[5])btn('survival','无尽挑战',800,754,270,62,()=>start(30),'pink','inf',26)
  else{
@@ -919,6 +917,10 @@ window.onkeydown=e=>{
  else if(k==='n')volumeStep('musicLevel')
  else if(k==='v')volumeStep('fxLevel')
  else if(k==='f')fullscreen()
+ else if(page==='news'){
+  if(k==='escape')home()
+  if(k==='arrowleft'||k==='arrowright'){e.preventDefault();turnBulletin(k==='arrowleft'?-1:1)}
+ }
  else if(page==='draft'){
   if(k==='escape'){if(replaceWith!==null)replaceWith=null;else exitDraft()}
   if(k==='enter'&&packing)deploy()
@@ -958,6 +960,7 @@ function loop(ms){
  positionSearch()
  if(page==='battle'&&!match.running&&!match.result){warmOne();warmPoses()}
  if(page==='home')titleScreen()
+ else if(page==='news')bulletinScreen()
  else if(page==='draft')planning()
  else if(page==='map')mapScreen()
  else if(page==='book')bookScreen()

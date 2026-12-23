@@ -46,6 +46,23 @@ async function run(){
    if(!r)throw Error('No button '+id+' '+await ev('hot.map(a=>a.id).join()'))
    await click(r.x+r.w/2,r.y+r.h/2)
  }
+ await ev("localStorage.setItem(bulletinKey,'older');readBulletin='older'")
+ await shot('newsHome')
+ await tap('news');await shot('newsLatest')
+ if(!await ev("page==='news'&&bulletinIndex===0&&localStorage.getItem(bulletinKey)===bulletins[0].id"))throw Error('latest bulletin')
+ await tap('nextNews');await shot('newsWaves')
+ await tap('issue2');await shot('newsFusions')
+ await tap('newsAction')
+ if(!await ev("page==='draft'&&!packing&&picking===-2"))throw Error('union shortcut')
+ await tap('closeDraft');await tap('news');await tap('newsAction')
+ if(!await ev("page==='map'&&!resumeSlot"))throw Error('locked shortcut')
+ await tap('home');await reloadGame()
+ if(!await ev("readBulletin===bulletins[0].id"))throw Error('read marker after reload')
+ await shot('newsRead')
+ await tap('news');await tap('prevNews')
+ if(!await ev("bulletinIndex===bulletins.length-1"))throw Error('previous bulletin')
+ await tap('newsClose')
+ console.log('bulletins OK navigation, read marker, map and union shortcuts')
  await click(802,516);await shot('draft')
  await tap('group0');await shot('roles');await tap('pgR')
  await tap('switchClass');await tap('group5');await tap('pick48');await shot('cause');await tap('pick48')
@@ -148,7 +165,7 @@ async function run(){
   await cmd('Page.reload',{})
   await wait(360)
   for(let i=0;i<90;i++){
-   if(await ev("typeof inCanvas==='boolean'&&inCanvas&&page==='home'&&hot.some(a=>a.id==='survival')"))return
+   if(await ev("typeof inCanvas==='boolean'&&inCanvas&&page==='home'&&hot.some(a=>a.id==='news')"))return
    await wait(100)
   }
   throw Error('reload timed out')
@@ -156,8 +173,13 @@ async function run(){
  async function reloadRun(mode){
   const before=await ev("JSON.stringify(snapshotBattle(activeRun()))")
   await reloadGame()
-  if(mode==='pause')await shot('resumeHome')
-  await tap('survival')
+  if(mode==='pause'){
+   await shot('resumeHome')
+   const raw=await ev("localStorage.getItem(runKey)")
+   await tap('news')
+   if(raw!==await ev("localStorage.getItem(runKey)"))throw Error('bulletin changed run save')
+   await tap('newsAction')
+  }else await tap('survival')
   await ev("if(!activeRun()){restoreBattle(resumeSlot.rows,notify);throw Error(page+toast)}")
   const after=await ev("JSON.stringify(snapshotBattle(activeRun()))")
   if(before!==after){let i=0;while(before[i]===after[i])i++;console.log(before.slice(i-30,i+80),after.slice(i-30,i+80))}

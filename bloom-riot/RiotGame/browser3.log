@@ -1,3 +1,4 @@
+bulletins OK navigation, read marker, map and union shortcuts
 deck [
   'battle',
   [
@@ -16,14 +17,14 @@ practice [
     53, 3,  5
   ]
 ]
-audio [ 'running', false, 3, 3, 67, true, true, true ]
+audio [ 'running', false, 3, 3, 66, true, true, true ]
 linked [ 74, false ]
 sold [ 500, 2 ]
 fusion [ [ 107 ], [ 107 ], [ 107 ], '' ]
 plant audio [ true, true, 'running' ]
 data [ 45, 45, 117, [ 107 ], 117, 45 ]
 unlocked [ true, [ 107 ] ]
-intermission [ 'between', 1, 4, true ]
+intermission [ 'between', 3, 0, true ]
 same plant [
   true,
   2,
