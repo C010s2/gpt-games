@@ -393,9 +393,11 @@ function lordPanel(g=null){
  const active=g?.lord?.lordId===lordPage
  const m=save.lords&(1<<lordPage)?monarchs[lordPage]:null
  const count=monarchs.filter(m=>save.lords&(1<<m.id)).length
+ const firstWave=(FIRST_LORD_ROUND-1)*ROUND_SIZE+2
  panel(103,42,1394,802)
  txt('魔王图录',166,104,38,gold,4,K,'left')
- txt('无尽专属   ·   已遭遇 '+count+' / 12',542,106,24,mint)
+ txt('无尽专属   ·   已遭遇 '+count+' / 12',521,106,24,mint)
+ txt('第 6 轮起 20%   ·   第 10 轮起每轮必出',936,106,22,cream,0,K,'center',700,517)
  tile('returnLaw',g?'返回战场':'返回图鉴',1238,75,194,53,g?dismiss:()=>{page='draft'},true,gold,24)
  const c=m?.color||'#c2bdd8'
  rect(159,153,1282,428,24,'#130f2c',K,4)
@@ -409,16 +411,16 @@ function lordPanel(g=null){
  txt(m?.name||'未知',694,210,43,c,0,K,'left')
  txt('权柄   /   '+(m?.law||'未知'),1386,211,29,cream,0,K,'right')
  if(m){
-  const w=g?g.wave+(g.running||g.result?0:1):1
-  const stats=lordStats(m.id,w)
-  txt((g?'本轮':'首轮')+'生命 '+(g?.terminus?stats.hp*.5:stats.hp)+'   ·   近战 '+(active?Math.round(enemyBite(g.lord)*g.attackScale):Math.round(stats.atk*(g?.terminus?.1:1)))+(g?.terminus?'   ·   王甲 0%':'   ·   常驻减伤 96%'),694,268,22,c,0,K,'left',800,680)
+  const w=g?g.wave+(g.running||g.result?0:1):firstWave
+  const stats=lordStats(m.id,active?w:Math.max(firstWave,w))
+  txt((active||w>=firstWave&&g?'本轮':'第 6 轮')+'生命 '+(g?.terminus?stats.hp*.5:stats.hp)+'   ·   近战 '+(active?Math.round(enemyBite(g.lord)*g.attackScale):Math.round(stats.atk*(g?.terminus?.1:1)))+(g?.terminus?'   ·   王甲 0%':'   ·   常驻减伤 96%'),694,268,22,c,0,K,'left',800,680)
   lines(m.rule,695,320,24,683,cream,34)
   txt('应对方法',695,459,23,mint,0,K,'left')
   lines(m.tip,695,507,23,683,'#e2f9ff',33)
  }else{
   txt('描述    /    未知',695,296,27,cream,0,K,'left')
   txt('应对方法    /    未知',695,357,27,mint,0,K,'left')
-  lines('在无尽模式中亲眼见到这位魔王降临，即可揭开它的身份。无需击败它。',695,456,24,656,'#ccc5e4',39)
+  lines('无尽前 5 轮不会出现魔王。第 6 至 9 轮的概率依次为 20%、40%、60%、80%。遇到即可揭开身份，无需击败。',695,456,24,656,'#ccc5e4',39)
  }
  txt('每击最多损失 2% 生命，每秒最多 6%。5 秒内用 3 / 4 / 5 种植物命中，追加 8 / 16 / 24 倍穿甲伤害。',800,613,22,gold)
  txt('五路远程可集火。封技能打断齐射，随后 10 秒免疫打断，权柄始终有效。魔王越线立即战败。',800,649,21,'#ffbba4')

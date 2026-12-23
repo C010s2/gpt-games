@@ -90,6 +90,7 @@ function affinityTag(k){
  return [prefer.length?'适生 '+prefer.join('、')+' +25%':'',avoid.length?'受限 '+avoid.join('、')+' −15%':''].filter(Boolean).join('  /  ')
 }
 const pressureText=s=>'敌方生命 ×'+s.hp.toFixed(2)+'    攻击 ×'+s.attack.toFixed(2)+'    植物伤害 ×'+s.plant.toFixed(2)
+const lordOddsLabel=round=>'魔王降临概率 '+Math.round(lordChance(round)*100)+'%'
 const finalBossCount=g=>g.roundPlan.at(-1).filter(a=>a.k===7&&!a.marching).length
 function interlude(g){
  panel(141,88,1318,717)
@@ -98,7 +99,7 @@ function interlude(g){
  const h=habitats[g.region],next=endlessStats(g.wave+1)
  txt('第 '+next.round+' 轮   /   '+g.site,800,239,44,gold,5)
  txt(g.terminus?endDuration(g)+'    /    '+rules.terminus:h.detail+'    ·    '+habitatLine(g.region),800,293,22,cream,0,K,'center',700,1160)
- txt('首波   '+pressureText(g.terminus?{...next,hp:next.hp*.5,attack:next.attack*.1}:next),800,341,24,mint)
+ txt('首波   '+pressureText(g.terminus?{...next,hp:next.hp*.5,attack:next.attack*.1}:next)+'    ·    '+lordOddsLabel(next.round),800,341,24,mint,0,K,'center',700,1180)
  g.roundPlan.forEach((wave,i)=>{
   const x=219+i*235,b=wave.filter(a=>a.k===7),last=i===4
   const color=last?'#ff9070':b.length?'#ffd374':'#91e6ff'

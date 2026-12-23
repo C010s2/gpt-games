@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
-const {Battle,LORD,monarchs,lordStats,allies,xy,power,cycleSpeed,instant}=require('./battle')
+const {Battle,LORD,monarchs,lordStats,lordChance,allies,xy,power,cycleSpeed,instant}=require('./battle')
 const near=(a,b)=>assert(Math.abs(a-b)<1e-5,a+' != '+b)
 const rng=s=>()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
 const notes=[]
@@ -24,10 +24,37 @@ for(let n=0;n<30;n++)for(const elite of [false,true]){
  g.launch();assert(!g.omen&&!g.lordPlan&&!enter(g,0))
 }
 {
+ // Sweep fixed percentiles, including the exact cutoff. Starting a new round
+ // or changing a deck cannot draw again for a round already prepared.
+ for(const [round,pct] of [[1,0],[2,0],[3,0],[4,0],[5,0],[6,20],[7,40],[8,60],[9,80],[10,100],[11,100],[15,100],[20,100],[21,100],[101,100]]){
+  assert.equal(lordChance(round),pct/100)
+  let hits=0
+  for(let i=0;i<100;i++){
+   let draws=0
+   const g=new Battle(30,()=>{},false,undefined,[],rng(1),()=>{draws++;return i/100})
+   g.wave=(round-1)*5;g.prepare()
+   const plan=g.lordPlan,before=draws
+   assert.equal(!!plan,i<pct)
+   if(plan)hits++
+   else assert.equal(g.lordBag.length,0)
+   assert.equal(draws,plan?14+Number(pct<100):Number(pct>0))
+   assert(g.changeDeck([0,1,2,3,4,5,6]))
+   g.prepare();g.prepare()
+   assert.equal(g.lordPlan,plan);assert.equal(draws,before)
+  }
+  assert.equal(hits,pct)
+ }
+ log('OK lord odds: 0% through round 5, 20/40/60/80%, 100% from round 10, no reset, no rerolls')
+}
+{
  const g=new Battle(30,()=>{},false,undefined,[],rng(12),rng(2))
  const seen=[],rows=new Set(),waves=new Set()
+ let expected=0
  for(let round=1;round<=120;round++){
   const plan=g.lordPlan
+  if(round<=5)assert.equal(plan,null)
+  if(round>=10)assert(plan)
+  if(plan)expected++
   assert(!g.omen&&!enter(g,7))
   g.prepare();assert.equal(g.lordPlan,plan)
   assert(!g.roundPlan.flat().some(e=>e.k===LORD))
@@ -35,11 +62,12 @@ for(let n=0;n<30;n++)for(const elite of [false,true]){
   for(let wave=1;wave<=5;wave++){
    assert.equal(g.waveInRound,wave)
    const entries=g.queue.filter(e=>e.k===LORD)
-   assert.equal(entries.length,Number(g.wave===plan.wave))
+   assert.equal(entries.length,Number(g.wave===plan?.wave))
+   assert.equal(g.omen,entries[0]??null)
    g.queue=entries
    if(entries.length){
     assert.equal(g.omen,plan)
-    assert(wave>=(round===1?3:2)&&wave<=4)
+    assert(wave>=2&&wave<=4)
     rows.add(plan.r);waves.add(wave)
     g.waveTime=plan.at-.01;g.tick(.02)
     const e=g.lord
@@ -50,11 +78,11 @@ for(let n=0;n<30;n++)for(const elite of [false,true]){
    }
    g.rest=1.59;g.tick(.02)
   }
-  assert(g.between&&!g.running);assert.equal(seen.length,round)
-  if(round%12===0)assert.equal(new Set(seen.slice(-12)).size,12)
+  assert(g.between&&!g.running);assert.equal(seen.length,expected)
+  if(plan&&seen.length%12===0)assert.equal(new Set(seen.slice(-12)).size,12)
  }
  assert.equal(rows.size,5);assert.equal(waves.size,3)
- log('OK 60 campaign exclusions, 120 rounds, 600 waves, 10 shuffled cycles, no duplicate encounters')
+ log('OK 60 campaign exclusions, 120 rounds, 600 waves, shuffled by encounter, no duplicate encounters')
 }
 // Compare the entire roster against the strongest individual boss at the end of the same round.
 for(let round=1;round<=100;round++){

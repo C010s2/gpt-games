@@ -47,6 +47,18 @@ function restoreBattle(rows,notify,geoRand,lordRand){
   if(['contacts','notice','rand','geoRand','lordRand','def','fx'].includes(k))throw Error('Invalid runtime field')
   g[k]=state[k]
  }
+ // Older runs had one guaranteed plan every round. Keep fights already in
+ // progress, but apply the new odds once to any encounter that is still pending.
+ if(!Object.hasOwn(state,'lastLordId')){
+  const plan=g.lordPlan
+  const round=roundOf(g.roundStart)
+  if(g.lastLordRound===round)g.lastLordId=g.lord?.lordId??plan?.lordId??null
+  else if(plan&&!rollEncounter(g,round)){
+   g.lordBag.push(plan.lordId)
+   g.lordPlan=null
+   g.queue=g.queue.filter(entry=>entry.k!==LORD)
+  }
+ }
  while(g.cd.length<allies.length)g.cd.push(0)
  if(g.divine&&!g.divine.chains)g.divine.chains=Array(4).fill(CHAIN_HP)
  if(g.lord&&!g.lord.wounds){
@@ -104,6 +116,7 @@ function continueRun(){
  if(!snap)return false
  try{
   if(snap.version!==1)throw Error('Unknown save version')
+  const migrated=!Object.hasOwn(snap.rows[0],'lastLordId')
   const g=restoreBattle(snap.rows,notify)
   g.owned=[...new Set([...g.owned,...ownedList()])]
   shake=carry=0;drag=pausedAuto=false
@@ -115,6 +128,7 @@ function continueRun(){
    if(snap.phase==='between')modal='between'
    else if(g.running)modal='pause'
   }
+  if(migrated)checkpoint()
   nextWrite=t+2
  }catch(err){
   hint('无尽存档无法读取，已保留原存档')

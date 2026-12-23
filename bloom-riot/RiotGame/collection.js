@@ -232,7 +232,7 @@ function planning(){
  if(ready){
   txt(packing.run?.between?'持有':'初始',423,45,22,'#cceaff');img('bolt',480,44,.58)
   num(packing.run?floor(packing.run.energy):startingEnergy(n,packing.elite),542,46,36,gold,5)
-  txt(packing.run?.terminus?'终焉期间轮末仍可重选卡组':packing.run?'连续 5 波 · 末波 '+finalBossCount(packing.run)+' 首领 · 轮末换图':n===28?'碎石周期封技 · 清掉或净化':n===29?'同种过多会受诅咒 · 分散火力':rules[rule(n)],401,91,21,cream,0,K,'left',700,386)
+  txt(packing.run?'末波 '+finalBossCount(packing.run)+' 首领   ·   '+lordOddsLabel(roundOf(packing.run.wave+1)):n===28?'碎石周期封技 · 清掉或净化':n===29?'同种过多会受诅咒 · 分散火力':rules[rule(n)],401,91,21,cream,0,K,'left',700,386)
   tile('bank','阵容  '+(bank+1),1049,35,125,51,()=>bank=(bank+1)%3,true,'#a8eeb9')
   tile('save','保存',1188,35,92,51,()=>{if(!deckValid(draft))return hint('先选齐 7 张卡');sets()[bank]=[...draft];storeSave();hint('已保存到阵容 '+(bank+1))})
   tile('load','读取',1292,35,92,51,()=>{if(!deckValid(sets()[bank]))return hint('该阵容还没有保存');draft=[...sets()[bank]];replaceWith=null;hint('已读取阵容 '+(bank+1))})

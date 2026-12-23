@@ -61,7 +61,7 @@ async function run(){
  await tap('news');await shot('newsLatest')
  if(!await ev("page==='news'&&bulletinIndex===0&&localStorage.getItem(bulletinKey)===bulletins[0].id"))throw Error('latest bulletin')
  await tap('nextNews');await tap('nextNews');await shot('newsWaves')
- await tap('issue0');await shot('newsChains')
+ await tap('issue'+await ev("bulletins.findIndex(b=>b.art==='union')"));await shot('newsChains')
  await tap('newsAction')
  if(!await ev("page==='draft'&&!packing&&picking===-2"))throw Error('union shortcut')
  await tap('closeDraft');await tap('news');await tap('issue'+await ev("bulletins.findIndex(b=>b.art==='crown')"));await tap('newsAction')

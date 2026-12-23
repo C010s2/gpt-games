@@ -38,12 +38,33 @@ function compare(g,h,frames){
  const g=start(5)
  g.root(0,2,0);g.launch();g.queue=[];g.tick(1/60)
  const h=roundTrip(g)
- assert(h.between&&!h.running&&g.lordPlan.lordId===h.lordPlan.lordId)
+ assert(h.between&&!h.running&&!g.lordPlan&&!h.lordPlan)
  g.launch();h.launch();compare(g,h,70)
 }
+// Reload a hit and a miss with a different RNG. Neither may be rerolled.
+for(const wave of [26,31,36,41,46,51]){
+ const g=start(wave),saved=encode(g)
+ const h=restoreBattle(JSON.parse(saved),()=>{},fixed,()=>{throw Error('rerolled on resume')})
+ assert.equal(!!h.lordPlan,wave>=31)
+ h.prepare();h.launch()
+ assert.equal(h.lordPlan?.wave,g.lordPlan?.wave)
+}
+for(const [wave,expect] of [[23,false],[28,false],[33,true],[48,true]]){
+ const g=start(wave)
+ const plan={k:LORD,lordId:5,r:2,at:5,wave}
+ g.lordPlan=plan;g.lordBag=[8,2,6]
+ g.launch();g.queue=[plan,{k:0,r:0,at:99}]
+ delete g.lastLordId
+ const h=restoreBattle(JSON.parse(encode(g)),()=>{},fixed,fixed)
+ assert.equal(!!h.omen,expect);assert.equal(h.queue.length,expect?2:1)
+ assert.equal(h.lordBag.includes(5),!expect)
+ const u=roundTrip(h)
+ u.waveTime=4.95;u.tick(.1)
+ assert.equal(!!u.lord,expect)
+}
 for(const m of monarchs){
- const g=start(23)
- g.lordPlan={k:LORD,lordId:m.id,r:2,at:5,wave:23}
+ const g=start(48)
+ g.lordPlan={k:LORD,lordId:m.id,r:2,at:5,wave:48}
  for(const k of [0,36,52,23,2,1])g.root(k,2,g.plants.length)
  g.launch();g.queue=[g.omen];g.waveTime=4.95
  const pending=roundTrip(g)
@@ -95,5 +116,5 @@ for(const m of monarchs){
  assert(live.aim.cells[0].c===3&&live.aim.t===1.65&&live.wounds.length===0)
  compare(migrated,roundTrip(migrated),150)
 }
-const note='OK resume: preparation, wave gap, intermission, 12 omens, active laws, links, shots, delayed hits, simultaneous alerts, rolling damage cap, legacy migration, deterministic continuation'
+const note='OK resume: preparation, wave gap, intermission, 12 omens, stable odds and old queue migration, active laws, links, shots, delayed hits, simultaneous alerts, rolling damage cap, legacy migration, deterministic continuation'
 console.log(note);fs.writeFileSync('resume.log',note+'\n')

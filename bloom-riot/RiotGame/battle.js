@@ -450,15 +450,24 @@ function empowerLord(e,w){
  if(e.lordId===6||e.lordId===10)e.pulse=lawPeriod[e.lordId]
  if(e.aim&&!e.aim.cells)e.aim.cells=[{r:e.aim.r,c:e.aim.c}]
 }
+// Odds follow the lifetime round of this run, independent of the map shuffle.
+const FIRST_LORD_ROUND=6
+const lordChance=round=>Math.min(5,Math.max(0,round-FIRST_LORD_ROUND+1))/5
+function rollEncounter(g,round){
+ const chance=lordChance(round)
+ return chance===1||chance>0&&g.lordRand()<chance
+}
 function drawMonarch(g,round){
+ // A round without a lord must not consume a name from the shuffled roster.
+ if(!rollEncounter(g,round))return null
  const roll=n=>Math.floor(g.lordRand()*n)
  if(!g.lordBag.length){
   const bag=monarchs.map(m=>m.id)
   for(let i=bag.length-1;i>0;i--){const j=roll(i+1);[bag[j],bag[i]]=[bag[i],bag[j]]}
-  if(bag.at(-1)===g.lordPlan?.lordId)[bag[0],bag[bag.length-1]]=[bag.at(-1),bag[0]]
+  if(bag.at(-1)===g.lastLordId)[bag[0],bag[bag.length-1]]=[bag.at(-1),bag[0]]
   g.lordBag=bag
  }
- const part=round===1?3+roll(2):2+roll(3)
+ const part=2+roll(3)
  return {k:LORD,lordId:g.lordBag.pop(),wave:(round-1)*ROUND_SIZE+part,r:roll(5),at:5+roll(3)}
 }
 
@@ -570,18 +579,18 @@ class Battle {
   this.rest=0;this.last=0;this.due=0;this.queue=[];this.loss=0;this.waveTime=0;this.roundTime=0
   if(this.mod==='rock'||n===29)for(let r=0;r<5;r++)this.rocks.push(8*r+Math.floor(this.rand()*4)+(n===28?3:1))
   if(this.mod==='gold'||n===29)for(let r=0;r<5;r++)this.gold.push(8*r+(r*3+n)%4)
-  this.lordRand=lordRand;this.lordBag=[];this.lord=null;this.lastLordRound=0;this.invader=null
+  this.lordRand=lordRand;this.lordBag=[];this.lord=null;this.lastLordRound=0;this.lastLordId=null;this.invader=null
   this.region=this.ch;this.between=false;this.regionBag=[];this.geoRand=geoRand
   if(n===30){this.region=-1;this.rotateRegion()}
   this.prepare()
  }
 
  get omen(){
-  return this.n===30&&this.running&&this.lordPlan.wave===this.wave&&this.lastLordRound!==this.round?this.lordPlan:null
+  return this.n===30&&this.running&&this.lordPlan?.wave===this.wave&&lordChance(this.round)>0&&this.lastLordRound!==this.round?this.lordPlan:null
  }
  law(id){return this.lord?.lordId===id&&this.lord.hp>0}
  enthrone(e,id){
-  this.lastLordRound=this.round
+  this.lastLordRound=this.round;this.lastLordId=id
   this.lord=e
   Object.assign(e,{lordId:id,feast:0,rewinds:3,anchor:e.hp,pulse:lawPeriod[id],mirror:-1,column:-1,cast:0,slam:6,aim:null})
   empowerLord(e,this.wave)
@@ -1825,7 +1834,8 @@ class Battle {
    this.notice('zap')
   }
   while(this.queue.length&&this.queue[0].at<=this.waveTime){
-   const a=this.queue.shift();this.spawn(a.k,a.r,1556,false,a)
+   const a=this.queue.shift()
+   if(a.k!==LORD||a===this.omen)this.spawn(a.k,a.r,1556,false,a)
   }
   while(this.events.length&&this.events[0].at<=this.time){
    let o=this.events.shift(),e=o.e.hp>0?o.e:best(this.mobs.filter(a=>a.hp>0&&a.r===o.r),a=>-a.x)
@@ -1874,5 +1884,5 @@ class Battle {
   }
  }
 }
-if(typeof module!=='undefined')module.exports={Battle,CHAIN_HP,BLAST_AT,RELEASE_TIME,SLAYER,divineReady,LORD,monarchs,lordStats,lordTypes,royalArmor,royalHitCap,royalSecondCap,ROUND_SIZE,roundOf,waveOf,waveLabel,endlessStats,endlessWave,stages,allies,foes,unlock,xy,stats,family,focusPlans,canOpen,instant,threats,bossNames,bossTips,power,unions,unionStart,recipe,recipeGoal,recipeNames,byRole,byThreat,roleOf,enemyRole,families,plantRoles,enemyRoles,startingEnergy,chapters,habitats,affinity,explosionRadii,contactEngine,action,isBolt,passive,utility,cycleSpeed}
+if(typeof module!=='undefined')module.exports={Battle,CHAIN_HP,BLAST_AT,RELEASE_TIME,SLAYER,divineReady,LORD,monarchs,lordStats,lordTypes,royalArmor,royalHitCap,royalSecondCap,ROUND_SIZE,FIRST_LORD_ROUND,lordChance,roundOf,waveOf,waveLabel,endlessStats,endlessWave,stages,allies,foes,unlock,xy,stats,family,focusPlans,canOpen,instant,threats,bossNames,bossTips,power,unions,unionStart,recipe,recipeGoal,recipeNames,byRole,byThreat,roleOf,enemyRole,families,plantRoles,enemyRoles,startingEnergy,chapters,habitats,affinity,explosionRadii,contactEngine,action,isBolt,passive,utility,cycleSpeed}
 

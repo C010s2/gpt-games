@@ -18,14 +18,14 @@ practice [
     53, 3,  5
   ]
 ]
-audio [ 'running', false, 3, 2, 66, true, true, true ]
+audio [ 'running', false, 3, 2, 64, true, true, true ]
 linked [ 74, false ]
 sold [ 500, 2 ]
 fusion [ [ 107 ], [ 107 ], [ 107 ], '' ]
 plant audio [ true, true, 'running' ]
 data [ 45, 45, 118, [ 107 ], 118, 45 ]
 unlocked [ true, [ 107 ] ]
-intermission [ 'between', 4, 1, true ]
+intermission [ 'between', 3, 2, true ]
 same plant [
   true,
   2,
