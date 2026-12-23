@@ -8,7 +8,7 @@ const mobName=id=>isBoss(id)?bossNames[bossIndex(id)]:foes[id][0]
 const mobDesc=id=>isBoss(id)?bossTips[bossIndex(id)]:foes[id][5]
 const roster=Array.from({length:foes.length+5},(_,i)=>i).sort((a,b)=>+isBoss(a)-+isBoss(b))
 function forecast(n,elite){
- if(n===30)return [bossId(5),26,31,30,32,34,35,13,19,9,36,37,38,39]
+ if(n===30)return upcoming(new Battle(30))
  const ids=new Set()
  const g=new Battle(n,()=>{},elite)
  for(let w=0;w<g.def[4];w++){g.startWave();g.queue.forEach(a=>ids.add(a.k===7?bossId(g.ch):a.k))}
@@ -220,11 +220,11 @@ function planning(){
  landscape(2);rect(0,0,1600,900,0,'#0b1634cc')
  roundBtn('closeDraft',63,62,exitDraft,'left',32)
  txt(ready?(packing.practice?'自由演练':packing.elite?'极限挑战':'战前选卡'):'作战图鉴',126,48,37,cream,5,K,'left')
- txt(ready?(n===30?'第 '+(packing.run.wave+1)+' 波 · '+chapters[packing.run.region]:('第 '+(n+1)+' 关 · '+stages[n][0])):'117 株植物  /  45 种敌人',128,92,21,gold,0,K,'left')
+ txt(ready?(n===30?'第 '+roundOf(packing.run.wave+1)+' 轮 · '+chapters[packing.run.region]:('第 '+(n+1)+' 关 · '+stages[n][0])):'117 株植物  /  45 种敌人',128,92,21,gold,0,K,'left')
  if(ready){
   txt(packing.run?.between?'持有':'初始',423,45,22,'#cceaff');img('bolt',480,44,.58)
   num(packing.run?floor(packing.run.energy):startingEnergy(n,packing.elite),542,46,36,gold,5)
-  txt(packing.run?rules[packing.run.mod]:n===28?'碎石周期封技 · 清掉或净化':n===29?'同种过多会受诅咒 · 分散火力':rules[rule(n)],401,91,21,cream,0,K,'left',700,386)
+  txt(packing.run?'连续 5 波 · 末波 '+finalBossCount(packing.run)+' 首领 · 轮末换图':n===28?'碎石周期封技 · 清掉或净化':n===29?'同种过多会受诅咒 · 分散火力':rules[rule(n)],401,91,21,cream,0,K,'left',700,386)
   tile('bank','阵容  '+(bank+1),1049,35,125,51,()=>bank=(bank+1)%3,true,'#a8eeb9')
   tile('save','保存',1188,35,92,51,()=>{if(!deckValid(draft))return hint('先选齐 7 张卡');sets()[bank]=[...draft];storeSave();hint('已保存到阵容 '+(bank+1))})
   tile('load','读取',1292,35,92,51,()=>{if(!deckValid(sets()[bank]))return hint('该阵容还没有保存');draft=[...sets()[bank]];replaceWith=null;hint('已读取阵容 '+(bank+1))})
@@ -275,9 +275,9 @@ function planning(){
    }else txt('+',x+69,y+62,51,'#7b9bb4')
   }
   panel(1104,463,465,270,23)
-  txt(n===30?'下波来敌 · 留场 '+packing.run.plants.length+' 株':'敌方情报',1128,494,24,'#ffa67a',3,K,'left')
+  txt(n===30?'本轮来敌 · 留场 '+packing.run.plants.length+' 株':'敌方情报',1128,494,24,'#ffa67a',3,K,'left')
   const ids=packing.enemies
-  if(ids.length>12)tile('moreFoes','换页',1455,478,89,34,()=>packing.offset=(packing.offset+12)%24,false,gold,18)
+  if(ids.length>12)tile('moreFoes','换页',1455,478,89,34,()=>packing.offset=packing.offset+12<ids.length?packing.offset+12:0,false,gold,18)
   ids.slice(packing.offset,packing.offset+12).forEach((id,j)=>{
    const x=1154+j%6*73,y=558+floor(j/6)*75
    let h=zone('mob'+id,x-33,y-33,66,66,()=>{pinned=true;inspectMob(id)})
@@ -285,7 +285,7 @@ function planning(){
    oval(x,y,33,33,'#16233b',h?gold:isBoss(id)?'#ff7856':id===26?'#ec97ff':'#7690a6',3)
    hostile(id,x,y+27,.405)
   })
-  let warning=packing.run?('适生 +25%  ·  '+habitats[packing.run.region].names):n>=5&&draft.filter(canOpen).length<3?'注意 · 建议至少携带三种攻击植物':n>=5?'三相甲 · 6 秒内三种攻击破防':'点头像查能力 · 左边是本关推荐组合'
+  let warning=packing.run?pressureText(endlessStats(packing.run.wave+1)):n>=5&&draft.filter(canOpen).length<3?'注意 · 建议至少携带三种攻击植物':n>=5?'三相甲 · 6 秒内三种攻击破防':'点头像查能力 · 左边是本关推荐组合'
   txt(warning,1337,698,21,n>=5?gold:cream,0,K,'center',800,423)
   btn('deploy','完成选卡',1336,809,430,97,deploy,draft.length===7?'orange':'gray','play',40)
  }
@@ -315,9 +315,10 @@ function markedTargets(k){
 function watchPanel(g){
  panel(157,117,1286,672)
  heading('战场情报',800,134,501)
- const enemies=[...new Set([...g.mobs.map(e=>e.k===7?bossId(e.form):e.k),...g.queue.map(e=>e.k===7?bossId(g.n===30?(g.wave/5+4)%6:g.ch):e.k),...packing.enemies])]
+ const enemies=[...new Set([...g.mobs.map(soundId),...g.queue.map(soundId),...packing.enemies])]
  if(!enemies.includes(watchId))watchId=enemies[0]
- txt('当前敌人优先显示   ·   点击头像查看反制手段',222,225,23,mint,0,K,'left')
+ txt(g.n===30?pressureText(g.running?g.scaling:endlessStats(g.wave+1)):'当前敌人优先显示   ·   点击头像查看反制手段',222,225,23,mint,0,K,'left',800,630)
+ if(g.n===30)txt('金色菱形标记精英。首领先锋沿路推进，可被控制。各路都能攻击轮末首领。',800,771,20,gold)
  enemies.slice(0,24).forEach((id,j)=>{
   let x=257+j%6*101,y=310+104*floor(j/6)
   let on=zone('watch'+j,x-47,y-46,94,92,()=>watchId=id)

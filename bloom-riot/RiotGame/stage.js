@@ -58,12 +58,9 @@ function sceneEffects(ch){
 }
 
 function upcoming(g){
- const ids=[]
- for(let a of g.next||[]){
-  const k=a.k===7?bossId(g.n===30?(floor((g.wave+1)/5)+4)%6:g.ch):a.k
-  if(!ids.includes(k))ids.push(k)
- }
- return ids
+ const entries=g.n===30?g.roundPlan.flat():g.next
+ const ids=[...new Set(entries.map(soundId))]
+ return g.n===30?[...ids.filter(isBoss),...ids.filter(k=>!isBoss(k))]:ids
 }
 function prepFromEndless(g){
  packing={n:30,elite:false,practice:false,offset:0,enemies:upcoming(g),run:g}
@@ -92,25 +89,33 @@ function affinityTag(k){
  const avoid=h.map((v,i)=>v<1?chapters[i].slice(0,2):'').filter(Boolean)
  return [prefer.length?'适生 '+prefer.join('、')+' +25%':'',avoid.length?'受限 '+avoid.join('、')+' −15%':''].filter(Boolean).join('  /  ')
 }
+const pressureText=s=>'敌方生命 ×'+s.hp.toFixed(2)+'    攻击 ×'+s.attack.toFixed(2)+'    植物伤害 ×'+s.plant.toFixed(2)
+const finalBossCount=g=>g.roundPlan.at(-1).filter(a=>a.k===7&&!a.marching).length
 function interlude(g){
- panel(141,103,1318,690)
- heading('第 '+g.wave+' 波守住了',799,133,580)
- const ids=upcoming(g),h=habitats[g.region]
- txt('第 '+(g.wave+1)+' 波将前往',807,238,24,mint)
- txt(chapters[g.lastRegion]+'   →   '+chapters[g.region],803,304,49,gold,6)
- txt(h.detail,800,365,26,cream)
- txt(habitatLine(g.region),800,406,23,'#9afde2',0,K,'center',700,1140)
- rect(230,446,1140,118,21,'#15283e',K,3)
- txt('来袭',305,504,23,cream)
- ids.slice(0,12).forEach((k,j)=>{
-  const x=412+j*81
-  oval(x,505,37,37,'#32445c',isBoss(k)?gold:'#748faf',3)
-  hostile(k,x,534,.44)
+ panel(141,88,1318,717)
+ heading('第 '+g.round+' 轮守住了',799,113,580)
+ const h=habitats[g.region],next=endlessStats(g.wave+1)
+ txt('第 '+next.round+' 轮   /   '+chapters[g.region],800,239,44,gold,5)
+ txt(h.detail+'    ·    '+habitatLine(g.region),800,293,22,cream,0,K,'center',700,1160)
+ txt('首波   '+pressureText(next),800,341,24,mint)
+ g.roundPlan.forEach((wave,i)=>{
+  const x=219+i*235,b=wave.filter(a=>a.k===7),last=i===4
+  const color=last?'#ff9070':b.length?'#ffd374':'#91e6ff'
+  const elites=wave.filter(a=>a.elite).length
+  rect(x,378,220,186,18,last?'#572938':'#15283e',color,2.6)
+  txt('第 '+(i+1)+' 波',x+110,403,22,color)
+  const ids=b.length?b.map(soundId):[...new Set(wave.filter(a=>a.elite).map(a=>a.k))].slice(0,3)
+  if(!ids.length)ids.push(wave[0].k)
+  ids.forEach((k,j)=>{
+   let cx=x+110+(j-(ids.length-1)/2)*(ids.length===4?48:59)
+   hostile(k,cx,486,ids.length>3?.336:.436)
+  })
+  txt(wave.length+' 敌   ·   '+elites+' 精英',x+110,511,20,cream)
+  txt(last?finalBossCount(g)+' 首领'+(b.length>finalBossCount(g)?' + '+(b.length-finalBossCount(g))+' 先锋':''):b.length?b.length+' 首领先锋':'常规进攻',x+110,542,20,color)
  })
- if(ids.length>12)txt('+'+(ids.length-12),1344,507,22,gold)
- txt(g.plants.length+' 株留场   ·   '+floor(g.energy)+' 能量   ·   '+g.hp+' 颗心   ·   植物等级、生命、冷却保留',800,608,25)
- btn('keepDeck','保留卡组',561,699,374,85,()=>{prepFromEndless(g);beginEntry(g)},'blue','play',31)
- btn('redraft','重新选卡',1039,699,374,85,()=>repack(g),'orange','book',33)
+ txt(g.plants.length+' 株留场   ·   '+floor(g.energy)+' 能量   ·   '+g.hp+' 颗心   ·   植物等级、生命、冷却保留',800,610,24)
+ btn('keepDeck','保留卡组',561,703,374,85,()=>{prepFromEndless(g);beginEntry(g)},'blue','play',31)
+ btn('redraft','重新选卡',1039,703,374,85,()=>repack(g),'orange','book',33)
 }
 let intro=null
 function beginEntry(g){
@@ -147,7 +152,7 @@ function entrance(g){
     if(p)gardenActor(p.k,x,y,.72+p.lv*.03,t+j*.4)
    }
   }
-  let boss=e.ids.find(isBoss),ids=e.ids.filter(k=>!isBoss(k))
+  let bosses=g.n===30?g.roundPlan.at(-1).filter(a=>a.k===7&&!a.marching).map(soundId):e.ids.filter(isBoss).slice(0,1),ids=e.ids.filter(k=>!isBoss(k))
   if(!ids.length)ids=[0]
   trans(()=>{
    ctx.globalAlpha=pan
@@ -157,7 +162,7 @@ function entrance(g){
     shadow(x,y,.74)
     monster(k,x,y,k===5?.68:.54,t*5.2+r+c*1.7)
    }
-   if(boss!==undefined)titanic(bossIndex(boss),1719,503+sin(t*5)*9,.61)
+   bosses.forEach((id,i)=>titanic(bossIndex(id),1719,503+(i-(bosses.length-1)/2)*(bosses.length===2?260:185)+sin(t*5+i)*8,[0,.61,.37,.266][bosses.length]))
   })
  })
  const black=(1-ease((q-.76)/.22))
@@ -167,7 +172,7 @@ function entrance(g){
   ctx.globalAlpha=clamp(show*(1-ease((q-.58)/.18)))
   ctx.translate(-135*(1-show)-520*returnHome,0)
   rect(69,272,720,327,28,'#0c1b34ee','#81e2bf',4)
-  txt(g.n===30?'无尽回响   /   第 '+(g.wave+1)+' 波':'第 '+(g.ch+1)+' 章    /    第 '+(g.n+1)+' 关',116,330,29,mint,0,K,'left')
+  txt(g.n===30?'无尽回响   /   第 '+roundOf(g.wave+1)+' 轮   ·   5 波连战':'第 '+(g.ch+1)+' 章    /    第 '+(g.n+1)+' 关',116,330,29,mint,0,K,'left')
   txt(g.n===30?chapters[region]:g.def[0],116,404,61,gold,6,K,'left')
   txt(g.n===30?habitats[region].detail:chapters[region]+'   ·   '+rules[g.mod],118,484,27,cream,0,K,'left',800,616)
   txt(habitatLine(region),117,546,21,'#a5ecff',0,K,'left',800,620)

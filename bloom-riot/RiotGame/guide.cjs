@@ -1,5 +1,5 @@
 const fs=require('node:fs')
-const {allies,foes,stats,instant,action,passive,family,families,unions,recipeGoal,recipeNames,byRole,byThreat,plantRoles,enemyRoles,bossNames,bossTips,stages,startingEnergy,chapters,habitats,explosionRadii}=require('./battle.js')
+const {endlessStats,endlessWave,allies,foes,stats,instant,action,passive,family,families,unions,recipeGoal,recipeNames,byRole,byThreat,plantRoles,enemyRoles,bossNames,bossTips,stages,startingEnergy,chapters,habitats,explosionRadii}=require('./battle.js')
 const {bloomCast,rotCast,replies}=require('./personality.js')
 const table=(head,rows)=>['| '+head.join(' | ')+' |','|'+head.map(()=>' --- ').join('|')+'|',...rows.map(a=>'| '+a.join(' | ')+' |'),''].join('\n')
 let result=['# 怒放前线 · 联合进化与作战图鉴','游戏中的战前选卡可以按职能、流派和关键词找植物。点敌人头像，再点克制名单里的名字，即可查看对应植物。战斗中按 U 查看进化条件，点右上角问号查看敌情。',
@@ -8,8 +8,15 @@ let result=['# 怒放前线 · 联合进化与作战图鉴','游戏中的战前�
 '仅会射击、投射或派蜂的 31 张卡有飞行物。叩门槌扫前两格，鳄口兰近身吞噬，夹击草打前后一格，拒马竹刺穿前三格，均只打地面。伏雷薯在地面敌人进入触发距离时引爆，跳板菌在落点造成伤害。酸浆笼对空可以伸至远处，地面只抓同路近敌。',
 '榴莲卫士被咬才反击一格内的地面敌人，针甲栗与棘心圣树按照实际损血反伤。远袭不会触发刺甲，已有护盾先吸收伤害。纯控制和标记不附带额外伤害，欠条草要先有其他伤害才追债，双契莲也需要两名敌人。它们升阶后每阶施法速度提高 15%。',
 '## 无尽远征与地图习性',
-'通关第 6 关开启无尽。每波清完再换图，五张地图每轮洗牌，各出现一次。相邻两波地图一定不同。保留场上存活植物、当前生命、阶级、能量与卡片冷却，可继续使用原卡组或改选七张卡。按 U 联合进化时，也能使用前几波留下的亲本。',
-'所有模式都应用所在地图的植物习性。适生时基础威力提高 25%，受限时降低 15%，会作用于攻击、治疗、生产等对应基础数值。纯控制与标记改为影响施法速度，霜壳桃影响受咬减速时长，双生盾影响联防减伤。冰雪地图的适生植物免疫冰风冻列。无尽每波的环境见下表，冒险和极限另有各关独立规则。',
+'通关第 6 关开启无尽。每轮连续 5 波，前 4 波清场后间隔 1.6 秒自动接战。第 5 波清场后换图并暂停备战。五张地图每五轮洗牌，连续两轮不会遇到相同地图。保留场上存活植物、当前生命、阶级、能量与卡片冷却，可继续使用原卡组或改选七张卡。按 U 联合进化时，也能使用前几波留下的亲本。',
+'第 4 轮起末波有两位首领，第 8 轮起有三位。它们有各自的护盾、二阶段与攻击预警。击杀其中一位只能解除它自己的预警。第 6 轮第 4 波开始出现沿路推进的首领先锋，第 9 轮起每波都能遇到，每波最多四名。先锋可以定身、击退和沉默，经过防线也会扣心。',
+'下表的倍率取每轮第 5 波。精英以金色菱形标记，占比按整轮常规编队计算，排除首领、先锋和临时召唤物。先锋数量为整轮合计。植物伤害每过一波增加初始值的 1%，不提高治疗、控制或产能。敌方生命与攻击会加速增长。',
+table(['轮次','敌人生命','敌人攻击','植物伤害','精英占比','末波首领','整轮先锋'],[1,2,4,6,8,9,10,12,18].map(r=>{
+ const s=endlessStats(5*r),army=Array.from({length:5},(_,j)=>endlessWave(r*5-4+j)).flat()
+ const ratio=army.filter(e=>e.elite).length/army.filter(e=>e.k!==7).length
+ return [r,...[s.hp,s.attack,s.plant].map(v=>'×'+v.toFixed(2)),Math.round(100*ratio)+'%',s.bosses,army.filter(e=>e.marching).length]
+})),
+'所有模式都应用所在地图的植物习性。适生时基础威力提高 25%，受限时降低 15%，会作用于攻击、治疗、生产等对应基础数值。纯控制与标记改为影响施法速度，霜壳桃影响受咬减速时长，双生盾影响联防减伤。冰雪地图的适生植物免疫冰风冻列。无尽每轮的环境见下表，冒险和极限另有各关独立规则。',
 table(['地区','无尽环境','适生植物','受限植物'],habitats.map((h,i)=>[chapters[i],h.detail,h.bonus.map(k=>allies[k][0]).join('、'),h.weak.map(k=>allies[k][0]).join('、')])),
 '## 爆炸与溅射',
 '爆炸作用于中心路和上下相邻路，边界处只覆盖场内路线。下表的水平范围以一格为单位。毒爆、余烬和封技引爆需要满足相应条件。地雷仅会打到地面目标。',

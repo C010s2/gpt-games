@@ -51,11 +51,11 @@ function notify(id,who,x){
  if(['boom','breach','super','bossDown','boss'].includes(id))shake=.22
  if(id==='iceRage')hint('怒放被冻结！回春笋或怒芽椒可以解冻')
  if(id==='phase')callout('第二阶段 · 护盾重启',1.16)
- if(id==='boss')callout(bossNames[match.boss.form]+' 来袭！',2)
+ if(id==='boss')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
  if(id==='super')callout('全线怒放！',1.12)
  if(id==='breach')callout('防线被突破  −1',1.2)
  if(id==='wave'&&match.n===30&&match.wave>save.best){save.best=match.wave;storeSave()}
- if(id==='wave'&&match.wave>1)callout(match.wave===match.def[4]?'最后一波！':'第 '+match.wave+' 波',.97)
+ if(id==='wave'&&match.wave>1)callout(match.n===30?waveLabel(match.wave):match.wave===match.def[4]?'最后一波！':'第 '+match.wave+' 波',.97)
 }
 function callout(msg,d=1.6){banner=msg;bannerT=d}
 function hint(msg){toast=msg;toastT=1.95}
@@ -379,7 +379,7 @@ function mapScreen(){
  if(eliteMap)txt('1 颗心  ·  最多同时部署 16 株  ·  通关收集皇冠',800,735,25,gold,5)
  btn('prev','上一章',208,797,212,64,()=>menuPage=(m+4)%5,'blue','left',25)
  btn('next','下一章',1392,797,212,64,()=>menuPage=(m+1)%5,'blue','right',25)
- btn('endless',save.stars[5]?'无尽挑战  ·  最高 '+save.best+' 波':'通关第 6 关解锁无尽挑战',800,797,470,70,()=>save.stars[5]?start(30):hint('击败第一章的重低音暴君即可解锁'),save.stars[5]?'pink':'gray',save.stars[5]?'inf':'lock',27)
+ btn('endless',save.stars[5]?(save.best?'无尽  ·  最高 '+roundOf(save.best)+' 轮 '+waveOf(save.best)+' 波':'无尽挑战  ·  每轮 5 波'):'通关第 6 关解锁无尽挑战',800,797,470,70,()=>save.stars[5]?start(30):hint('击败第一章的重低音暴君即可解锁'),save.stars[5]?'pink':'gray',save.stars[5]?'inf':'lock',27)
 }
 function bookScreen(){
  landscape(2);rect(0,0,1600,900,0,'#081224a8')
@@ -394,8 +394,9 @@ function bookScreen(){
  ['04  进化','点植物升阶或回收，回收不返能量。同路部署指定亲本，开战后按 U 进化。'],
  ['05  怒放','消灭敌人积攒怒气。充满后按右下角按钮或空格，全体加速、治疗并震伤敌人。'],
  ['06  记录','普通关按剩余生命评星。关卡地图可直接演练锁定关，演练不记星。第 6 关后解锁无尽。'],
- ['07  操作','数字 1–7 选卡，回车开战，右键取消，P 暂停，F 全屏，M 切换音效与音乐。']]
- data.forEach(([a,b],i)=>{txt(a,221,302+i*75,27,gold,0,K,'left');txt(b,406,303+i*75,24,cream,0,K,'left',700,973)})
+ ['07  无尽','每轮连战 5 波，轮末换图换卡。第 4 轮起多首领，第 6 轮起首领先锋会随队推进。'],
+ ['08  操作','数字 1–7 选卡，回车开战，右键取消，P 暂停，F 全屏，M 切换音效与音乐。']]
+ data.forEach(([a,b],i)=>{txt(a,221,287+i*65,27,gold,0,K,'left');txt(b,406,288+i*65,24,cream,0,K,'left',700,973)})
  return
  }
 }
@@ -424,7 +425,7 @@ function finish(){
 function launch(){
  if(!match.running){
  if(!match.between&&!match.plants.some(p=>canOpen(p.k))){hint('先部署一株能攻击的植物');return}
- match.launch();choose=-1;callout('第 '+match.wave+' 波',.8)
+ match.launch();choose=-1;callout(match.n===30?waveLabel(match.wave):'第 '+match.wave+' 波',.8)
  }
 }
 function selectCard(k){
@@ -473,6 +474,7 @@ function effects(g){
  const {x,y,color:c,kind}=f,q=f.t/f.life
  trans(()=>{
  ctx.globalAlpha=1-q*q
+ if(kind==='explode'&&f.owner?.punch>0)electric(f.owner.x,foeY(f.owner),f.x,f.y,'#ff637a')
  if(kind==='mark'){statusArt(f,q);return}
  if(kind==='bruise'){bruiseArt(f,q);return}
  if(kind==='ritual'||kind==='snare'){ritualArt(f,q);return}
@@ -584,15 +586,13 @@ function board(g){
    txt(ceil(g.pulseTime),x+42,y-69,25,cream,5)
   }
  }
- if(g.alert){
-  let a=g.alert,y=xy(a.r,0)[1]-38
+ for(const a of g.alerts){
+  let y=xy(a.r,0)[1]-38
   if(a.f===2)rect(a.x-72,252,144,578,13,'#ee234967','#ff3755',5)
   else rect(a.f===3?182:a.x-217,y-55,a.f===3?1168:434,110,13,'#ee234967','#ff3755',5)
-  oval(a.x,y,38+sin(17*t)*6,38+sin(17*t)*6,null,'#fffec9',5)
-  txt('!',a.x,y,57,'white',7,'#cc2948')
  }
  for(let p of g.plants)shadow(p.x,p.y,.82)
- for(let e of g.mobs)shadow(e.x,xy(e.r,0)[1],e.k===7?2.6:e.k===5?1.2:.72)
+ for(let e of g.mobs)shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
  for(let r=0;r<5;r++){
   for(let p of g.plants){
    if(p.r!==r)continue
@@ -611,9 +611,19 @@ function board(g){
   for(let e of g.mobs)if(e.r===r){
    let y=xy(r,0)[1],{x,k}=e
    if(k===7){
-    titanic(e.form,x+48,514+10*sin(t*2),.697,sin(e.punch/.47*PI))
-    if(g.shield>0){oval(x+14,509,196,241,'#6ad9ff2a','#b3faff',6);oval(x+14,509,185,226,null,'#4fbafaac',4)}
-    if(e.hit>0)shine(x,525,92,'#ff9942',.44)
+    const small=e.marching,body=small?.173:e.group===3?.236:e.group===2?.316:.697
+    const cx=x+(small?0:e.group>1?4:48),cy=(small?y-53:foeY(e)+6)+sin(t*2+e.id)*(small?4:8)
+    titanic(e.form,cx,cy,body,sin(e.punch/.47*PI))
+    if(e.ward>0){
+     oval(cx,cy,280*body,344*body,'#6ad9ff2a','#b3faff',5)
+     oval(cx,cy,265*body,325*body,null,'#4fbafaac',3)
+    }
+    if(e.hit>0)shine(cx,cy,body*140,'#ff9942',.44)
+    if(small){
+     hpbar(x,y+1,e.hp/e.max,true)
+     txt(e.stun?'定身':e.silence?'封技':e.form===4?'先锋 '+(e.types||0)+'/3':'先锋',x,y-105,17,gold,4)
+     if(e.shield>0)oval(x,cy,52,55,'#63eeff33','#68f5ff',3)
+    }
     continue
    }
    if(aerial(e))y-=44+8*sin(t*6+e.id)
@@ -633,6 +643,7 @@ function board(g){
    if(e.slow>0)for(let j=0;j<3;j++)sparkle(x+sin(t*3+j*2)*36,y-45+j*13,10,.95,'#a6faff')
    if(e.shield>0)oval(x,y-65,48,68,'#63eeff33','#68f5ff',3)
    if(e.hp<e.max)hpbar(x,y-s*230,e.hp/e.max,true)
+   if(e.elite)poly([[x+32,y-58],[x+41,y-48],[x+32,y-38],[x+23,y-48]],gold,K,2.5)
   }
  }
  for(let o of g.shots){
@@ -644,11 +655,15 @@ function board(g){
  if(g.mod==='fog'){
   let bg=ctx.createLinearGradient(994,0,1600,0);bg.addColorStop(0,'#dfeaff00');bg.addColorStop(.73,'#d0cff8cf');bg.addColorStop(1,'#c2dafbed');rect(994,244,606,596,18,bg)
  }
- if(g.howling)for(let i=0;i<24;i++){let y=281+i*23,x=1560-((t*632+i*323)%1680);line(x,y,x+103,y-10,'#fffacf66',3)}
- if(g.boss&&g.boss.punch>0&&g.fx.length){
-  let e=g.fx.findLast(f=>f.kind==='explode'&&f.s===182)
-  if(e)electric(1400,525,e.x,e.y,'#ff637a')
+ for(let i=0;i<g.alerts.length;i++){
+  const a=g.alerts[i],y=xy(a.r,0)[1]-43
+  let same=0
+  for(let j=0;j<i;j++)if(g.alerts[j].x===a.x&&g.alerts[j].r===a.r)same++
+  const x=a.x+43-(same%3)*48,cy=y-19+43*floor(same/3)
+  oval(x,cy,24+sin(t*16)*2,21+sin(t*16)*2,'#b90d29e8','#fff6bb',3)
+  txt(a.t.toFixed(1),x,cy,21,cream,3,'#671322')
  }
+ if(g.howling)for(let i=0;i<24;i++){let y=281+i*23,x=1560-((t*632+i*323)%1680);line(x,y,x+103,y-10,'#fffacf66',3)}
 }
 function cards(g){
  panel(16,16,196,143,21)
@@ -685,10 +700,21 @@ function cards(g){
   ['speed',1199,()=>speed=speed%3+1,(x,y)=>num(speed+'×',x,y,26)],
   ['audio',1276,mute,'audio'],['screen',1353,fullscreen,'screen'],['pause',1532,()=>{modal='pause'},'pause'],
   ['info',1430,()=>{watchId=-1;modal='watch'},(x,y)=>num('?',x,y,34)]])roundBtn(id,x,61,fn,sym,29)
- txt(g.n===30?'无尽':('第 '+(g.n+1)+' 关'),1216,118,24,cream)
- let w=g.wave+(g.running?0:1)
- meter(1281,106,169,21,g.n===30?w%5/5:((w-1)+clamp(g.waveTime/max(.01,g.due)))/g.def[4],g.boss?'#ff5361':'#9cdb47')
- txt(w+' / '+(g.n===30?'∞':g.def[4])+' 波',1511,118,21)
+ const w=g.wave+(g.running||g.result?0:1)
+ if(g.n===30){
+  const part=waveOf(w)
+  txt('第 '+roundOf(w)+' 轮',1215,118,24,gold,0,K,'center',900,113)
+  for(let j=1;j<=5;j++){
+   const x=1272+36*(j-1)
+   rect(x,106,30,22,6,j<part?'#9cdb47':j===part?(j===5?'#ff526b':gold):'#132237',j===part?cream:K,2)
+   if(j===5)star(x+15,117,9,j===part?cream:'#ff7182',null,5,.48)
+  }
+  txt(part+' / 5 波',1511,118,22)
+ }else{
+  txt('第 '+(g.n+1)+' 关',1216,118,24,cream)
+  meter(1281,106,169,21,((w-1)+clamp(g.waveTime/max(.01,g.due)))/g.def[4],g.boss?'#ff5361':'#9cdb47')
+  txt(w+' / '+g.def[4]+' 波',1511,118,21)
+ }
 }
 function hud(g){
  cards(g)
@@ -700,16 +726,22 @@ function hud(g){
  if(prep)btn('go','开 战',1431,204,240,67,launch,'orange','play',34)
  else tile('fusion','联合进化  U',1312,180,241,54,()=>openFusion(g),unions.some(u=>u.parents.every(k=>g.deck.includes(k))&&rowsFor(g,u).some(s=>!s.reason)),gold,24)
  if(g.boss){
-  rect(497,179,750,56,20,K)
-  txt(g.shield>0?'护盾 '+ceil(g.shield)+' 秒':bossNames[g.boss.form]+(g.boss.form===4?' '+(g.boss.types||0)+'/3':''),601,207,24,cream,0,K,'center',900,188)
-  meter(705,194,505,27,g.boss.hp/g.boss.max,'#fd3670')
+  const n=g.bosses.length
+  g.bosses.forEach((boss,i)=>{
+   const w=780/n,x=497+i*w,active=boss.ward>0
+   rect(x,179,w-5,56,15,K)
+   let name=bossNames[boss.form]+(boss.form===4?' '+(boss.types||0)+'/3':'')
+   if(active)name+='  盾 '+ceil(boss.ward)+'s'
+   txt(name,x+(n===1?121:(w-5)*.5),n===1?207:196,n===1?23:19,active?'#a3efff':cream,0,K,'center',900,n===1?223:w-16)
+   meter(x+(n===1?244:13),n===1?194:210,n===1?505:w-30,n===1?27:14,boss.hp/boss.max,active?'#56d4ff':'#fd3670')
+  })
  }else if(choose>=0){
   let d=allies[choose]
   rect(497,179,782,55,18,'#171a32e8')
   txt((siteHint(choose,g.region)||d[1])+'  ·  '+d[6],888,206,23,cream,0,K,'center',700,745)
  }else{
   rect(497,179,782,55,18,'#171a32df')
-  txt(rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24)
+  txt(g.n===30?pressureText(prep?endlessStats(g.wave+1):g.scaling):rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24,cream,0,K,'center',800,749)
  }
  let m=prep?(g.n===0?'点击中间三排各放一株火百合，再点右上角「开战」':'选择植物布阵，回收植物不会返还能量'):(g.buff>0?'全线怒放中  ·  '+ceil(g.buff)+' 秒':g.mod==='ice'&&g.freeze>=0?'冰风来袭！第 '+(g.freeze+1)+' 列已被冻结':g.howling?'强风来袭！敌人正在加速':g.alert?'重拳警报！红色区域即将遭到轰炸':(g.rage>=100&&g.lockout<=0?'怒气已满！点击怒放或按空格发动':'数字选卡   ·   右键取消   ·   点击植物升阶   ·   空格怒放'))
  if(g.n===0&&prep&&choose!==0)m='用攻击植物守住中间三排，再点右上角「开战」'
@@ -719,13 +751,14 @@ function hud(g){
  if(!prep&&g.mod!=='end'&&g.mobs.some(e=>e.k===26&&(e.types||0)<3)){
    m='三相甲记忆 6 秒  ·  单一攻击无效，两种造成 35%，三种完全破甲'
  }
- if(g.boss?.immune!==undefined)m='万相裁决者当前免疫「'+allies[g.boss.immune][0]+'」   ·   轮换火力'
+ for(const boss of g.bosses)if(boss.immune!==undefined)m='万相裁决者当前免疫「'+allies[boss.immune][0]+'」   ·   轮换火力'
  if(prep&&g.n===28)m='碎星脉冲 · 石块每 14 秒封锁左右各两格，花 35 能量清理'
  if(prep&&g.n===29)m='同源诅咒 · 48 秒后，数量最多的攻击植物会被周期性封技，提前净化可抵挡'
  if(g.curseCells.length)m=(g.n===28?'石块封锁 · 清除石块可解除威胁':'同源诅咒 · 紫色格即将受伤并被封技')+'   ·   '+g.pulseTime.toFixed(1)+' 秒'
- if(g.alert)m=['横向重击','吞金冲击','整列封技','冻结整路','裁决重击','孢子寄生'][g.alert.f]+'   ·   '+g.alert.t.toFixed(1)+' 秒后命中红色区域'
+ if(g.n===30&&g.running&&g.rest>0)m='下一波将在 '+(1.6-g.rest).toFixed(1)+' 秒后到达  ·  '+(g.waveInRound===4?'末波首领来袭':'本轮第 '+(g.waveInRound+1)+' 波')
+ if(g.alert)m=(g.alerts.length>1?g.alerts.length+' 处预警   ·   ':'')+['横向重击','吞金冲击','整列封技','冻结整路','裁决重击','孢子寄生'][g.alert.f]+'   ·   '+g.alert.t.toFixed(1)+' 秒后命中红色区域'
  if(g.rageIce)m='怒放冻结 '+g.rageIce.toFixed(1)+' 秒   ·   回春笋立刻解冻，怒芽椒周期解冻'
- if(prep&&g.n===30)m=habitatLine(g.region)+'  ·  第 '+(g.wave+1)+' 波'
+ if(prep&&g.n===30)m=habitatLine(g.region)+'   ·   第 5 波迎战 '+finalBossCount(g)+' 位首领'
  if(toastT>0)m=toast
  rect(271,839,1058,51,24,'#101e34db')
  txt(m,800,865,23,toastT>0?gold:'#fffad8',0,K,'center',700,1026)
@@ -765,10 +798,10 @@ function overlay(g){
     if(on)sparkle(x-16,y-21,18)
    }
   }else if(n!==30)img('bad',800,323,1.1)
-  else num('WAVE  '+g.wave,800,317,87,gold,6)
+  else txt(waveLabel(g.wave),800,317,60,gold,6,K,'center',900,710)
   txt(g.def[0]+'   ·   击破 '+g.kills+'   ·   '+Math.round(g.time)+' 秒',800,447,32)
   let nxt=allies.find(d=>d[5]===n+2)
-  let m=n===30?'无尽最高纪录  '+save.best+' 波':!ok?'试着在前排放卫士，再强化后排火力':n===29?'30 关通关！共收集 '+totalStars()+' / 90 星':n===5?'解锁无尽挑战！可从主菜单进入':nxt?'下关解锁  ·  '+nxt[0]+'  /  '+nxt[1]:'剩余 '+g.hp+' 颗心，获得 '+g.hp+' 星'
+  let m=n===30?'无尽最高纪录   '+waveLabel(save.best)+'  /  累计 '+save.best+' 波':!ok?'试着在前排放卫士，再强化后排火力':n===29?'30 关通关！共收集 '+totalStars()+' / 90 星':n===5?'解锁无尽挑战！可从主菜单进入':nxt?'下关解锁  ·  '+nxt[0]+'  /  '+nxt[1]:'剩余 '+g.hp+' 颗心，获得 '+g.hp+' 星'
   if(g.elite)m=ok?'获得极限皇冠  ·  已收集 '+save.crowns.filter(Boolean).length+' / 30':'先升级后排输出，给爆裂果留好能量'
   if(g.practice)m='自由演练  ·  本局不记录星数'
   if(!ok&&!g.practice&&g.n>=5&&g.n<30)m='建议让三种火力交叉覆盖，并为特殊敌人预留反制位'
@@ -809,7 +842,7 @@ function overlay(g){
   btn('back','返回战场',800,693,320,77,dismiss,'green','play')
  }else{
   panel(488,121,624,660);heading('战斗暂停',800,155,536)
-  txt(g.def[0]+'   ·   '+(g.running?'第 '+g.wave+' 波':'准备中'),800,259,29)
+  txt(g.def[0]+'   ·   '+(g.n===30?waveLabel(g.wave+(g.running?0:1)):g.running?'第 '+g.wave+' 波':'准备中'),800,259,29)
   btn('resume','继续战斗',800,357,390,79,dismiss,'orange','play')
   btn('retry','本关重来',800,464,390,74,retry)
   btn('quit','关卡地图',800,566,390,74,exit,'blue','map')

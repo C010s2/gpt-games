@@ -2,7 +2,7 @@
 
 ## 怒放前线 · Bloom Riot
 
-从 117 张植物卡中选出 7 张，在五条路线上布置防线。让潮汐芋浸湿敌群，再用霆兰引雷，或用双契莲让两名敌人分担伤害。普通和极限模式各有 30 关，通关第 6 关后还能挑战每波换图的无尽模式。
+从 117 张植物卡中选出 7 张，在五条路线上布置防线。让潮汐芋浸湿敌群，再用霆兰引雷，或用双契莲让两名敌人分担伤害。普通和极限模式各有 30 关，通关第 6 关后解锁无尽模式。每轮连战 5 波，轮末换图和重选卡组。后期多位首领会同时登场，首领先锋也会混在普通队伍里推进。
 
 **[下载《怒放前线》单文件版](https://github.com/C010s2/gpt-games/raw/refs/heads/main/bloom-riot/怒放前线.html)** · [玩法与操作](bloom-riot/RiotGame/README.md) · [图鉴与配队](bloom-riot/RiotGame/图鉴与配队.md) · [游戏源码](bloom-riot/RiotGame/)
 
@@ -21,6 +21,7 @@ cd bloom-riot/RiotGame
 python -X utf8 build.py
 node audit.cjs
 node defense-test.cjs
+node endless-test.cjs
 node test.cjs
 ```
 

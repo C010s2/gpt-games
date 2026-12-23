@@ -201,14 +201,14 @@ for(let k=0;k<foes.length;k++)if(k!==7)check('zombie',k,foes[k][0],()=>{
 })
 for(let i=0;i<6;i++)check('boss',i,bossNames[i],()=>{
  const g=unit(0,i===5?30:i*6+5);g.wave=i===5?5:4
- const p=ally(g,1),q=ally(g,1,2,1),a=ally(g,1,1,0),boss=g.spawn(7,2)
+ const p=ally(g,1),q=ally(g,1,2,1),a=ally(g,1,1,0),boss=g.spawn(7,2,1556,false,i===5?{form:5}:{})
  eq(boss.form,i);g.bossTurn(boss);g.bossStrike()
  ok(p.hp<p.max||q.hp<q.max||a.hp<a.max)
  if(i===1)ok(boss.shield&&g.energy<2000)
  if(i===2||i===3)ok(p.muted&&((i===2&&a.muted)||(i===3&&q.muted)))
  if(i===4){
-  g.shield=0;g.hit(boss,200,3);eq(dmg(boss),0)
-  g.hit(boss,75,4);g.hit(boss,boss.max*.63,2);ok(g.bossPhase)
+  boss.ward=0;g.hit(boss,200,3);eq(dmg(boss),0)
+  g.hit(boss,75,4);g.hit(boss,boss.max*.63,2);ok(boss.phase)
   ally(g,0,4);g.bossTurn(boss);ok(boss.immune!=null)
  }
  if(i===5)ok(g.mobs.some(e=>e.k===6)&&[p,q,a].some(m=>m.poison))
@@ -248,7 +248,15 @@ check('endless',30,'换图、换卡与留场',()=>{
   bag.push(g.region)
   if(bag.length===5){eq(new Set(bag).size,5);bag=[]}
   const old=g.region
-  g.launch();eq(g.wave,i);g.queue=[];g.cd[0]=1;g.tick(1/60)
+  g.launch();eq(g.round,i)
+  for(let j=1;j<=5;j++){
+   eq(g.wave,(i-1)*5+j);eq(g.waveInRound,j);g.queue=[];g.cd[0]=3
+   if(j<5){
+    g.tick(1/60);ok(!g.between&&g.running&&g.region===old)
+    ok(!g.changeDeck([0,1,2,3,4,5,6]))
+    for(let t=0;t<100&&g.waveInRound===j;t++)g.tick(1/60)
+   }else g.tick(1/60)
+  }
   ok(g.between&&!g.running);ok(g.region!==old)
   ok(!g.changeDeck([0,1,1,1,2,4,5]))
   ok(g.changeDeck(i%2?[1,2,3,4,5,6,12]:[0,1,2,3,4,5,6]))

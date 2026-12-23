@@ -48,10 +48,10 @@ for(let k=0;k<foes.length;k++){
 for(let i=0;i<6;i++){
  const g=sandbox([0,1],i<5?i*6+5:30)
  g.place(0,1,2);g.wave=i===5?5:4
- const e=g.spawn(7,2);assert.equal(e.form,i)
+ const e=g.spawn(7,2,1556,false,i===5?{form:5}:{});assert.equal(e.form,i)
  g.bossTurn(e);assert.equal(g.alert.f,i);g.bossStrike()
- g.shield=0;g.hit(e,1,3);g.hit(e,1,6);g.hit(e,e.max*.61,0)
- assert.equal(g.bossPhase,1)
+ e.ward=0;g.hit(e,1,3);g.hit(e,1,6);g.hit(e,e.max*.61,0)
+ assert.equal(e.phase,1)
 }
 console.log('39 non-boss enemies and six boss encounters OK')
 {

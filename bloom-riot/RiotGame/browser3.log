@@ -16,14 +16,14 @@ practice [
     53, 3,  5
   ]
 ]
-audio [ 'running', false, 3, 3, 70, true, true, true ]
+audio [ 'running', false, 3, 3, 69, true, true, true ]
 linked [ 74, false ]
 sold [ 500, 2 ]
 fusion [ [ 107 ], [ 107 ], [ 107 ], '' ]
 plant audio [ true, true, 'running' ]
 data [ 45, 45, 117, [ 107 ], 117, 45 ]
 unlocked [ true, [ 107 ] ]
-intermission [ 'between', 2, 3, true ]
+intermission [ 'between', 3, 1, true ]
 same plant [
   true,
   2,
@@ -31,14 +31,14 @@ same plant [
      7, 2, 83, 6,
     53, 3,  5
   ],
-  1,
+  5,
   true,
   false
 ]
-round2 [ 2, true ]
+round2 [ 6, true ]
 paint 117
 keep [
-  2,
+  10,
   5,
   [
      7, 4, 48, 57,
@@ -47,6 +47,8 @@ keep [
   false,
   ''
 ]
+concurrent bosses [ 8, 5, [ 1, 2, 3 ], 3 ]
+marching bosses 2
 range overlays true
 preview bite bite
 preview shot shot

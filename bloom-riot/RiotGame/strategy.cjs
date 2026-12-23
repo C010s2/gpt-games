@@ -33,7 +33,7 @@ function trial(n,elite=false,deck=focusPlans[n],plan=0,cap=270,fps=30){
  }
  let placed=0
  function next(){
-  if(!mono&&g.running&&g.buff<=0&&g.rage>=100&&g.lockout<=0&&(!g.boss||!g.shield)&&(g.mobs.length>=5||g.boss))g.ult()
+  if(!mono&&g.running&&g.buff<=0&&g.rage>=100&&g.lockout<=0&&(!g.boss||!g.boss.ward)&&(g.mobs.length>=5||g.boss))g.ult()
   if(mono&&g.mobs.length>=5&&g.rage>=100)g.ult()
   if(g.running&&deck.includes(5)&&g.cd[5]<=0&&g.energy>=allies[5][2]){
    let e=g.mobs.filter(e=>e.k!==7&&e.x<(v===6?670:760)).sort((a,b)=>a.x-b.x)[0]
