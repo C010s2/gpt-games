@@ -1,0 +1,8 @@
+__pycache__/
+*.py[cod]
+/BloomRiot-Game-Source.zip
+/RiotGame/test-*-profile/
+/RiotGame/*.jpg
+!/RiotGame/万象图鉴.jpg
+/RiotGame/atlas.bin
+/RiotGame/music.wav

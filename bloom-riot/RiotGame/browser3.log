@@ -1,0 +1,54 @@
+deck [
+  'battle',
+  [
+    18, 1, 2, 3,
+     4, 5, 6
+  ],
+  18
+]
+battle [ [ 18, 18, 18 ], true ]
+finish [ 'win', 3, 'end' ]
+practice [
+  29,
+  true,
+  [
+    23, 2, 49, 6,
+    53, 3,  5
+  ]
+]
+audio [ 'running', false, 3, 3, 70, true, true, true ]
+linked [ 74, false ]
+sold [ 500, 2 ]
+fusion [ [ 107 ], [ 107 ], [ 107 ], '' ]
+plant audio [ true, true, 'running' ]
+data [ 45, 45, 117, [ 107 ], 117, 45 ]
+unlocked [ true, [ 107 ] ]
+intermission [ 'between', 2, 3, true ]
+same plant [
+  true,
+  2,
+  [
+     7, 2, 83, 6,
+    53, 3,  5
+  ],
+  1,
+  true,
+  false
+]
+round2 [ 2, true ]
+paint 117
+keep [
+  2,
+  5,
+  [
+     7, 4, 48, 57,
+    23, 6,  3
+  ],
+  false,
+  ''
+]
+range overlays true
+preview bite bite
+preview shot shot
+all defenders drawn 106
+exceptions 0

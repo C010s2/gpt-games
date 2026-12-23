@@ -1,0 +1,136 @@
+const {spawn}=require("node:child_process"),path=require("node:path"),fs=require("node:fs"),{pathToFileURL}=require("node:url")
+const wait=ms=>new Promise(resolve=>setTimeout(resolve,ms))
+let chrome=spawn(process.env.CHROME_PATH||'E:/Google/Google/Chrome/Application/chrome.exe',['--headless=new','--disable-background-networking','--disable-sync','--disable-extensions','--no-first-run','--no-default-browser-check','--user-data-dir='+path.resolve('test-collection-profile'),'--remote-debugging-port=0','--disable-component-update','--window-size=1280,720','about:blank'],{windowsHide:true,stdio:['ignore','ignore','pipe']})
+let errors=[]
+async function run(){
+ let port=await new Promise(resolve=>{chrome.stderr.on('data',d=>{let m=/DevTools listening on ws:\/\/127.0.0.1:(\d+)/.exec(d.toString());if(m)resolve(m[1])})})
+ let info=await (await fetch('http://127.0.0.1:'+port+'/json/list')).json()
+ const ws=new WebSocket(info.find(x=>x.type==='page').webSocketDebuggerUrl)
+ await new Promise(r=>ws.onopen=r)
+ let n=0,pending=new Map()
+ ws.onmessage=e=>{
+ let v=JSON.parse(e.data)
+ if(v.id)pending.get(v.id)(v.result)
+ if(v.method==='Runtime.exceptionThrown'){console.log(v.params.exceptionDetails.exception?.description);errors.push(v.params.exceptionDetails)}
+ }
+ function cmd(method,params={}){return new Promise(r=>{pending.set(++n,r);ws.send(JSON.stringify({id:n,method,params}))})}
+ async function ev(expression){let q=await cmd('Runtime.evaluate',{expression,returnByValue:true,awaitPromise:true});if(q.exceptionDetails)throw Error(q.exceptionDetails.exception?.description);return q.result.value}
+ async function shot(name){
+  await wait(200)
+  let data=await ev('canvas.toDataURL("image/jpeg",.92)')
+  fs.writeFileSync(name+'.jpg',Buffer.from(data.split(',')[1],'base64'))
+  if(['scout','cause','search','giants','union','zombies','roles','parents'].includes(name)){
+   let r=await ev("(()=>{const a=canvas.getBoundingClientRect();return {x:a.left,y:a.top,width:a.width,height:a.height,scale:1600/a.width}})()")
+   let shot=await cmd('Page.captureScreenshot',{format:'jpeg',quality:93,clip:r,captureBeyondViewport:true})
+   fs.writeFileSync(name+'View.jpg',Buffer.from(shot.data,'base64'))
+  }
+ }
+ async function click(x,y){
+  let [a,b]=await ev('(()=>{let r=canvas.getBoundingClientRect();return [r.left+r.width*'+x+'/1600,r.top+r.height*'+y+'/900]})()')
+  for(let type of ['mouseMoved','mousePressed','mouseReleased'])await cmd('Input.dispatchMouseEvent',{type,x:a,y:b,button:'left',clickCount:1})
+  await wait(93)
+ }
+ async function touch(type,x,y){
+  let [a,b]=await ev('(()=>{let r=canvas.getBoundingClientRect();return [r.left+r.width*'+x+'/1600,r.top+r.height*'+y+'/900]})()')
+  await cmd('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:a,y:b,id:1}]})
+  await wait(100)
+ }
+ await cmd('Runtime.enable')
+ await cmd('Page.navigate',{url:pathToFileURL(path.resolve('../怒放前线.html')).href})
+ for(let i=0;i<60;i++){await wait(125);if(await ev('document.getElementById("loading")===null && document.getElementById("game")!==null'))break}
+ await wait(641)
+ await ev("localStorage.removeItem(saveKey);save={stars:Array(30).fill(0),best:0,sound:true,crowns:Array(30).fill(0)};home()")
+ async function tap(id){
+   await wait(114)
+   let r=await ev('hot.find(x=>x.id==='+JSON.stringify(id)+')')
+   if(!r)throw Error('No button '+id+' '+await ev('hot.map(a=>a.id).join()'))
+   await click(r.x+r.w/2,r.y+r.h/2)
+ }
+ await click(802,516);await shot('draft')
+ await tap('group0');await shot('roles');await tap('pgR')
+ await tap('switchClass');await tap('group5');await tap('pick48');await shot('cause');await tap('pick48')
+ await tap('group2');await tap('pick18');await tap('slot0')
+ await tap('save');await tap('deploy');await wait(771);await shot('entry');await tap('skipEntry');await shot('newPrep')
+ console.log('deck',await ev('[page,match?.deck,choose]'))
+ await tap('card1');await tap('card0')
+ for(let j=1;j<4;j++)await click(415,310+j*115)
+ await tap('go');console.log('battle',await ev('[match?.plants.map(p=>p.k),match.running]'))
+ await ev('for(let i=0;i<360;i++)match.tick(1/60)');await shot('newFight')
+ await ev('for(let i=0;i<5000;i++)match.tick(1/60)');await wait(400)
+ console.log('finish',await ev('[match.result,save.stars[0],modal]'))
+ await ev('map(4)');await wait(300);await click(1394,400);await shot('scout')
+ console.log('practice',await ev('[packing?.n,packing?.practice,draft]'))
+ await tap('deploy');await tap('skipEntry')
+ await ev('for(let r=0;r<5;r++)for(let k=0;k<5;k++){match.energy=999;match.place(match.deck[k],r,k)};match.energy=233;match.launch();match.wave=7;match.spawn(7,2,1370);for(let i=0;i<15;i++)match.spawn(i+22,i%5,842+i*34);match.rage=100;bannerT=0')
+ await shot('clash');await tap('info');await shot('watch');await tap('continue')
+ await ev('for(let i=0;i<600;i++)match.tick(1/60)');await shot('clash2')
+ await ev("book()");await wait(310);await tap('mobs');await tap('group7');await shot('giants')
+ await tap('group5');await tap('pick36');await shot('zombies')
+ await tap('listen0');await tap('listen1');await tap('listen2');await tap('level0');await tap('level1')
+ console.log('audio',await ev('[ac?.state,audio.paused,save.fxLevel,save.musicLevel,sampleBank.size, sampleBank.has("zSkill36"),sampleBank.has("zAttack36"),sampleBank.has("zEnter36")]'))
+ await tap('answer74');console.log('linked',await ev('[inspecting,enemyList]'))
+ await ev("searchBox.value='毒';searchBox.dispatchEvent(new Event('input'))");await shot("search")
+ await ev('openCollection(1)');await tap('group-2');await tap('pick107');await shot('union')
+ await tap('addParents');await shot('parents');await tap('deploy');await tap('skipEntry')
+ await ev('match.energy=850;match.place(19,2,2);match.place(20,2,1);match.place(0,1,1);choose=-1')
+ await click(398,413);await tap('sell');await shot('confirm');await tap('sellNow')
+ console.log('sold',await ev('[match.energy,match.plants.length]'))
+ await tap('go')
+ await ev('match.wave=2;match.kills=5')
+ await tap('fusion');await shot('evolution');await tap('evolve');await shot('evolved')
+ console.log('fusion',await ev('[match.owned,save.hybrids,match.plants.map(p=>p.k),modal]'))
+ await ev("match.rage=100;match.enemyCast(match.spawn(36,3,1100))");await shot('rageIce')
+ await ev('book()');await tap('group-2');await tap('pick107');await tap('listen1');await shot('unionBook')
+ console.log('plant audio',await ev('[sampleBank.has("perform107"),save.sound,ac?.state]'))
+ await ev('pinned=false;taxonomy="family";browse(8)');await shot('healers')
+ console.log('data',await ev('[replies.length,roster.length,allies.length,ownedList(),bloomCast.length,rotCast.length]'))
+ await ev('openCollection(1)');await tap('group-2');await tap('pick107');await tap('slot1')
+ console.log('unlocked',await ev('[draft.includes(107),JSON.parse(localStorage.getItem(saveKey)).hybrids]'))
+ await ev("save.stars[5]=1;openCollection(30)");await tap('deploy');await tap('skipEntry')
+ await ev("match.place(0,2,0);match.upgrade(match.plants[0]);window.survivor=match.plants[0];match.launch();match.queue=[];match.tick(1/60)")
+ await shot('between');console.log('intermission',await ev('[modal,match.region,match.lastRegion,wasmContacts!==null]'))
+ await tap('redraft');await shot('swapDeck');await tap('group0');await tap('pick7');await tap('slot0');await tap('deploy');await tap('skipEntry')
+ console.log('same plant',await ev('[match.plants[0]===window.survivor,match.plants[0].lv,match.deck,match.wave,match.between,match.running]'))
+ await tap('go');console.log('round2',await ev('[match.wave,match.running]'))
+ await ev("match.queue=[{at:999,k:0,r:2}];match.mobs=[];match.plants=[];match.deck=[7,4,48,57,23,6,3];match.energy=4000;match.running=false;for(let i=0;i<5;i++){match.place(match.deck[i],i,1);match.spawn(5,i,948)};match.fx=[];for(let p of match.plants)match.fire(p);for(let f of match.fx)f.t=f.kind==='strike'?.08:.056;bannerT=0")
+ await shot('impact')
+ console.log('paint',await ev('(()=>{for(let k=0;k<117;k++){flight(k,850,418,0,t);trans(()=>impactArt({x:800,y:400,k,id:k,kind:"strike"},.3));exampleId=k;for(let z of [.21,.48,.67]){exampleStart=t-2.25*z;ctx.save();combatExample(k);ctx.restore()}}return signatures.length})()'))
+ await ev('match.running=true;match.mobs=[];match.queue=[];match.tick(1/60)');await tap('keepDeck');await wait(2630)
+ console.log('keep',await ev('[match.wave,match.plants.length,match.deck,match.running,modal]'))
+ await ev('book();taxonomy="family";browse(5);pinned=true;inspecting=48;exampleStart=t;exampleId=48');await wait(350);await shot('demo')
+ await ev('openCollection(29,false,true)');await tap('deploy');await wait(730);await shot('entryBoss');await tap('skipEntry')
+ await ev('match.rocks=[];match.gold=[];match.deck=[7,4,48,57,23,6,3];match.wave=4;match.queue=[{at:9999,k:0,r:1}];match.energy=5000;for(let r=0;r<5;r++){for(let c=0;c<2;c++)match.place(match.deck[r],r,c);let e=match.spawn(5,r,935+r*26);e.hp=e.max=9000};match.fx=[];for(let p of match.plants)match.fire(p);for(let o of match.shots)match.updateShot(o,.58);for(let f of match.fx)f.t=f.kind==="strike"?.081:.058;choose=-1;match.running=true;modal="pausedShot"')
+ const direct=await ev('(()=>{const g=match;g.wave=6;g.running=true;g.mod="plain";for(let f of g.fx)f.t=f.kind==="strike"?.112:.065;board(g);hud(g);return canvas.toDataURL("image/jpeg",.92)})()')
+ fs.writeFileSync('hits.jpg',Buffer.from(direct.split(',')[1],'base64'))
+ const leaves=await ev(`(()=>{
+  let g=match;g.deck=[0,2,40,42,46,38,1];g.mobs=[];g.plants=[];g.fx=[];g.shots=[];g.mod="plain";g.wave=3;g.energy=315
+  for(let r=0;r<5;r++){
+   g.root(g.deck[2+r],r,4);let p=g.plants.at(-1)
+   if(r===3)p.shield=200
+   let m=g.spawn(r===3?15:0,r,p.x+(r===3?476:74))
+   if(r===3)g.enemyCast(m);else g.move(m,1/60)
+   p.hit=.21
+   g.root([2,0,2,0,0][r],r,1)
+  }
+  for(let f of g.fx)f.t=.13
+  board(g);hud(g);return canvas.toDataURL("image/jpeg",.96)
+ })()`)
+ fs.writeFileSync('defense.jpg',Buffer.from(leaves.split(',')[1],'base64'))
+ console.log('range overlays',await ev('(()=>{for(let k=0;k<117;k++)if(!instant(k))for(let x of [0,3,7])rangePreview(k,x%5,x,match);return true})()'))
+ await ev('book();taxonomy="family";browse(4);pinned=true;inspecting=40;exampleStart=t;exampleId=40')
+ await tap('demo1');await tap('listen1')
+ console.log('preview bite',await ev('exampleHurt'))
+ await tap('demo2')
+ console.log('preview shot',await ev('exampleHurt'))
+ await tap('demo0')
+ const snaps=[[40,'bite','iceBite'],[2,'','income'],[15,'','slam'],[38,'shot','shieldHit'],[77,'','healBook'],[1,'','spikes'],[46,'bite','paperHit'],[93,'','mineScene'],[0,'','basicShot'],[48,'','debtOnly'],[52,'','contract']]
+ for(let [id,mode,file] of snaps){
+  const demo=await ev('(()=>{const k='+id+';taxonomy="family";browse(family(k));inspecting=k;pinned=true;exampleId=k;exampleHurt="'+mode+'";exampleStart=t-2.25*'+(id===0?.31:.53)+';planning();return canvas.toDataURL("image/jpeg",.94)})()')
+  fs.writeFileSync(file+'.jpg',Buffer.from(demo.split(',')[1],'base64'))
+ }
+ console.log('all defenders drawn',await ev('(()=>{let count=0;for(let k=0;k<117;k++){if(instant(k))continue;for(let view of ["bite","shot"]){exampleHurt=view;exampleId=k;for(let z of [.29,.52,.58]){exampleStart=t-2.25*z;trans(()=>combatExample(k))}}count++}return count})()'))
+ console.log('exceptions',errors.length)
+ await cmd('Browser.close');ws.close()
+}
+run().catch(e=>{console.error(e);chrome.kill();process.exitCode=1})
+

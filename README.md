@@ -1,0 +1,27 @@
+# GPT Games
+
+## 怒放前线 · Bloom Riot
+
+从 117 张植物卡中选出 7 张，在五条路线上布置防线。让潮汐芋浸湿敌群，再用霆兰引雷，或用双契莲让两名敌人分担伤害。普通和极限模式各有 30 关，通关第 6 关后还能挑战每波换图的无尽模式。
+
+**[下载《怒放前线》单文件版](https://github.com/C010s2/gpt-games/raw/refs/heads/main/bloom-riot/怒放前线.html)** · [玩法与操作](bloom-riot/RiotGame/README.md) · [图鉴与配队](bloom-riot/RiotGame/图鉴与配队.md) · [游戏源码](bloom-riot/RiotGame/)
+
+用桌面版 Chrome 或 Edge 打开下载的 HTML 即可离线游玩。图像、音乐、音效和 WebAssembly 模块都已内嵌。画面包含闪光和震动。
+
+进度保存在浏览器的本地存储中。更新前先关闭游戏，再用新版 HTML 覆盖原文件，尽量保持浏览器、用户配置和文件路径不变。仓库不包含玩家存档。
+
+![怒放前线第 30 关的首领战](bloom-riot/preview.jpg)
+
+### 开发与更新
+
+在 `bloom-riot/RiotGame/` 修改游戏源码。构建只需 Python 3，以下测试使用 Node.js，均无需安装额外依赖。从仓库根目录运行以下命令。
+
+```sh
+cd bloom-riot/RiotGame
+python -X utf8 build.py
+node audit.cjs
+node defense-test.cjs
+node test.cjs
+```
+
+构建结果为 [bloom-riot/怒放前线.html](bloom-riot/怒放前线.html)。更新游戏时请同时提交源码和重新构建的 HTML。更多测试和资源生成步骤见[开发说明](bloom-riot/RiotGame/README.md#开发和验证)。

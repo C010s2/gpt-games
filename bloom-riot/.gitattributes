@@ -1,0 +1,8 @@
+* text=auto eol=lf
+*.html -text -diff linguist-generated=true
+atlas.json -diff linguist-generated=true
+*.log linguist-generated=true
+*.jpg binary
+*.mp3 binary
+*.wav binary
+*.wasm binary
