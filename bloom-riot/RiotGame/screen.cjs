@@ -39,7 +39,7 @@ async function run(){
  await cmd('Page.navigate',{url:pathToFileURL(path.resolve('../怒放前线.html')).href})
  for(let i=0;i<60;i++){await wait(125);if(await ev('document.getElementById("loading")===null && document.getElementById("game")!==null'))break}
  await wait(641)
- await ev("localStorage.removeItem(saveKey);save={stars:Array(30).fill(0),best:0,sound:true,crowns:Array(30).fill(0)};home()")
+ await ev("localStorage.removeItem(saveKey);localStorage.removeItem(runKey);readRun();save={stars:Array(30).fill(0),best:0,sound:true,crowns:Array(30).fill(0)};home()")
  async function tap(id){
    await wait(114)
    let r=await ev('hot.find(x=>x.id==='+JSON.stringify(id)+')')
@@ -110,6 +110,100 @@ async function run(){
  await ev("(()=>{const g=match;g.wave=49;g.prepare();g.launch();for(let a of g.queue.filter(a=>a.k===7))g.spawn(a.k,a.r,a.marching?1020:1440,false,a);g.queue=[];bannerT=0;modal='pausedShot'})()")
  await liveFrame('bossArmy')
  console.log('marching bosses',await ev('match.mobs.filter(e=>e.marching).length'))
+ const gallery=await ev(`(()=>{
+  rect(0,0,1600,900,0,grad(0,900,'#201734','#0f162c'))
+  txt('怒 放 前 线     /     无 尽 魔 王',800,52,36,gold,4)
+  monarchs.forEach(m=>{
+   const x=m.id%6*260+150,y=100+floor(m.id/6)*393
+   rect(x-121,y,242,374,21,'#16132b',m.dark,3)
+   shine(x,y+146,132,m.color,.27)
+   lordActor(m.id,x,y+274,m.id===4?.68:[7,8,11].includes(m.id)?.78:.87)
+   txt(m.name,x,y+308,27,m.color,3)
+   txt(m.law,x,y+348,21,cream)
+  })
+  return canvas.toDataURL("image/jpeg",.97)
+ })()`)
+ fs.writeFileSync('魔王图录.jpg',Buffer.from(gallery.split(',')[1],'base64'))
+ await ev(`(()=>{
+  const g=match;g.mobs=[];g.bosses=[];g.alerts=[];g.plants=[];g.fx=[];g.shots=[]
+  g.running=false;g.wave=52;g.prepare();g.lordPlan={k:LORD,lordId:8,wave:53,r:2,at:6}
+  for(let r=0;r<5;r++)for(let c of [0,1,2,3])g.root([0,2,3,1][c],r,c)
+  g.launch();g.hp=3;g.waveTime=2;g.queue=[g.omen];bannerT=0;choose=-1
+  if(save.lords||!g.omen)throw Error('unseen lord leaked')
+ })()`)
+ await liveFrame('lordOmen')
+ await ev(`(()=>{
+  const g=match;g.waveTime=6;g.tick(1/60)
+  if(!g.lord||!(JSON.parse(localStorage.getItem(saveKey)).lords&256))throw Error('discovery not saved')
+  g.lord.x=1041;g.lord.column=2;g.lord.aim={r:2,c:3,t:1.7}
+  for(let r=0;r<5;r++)g.spawn(1+r,r,1190+r*43)
+  bannerT=0;shake=0
+ })()`)
+ await liveFrame('lordBattle')
+ await ev("modal='';speed=1")
+ await tap('law');await shot('lordCodex')
+ await tap('returnLaw');await tap('info');await tap('lordBook')
+ console.log('lord codex',await ev('[modal,lordPage,save.lords]'))
+ async function reloadGame(){
+  await cmd('Page.reload',{})
+  await wait(360)
+  for(let i=0;i<90;i++){
+   if(await ev("typeof inCanvas==='boolean'&&inCanvas&&page==='home'&&hot.some(a=>a.id==='survival')"))return
+   await wait(100)
+  }
+  throw Error('reload timed out')
+ }
+ async function reloadRun(mode){
+  const before=await ev("JSON.stringify(snapshotBattle(activeRun()))")
+  await reloadGame()
+  if(mode==='pause')await shot('resumeHome')
+  await tap('survival')
+  await ev("if(!activeRun()){restoreBattle(resumeSlot.rows,notify);throw Error(page+toast)}")
+  const after=await ev("JSON.stringify(snapshotBattle(activeRun()))")
+  if(before!==after){let i=0;while(before[i]===after[i])i++;console.log(before.slice(i-30,i+80),after.slice(i-30,i+80))}
+  if(before!==after||!await ev("modal==="+JSON.stringify(mode)))throw Error("snapshot mismatch "+mode)
+ }
+ // Force a final change after the most recent periodic save and reload the actual file.
+ await ev("match.energy+=7;match.lord.aim={r:2,c:2,t:1.87};match.lord.pulse=3.14;match.lord.stun=.42")
+ await reloadRun('pause');await shot('resumePause')
+ await tap('return');await tap('map');await tap('endless')
+ if(!await ev("match.lord===match.mobs.find(m=>m.k===LORD)&&match.lord.pulse===3.14&&match.lord.aim.t===1.87&&modal==='pause'"))throw Error('map resume')
+ await tap('resume');await tap('pause')
+ if(!await ev("match.lord.pulse<3.14&&modal==='pause'"))throw Error('did not resume time')
+ console.log('reloaded live lord and resumed from map')
+ console.log('monarchs drawn',await ev(`(()=>{
+  const g=match,e=g.lord
+  for(let m of monarchs){
+   e.lordId=m.id;e.r=m.id%5;e.x=849;e.pulse=3;e.bite=.68;g.refreshLaw()
+   board(g);hud(g);openLords(g);lordPanel(g)
+  }
+  e.lordId=8;e.r=2;e.x=110;e.aim=null;g.safe[2]=7;g.hp=3;modal='';g.shots=[]
+  return monarchs.length
+ })()`))
+ await shot('lordDefeat')
+ console.log('lord breach',await ev(`(()=>{if(modal!=='end'||match.invader!==8||match.hp!==3)throw Error('lord did not end the run');return [modal,match.hp,match.invader]})()`))
+ if(!await ev("!resumeSlot&&!localStorage.getItem(runKey)&&save.lords&&save.best>=53"))throw Error('breach did not end save')
+ await tap('quit');await tap('endless')
+ await tap('clear');await tap('group0');await tap('pick7')
+ await reloadRun('')
+ if(!await ev("page==='draft'&&draft.length===1&&draft[0]===7"))throw Error('draft not restored')
+ await ev('draft=focusPlans[30].slice()')
+ await tap('deploy');await tap('skipEntry')
+ await ev('match.root(0,1,1)')
+ await reloadRun('')
+ await ev("match.wave=39;match.prepare();match.launch();for(let i=0;i<193;i++)match.tick(1/60);modal='pause'")
+ await reloadRun('pause')
+ if(!await ev("match.alerts.length===3&&match.alerts.every(a=>a.owner.alert===a&&match.bosses.includes(a.owner))"))throw Error('alerts lost')
+ await ev("match.mobs=[];match.alerts=[];match.bosses=[];match.queue=[];match.tick(1/60)")
+ await reloadRun('between')
+ await tap('saveExit');await tap('survival');await tap('redraft')
+ await reloadRun('')
+ if(!await ev("packing.run.between&&packing.run.wave===40&&packing.run.plants.length"))throw Error('round boundary lost')
+ await tap('deploy');await tap('skipEntry');await tap('go')
+ await ev("match.hp=1;match.spawn(0,4,110)")
+ await wait(230)
+ if(!await ev("modal==='end'&&!resumeSlot&&!localStorage.getItem(runKey)&&save.best>=53&&save.lords"))throw Error('normal loss did not end save')
+ console.log('resume OK draft, prep, active, multiple alerts, round end, redraft, both defeat paths')
  await ev('book();taxonomy="family";browse(5);pinned=true;inspecting=48;exampleStart=t;exampleId=48');await wait(350);await shot('demo')
  await ev('openCollection(29,false,true)');await tap('deploy');await wait(730);await shot('entryBoss');await tap('skipEntry')
  await ev('match.rocks=[];match.gold=[];match.deck=[7,4,48,57,23,6,3];match.wave=4;match.queue=[{at:9999,k:0,r:1}];match.energy=5000;for(let r=0;r<5;r++){for(let c=0;c<2;c++)match.place(match.deck[r],r,c);let e=match.spawn(5,r,935+r*26);e.hp=e.max=9000};match.fx=[];for(let p of match.plants)match.fire(p);for(let o of match.shots)match.updateShot(o,.58);for(let f of match.fx)f.t=f.kind==="strike"?.081:.058;choose=-1;match.running=true;modal="pausedShot"')

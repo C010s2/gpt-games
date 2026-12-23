@@ -1,0 +1,81 @@
+// Exercise the same script order and Wasm contacts as the offline HTML.
+const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
+const source=fs.readFileSync('battle.js','utf8').replace('/*contact-binary*/',[...fs.readFileSync('contact.wasm')].join(','))
+const api=vm.runInNewContext(source+'\n'+fs.readFileSync('endless-save.js','utf8')+
+ '\n;({Battle,LORD,monarchs,snapshotBattle,restoreBattle})')
+const {Battle,LORD,monarchs,snapshotBattle,restoreBattle}=api
+const fixed=()=>.37
+const start=wave=>{
+ const g=new Battle(30,()=>{},false,undefined,[],fixed,fixed)
+ g.wave=wave-1;g.prepare()
+ return g
+}
+const encode=g=>JSON.stringify(snapshotBattle(g))
+function roundTrip(g){
+ const saved=encode(g)
+ const resumed=restoreBattle(JSON.parse(saved),()=>{},fixed,fixed)
+ assert.equal(encode(resumed),saved)
+ assert.equal(typeof resumed.contacts,'function')
+ assert.equal(typeof resumed.rand,'function')
+ assert.equal(typeof resumed.notice,'function')
+ assert(!resumed.fx.length)
+ return resumed
+}
+function compare(g,h,frames){
+ for(let j=0;j<frames;j++){
+  g.tick(1/60);h.tick(1/60)
+  if(j%60===0||j===frames-1)assert(encode(g)===encode(h),'diverged after '+j+' frames')
+ }
+}
+{
+ const g=start(1)
+ roundTrip(g);g.root(0,2,1);g.upgrade(g.plants[0]);roundTrip(g)
+ g.launch();g.queue=[];g.tick(1.45)
+ const h=roundTrip(g);compare(g,h,18)
+ assert.equal(h.wave,2)
+}
+{
+ const g=start(5)
+ g.root(0,2,0);g.launch();g.queue=[];g.tick(1/60)
+ const h=roundTrip(g)
+ assert(h.between&&!h.running&&g.lordPlan.lordId===h.lordPlan.lordId)
+ g.launch();h.launch();compare(g,h,70)
+}
+for(const m of monarchs){
+ const g=start(23)
+ g.lordPlan={k:LORD,lordId:m.id,r:2,at:5,wave:23}
+ for(const k of [0,36,52,23,2,1])g.root(k,2,g.plants.length)
+ g.launch();g.queue=[g.omen];g.waveTime=4.95
+ const pending=roundTrip(g)
+ assert.equal(pending.omen,pending.queue[0])
+ compare(g,pending,6)
+ const e=g.lord,z=g.spawn(0,2,1565)
+ for(const p of g.plants)g.fire(p)
+ e.aim={r:2,c:5,t:1.11};e.slam=0
+ g.hit(e,21,7)
+ const h=roundTrip(g),boss=h.lord
+ assert.equal(boss,h.mobs[0]);assert.equal(boss.lordId,m.id)
+ assert.equal(boss.mark.get(7),g.time)
+ assert.equal(h.shots[0].source,h.plants[0]);assert.equal(h.shots[0].e,boss)
+ assert.equal(h.events[0].e,boss)
+ assert.equal(h.events[0].source,h.plants[1])
+ assert.equal(boss.partner,h.mobs[1]);assert.equal(boss.partner.partner,boss)
+ assert.equal(h.mobs[1].hp,z.hp)
+ compare(g,h,490)
+}
+{
+ const g=start(50)
+ g.launch()
+ for(let r=0;r<5;r++)for(let c=0;c<8;c++)g.root(c===7?1:0,r,c)
+ for(const a of g.queue)g.spawn(a.k,a.r,1440,false,a)
+ g.queue=[]
+ for(const e of [...g.mobs])if(e.k===7)g.bossTurn(e)
+ for(const p of g.plants)g.fire(p)
+ const h=roundTrip(g)
+ assert.equal(h.bosses.length,3);assert(h.alerts.length>=3)
+ for(const a of h.alerts)assert(a.owner.alert===a&&h.mobs.includes(a.owner))
+ assert(encode(h).length<256000)
+ compare(g,h,167)
+}
+const note='OK resume: preparation, wave gap, intermission, 12 omens, active laws, links, shots, delayed hits, simultaneous alerts, deterministic continuation'
+console.log(note);fs.writeFileSync('resume.log',note+'\n')

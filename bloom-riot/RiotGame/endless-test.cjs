@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {Battle,endlessStats,endlessWave,roundOf,waveOf,foes,allies}=require('./battle')
+const {Battle,LORD,endlessStats,endlessWave,roundOf,waveOf,foes,allies}=require('./battle')
 const fs=require('node:fs')
 const eq=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
 function at(w){
@@ -48,7 +48,7 @@ for(let r=1;r<=100;r++){
  const arrival=g.roundPlan.map(w=>w.map(e=>[e.k,e.form]))
  for(let j=1;j<=5;j++){
   assert.equal(g.wave,j)
-  assert.deepEqual(g.queue.map(e=>[e.k,e.form]),arrival[j-1])
+  assert.deepEqual(g.queue.filter(e=>e.k!==LORD).map(e=>[e.k,e.form]),arrival[j-1])
   g.queue=[]
   const live=g.spawn(0,0);live.v=0
   for(let i=0;i<121;i++)g.tick(1/60)
@@ -120,7 +120,8 @@ for(const w of [1,5,6,21,50,100]){
 {
  const deck=[0,2,3,6,23,53,19],rows=[2,1,3,0,4],cols=[1,0,2,3,4,5,6,7]
  let seed=234
- const g=new Battle(30,()=>{},false,deck,[],()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296))
+ let crownSeed=21
+ const g=new Battle(30,()=>{},false,deck,[],()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),()=>((crownSeed=Math.imul(crownSeed,1664525)+1013904223>>>0)/4294967296))
  g.sim=true
  function invest(){
   for(let lv=1;lv<=3;lv++)for(let j=0;j<8;j++){

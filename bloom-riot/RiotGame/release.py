@@ -3,7 +3,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from tempfile import TemporaryDirectory
 import os, subprocess, sys, wave
 os.chdir(Path(__file__).resolve().parent)
-files=['README.md','图鉴与配队.md','万象图鉴.jpg','音效试听.wav','build.py','battle.js','play.js','garden.js','collection.js','personality.js','sound.js','atlas.json','music.mp3','art.py','sprites.py','music.py','timeline.py','test.cjs','strategy.cjs','measure.cjs','mono.cjs','guide.cjs','soundcheck.cjs','cast-preview.js','verify.log','solo.log','opening.log','audio.log','release.py','contact.wat','contact.wasm','wasm.py','stage.js','foley.js','combat-art.js','audit.cjs','audit.log','before.log','after.log','bench.cjs','screen.cjs','browser3.log','defense-test.cjs','defense.log','endless-test.cjs','endless.log']
+files=['README.md','图鉴与配队.md','万象图鉴.jpg','音效试听.wav','build.py','battle.js','play.js','garden.js','collection.js','personality.js','sound.js','atlas.json','music.mp3','art.py','sprites.py','music.py','timeline.py','test.cjs','strategy.cjs','measure.cjs','mono.cjs','guide.cjs','soundcheck.cjs','cast-preview.js','verify.log','solo.log','opening.log','audio.log','release.py','contact.wat','contact.wasm','wasm.py','stage.js','foley.js','combat-art.js','audit.cjs','audit.log','before.log','after.log','bench.cjs','screen.cjs','browser3.log','defense-test.cjs','defense.log','endless-test.cjs','endless.log','lord-art.js','lord-test.cjs','lord.log','endless-save.js','resume-test.cjs','resume.log']
 dest=Path('../BloomRiot-Game-Source.zip')
 html=Path('../怒放前线.html').read_bytes()
 assert b'http://' not in html and b'https://' not in html
@@ -12,6 +12,9 @@ assert b'/*contact-binary*/' not in html
 assert b'WebAssembly.Module' in html
 browser=Path('browser3.log').read_bytes()
 assert b'exceptions 0' in browser and b'concurrent bosses' in browser and b'marching bosses 2' in browser
+assert b'monarchs drawn 12' in browser and b'lord breach' in browser and b'resume OK draft' in browser
+assert b'OK 12 laws, 1404' in Path('lord.log').read_bytes()
+assert b'OK resume:' in Path('resume.log').read_bytes()
 assert b'OK 500 wave schedules' in Path('endless.log').read_bytes()
 assert b'all defenders drawn 106' in Path('browser3.log').read_bytes()
 assert b'OK 117 action profiles' in Path('defense.log').read_bytes()

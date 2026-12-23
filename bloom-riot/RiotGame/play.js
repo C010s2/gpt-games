@@ -44,6 +44,13 @@ function sfx(id){
  else beep(630,914,.096,'sine',.068)
 }
 function notify(id,who,x){
+ if(id==='lordEnter'){
+  const id=match.lord.lordId
+  save.lords=(save.lords||0)|(1<<id);storeSave()
+  shake=.29;callout('魔王降临  ·  '+monarchs[id].name,1.18);return
+ }
+ if(id==='lordFallen'){shake=.21;callout('魔王陨落  ·  法则解除',1.32);sfx('bossDown');return}
+ if(id==='lordBreach'){shake=.3;sfx('lost');return}
  if(id==='blastShake'){shake=.18;return}
  if(id==='between'){modal='between';bannerT=toastT=0;choose=-1;carry=0;focus=null;packing.enemies=upcoming(match);sfx('up');return}
  if(who!==undefined){cue(id,who,x);return}
@@ -286,8 +293,8 @@ function nav(left=true){
  roundBtn('audio',1444,62,mute)
  roundBtn('screen',1530,62,fullscreen)
 }
-function home(){eliteMap=false;page='home';modal='';match=null;fadeIn=.22;bannerT=toastT=0}
-function map(ch=chapter(topStage())){page='map';menuPage=ch;modal='';match=null;fadeIn=.14;toastT=0}
+function home(){checkpoint();eliteMap=false;page='home';modal='';match=null;fadeIn=.22;bannerT=toastT=0}
+function map(ch=chapter(topStage())){checkpoint();page='map';menuPage=ch;modal='';match=null;fadeIn=.14;toastT=0}
 function book(){openCollection()}
 function feature(x,y,r,c,kind='bolt'){
  oval(x,y,r,r,c,K,4);oval(x,y,r-5,r-5,null,'#ffffff69',2)
@@ -332,7 +339,8 @@ function titleScreen(){
  rect(25,26,296,58,25,'#14233ade',K,3)
  img('bolt',61,55,.64)
  txt('万象图鉴  ·  117 株',189,55,25,gold)
- if(save.stars[5])btn('survival','无尽挑战',800,754,270,62,()=>start(30),'pink','inf',26)
+ if(resumeSlot)btn('survival','继续无尽   ·   '+waveLabel(resumeSlot.wave),800,760,477,70,()=>start(30),'pink','inf',25)
+ else if(save.stars[5])btn('survival','无尽挑战',800,754,270,62,()=>start(30),'pink','inf',26)
  else{
  rect(647,725,306,49,24,'#132737b8')
  star(680,750,16,gold,K,5,.53,2)
@@ -379,7 +387,7 @@ function mapScreen(){
  if(eliteMap)txt('1 颗心  ·  最多同时部署 16 株  ·  通关收集皇冠',800,735,25,gold,5)
  btn('prev','上一章',208,797,212,64,()=>menuPage=(m+4)%5,'blue','left',25)
  btn('next','下一章',1392,797,212,64,()=>menuPage=(m+1)%5,'blue','right',25)
- btn('endless',save.stars[5]?(save.best?'无尽  ·  最高 '+roundOf(save.best)+' 轮 '+waveOf(save.best)+' 波':'无尽挑战  ·  每轮 5 波'):'通关第 6 关解锁无尽挑战',800,797,470,70,()=>save.stars[5]?start(30):hint('击败第一章的重低音暴君即可解锁'),save.stars[5]?'pink':'gray',save.stars[5]?'inf':'lock',27)
+ btn('endless',resumeSlot?'继续无尽   ·   '+waveLabel(resumeSlot.wave):save.stars[5]?(save.best?'无尽  ·  最高 '+roundOf(save.best)+' 轮 '+waveOf(save.best)+' 波':'无尽挑战  ·  每轮 5 波'):'通关第 6 关解锁无尽挑战',800,797,470,70,()=>resumeSlot||save.stars[5]?start(30):hint('击败第一章的重低音暴君即可解锁'),save.stars[5]?'pink':'gray',save.stars[5]?'inf':'lock',27)
 }
 function bookScreen(){
  landscape(2);rect(0,0,1600,900,0,'#081224a8')
@@ -394,7 +402,7 @@ function bookScreen(){
  ['04  进化','点植物升阶或回收，回收不返能量。同路部署指定亲本，开战后按 U 进化。'],
  ['05  怒放','消灭敌人积攒怒气。充满后按右下角按钮或空格，全体加速、治疗并震伤敌人。'],
  ['06  记录','普通关按剩余生命评星。关卡地图可直接演练锁定关，演练不记星。第 6 关后解锁无尽。'],
- ['07  无尽','每轮连战 5 波，轮末换图换卡。第 4 轮起多首领，第 6 轮起首领先锋会随队推进。'],
+ ['07  无尽','每轮 5 波，轮末换图换卡。魔王越线即败。中途退出可在首页点「继续无尽」。'],
  ['08  操作','数字 1–7 选卡，回车开战，右键取消，P 暂停，F 全屏，M 切换音效与音乐。']]
  data.forEach(([a,b],i)=>{txt(a,221,287+i*65,27,gold,0,K,'left');txt(b,406,288+i*65,24,cream,0,K,'left',700,973)})
  return
@@ -407,6 +415,7 @@ function panel(x,y,w,h,r=27){
 }
 
 function start(n,elite=false){
+ if(n===30&&continueRun())return
  if(n<0||n>30||n===30&&!save.stars[5]||n<30&&n>topStage())return
  if(elite&&!save.stars[n])return
  openCollection(n,elite)
@@ -417,6 +426,7 @@ function finish(){
  modal='end';ended=t;choose=-1;toastT=bannerT=0
  sfx(g.result)
  if(g.practice)return
+ if(g.n===30)endRun()
  if(g.elite&&g.result==='win')save.crowns[g.n]=1
  else if(g.n===30)save.best=max(save.best,g.wave)
  else if(g.result==='win')save.stars[g.n]=max(save.stars[g.n],g.hp)
@@ -610,6 +620,7 @@ function board(g){
   if(g.safe[r]>0)feature(119,xy(r,0)[1]-52,29,'#377bd3')
   for(let e of g.mobs)if(e.r===r){
    let y=xy(r,0)[1],{x,k}=e
+   if(k===LORD)continue
    if(k===7){
     const small=e.marching,body=small?.173:e.group===3?.236:e.group===2?.316:.697
     const cx=x+(small?0:e.group>1?4:48),cy=(small?y-53:foeY(e)+6)+sin(t*2+e.id)*(small?4:8)
@@ -646,6 +657,7 @@ function board(g){
    if(e.elite)poly([[x+32,y-58],[x+41,y-48],[x+32,y-38],[x+23,y-48]],gold,K,2.5)
   }
  }
+ if(g.lord||g.omen)drawLord(g)
  for(let o of g.shots){
   const angle=o.k===6?Math.atan2(o.endy-o.sy-485*cos(o.t*PI),o.endx-o.sx):Math.atan2(o.y-o.sy,o.x-o.sx)
   if(!heavyScene)shine(o.x,o.y,42,materials[sigOf(o.k)[0]],.84)
@@ -718,14 +730,15 @@ function cards(g){
 }
 function hud(g){
  cards(g)
- let prep=!g.running
+ let prep=!g.running&&!g.result
  rect(25,179,453,55,20,'#17223aeb',K,3)
  txt((g.elite?'极限':g.n===30?'∞':String(g.n+1).padStart(2,'0'))+'   '+(g.n===30?chapters[g.region]:g.def[0]),50,207,26,gold,0,K,'left')
  if(prep)tile('repack','重选卡组',305,185,156,40,()=>repack(g),false,gold,21)
  else txt(g.practice?'演练 · '+g.kills:('击破  '+g.kills),447,207,23,cream,0,K,'right')
  if(prep)btn('go','开 战',1431,204,240,67,launch,'orange','play',34)
  else tile('fusion','联合进化  U',1312,180,241,54,()=>openFusion(g),unions.some(u=>u.parents.every(k=>g.deck.includes(k))&&rowsFor(g,u).some(s=>!s.reason)),gold,24)
- if(g.boss){
+ if(g.lord||g.omen)lordHud(g)
+ else if(g.boss){
   const n=g.bosses.length
   g.bosses.forEach((boss,i)=>{
    const w=780/n,x=497+i*w,active=boss.ward>0
@@ -759,6 +772,7 @@ function hud(g){
  if(g.alert)m=(g.alerts.length>1?g.alerts.length+' 处预警   ·   ':'')+['横向重击','吞金冲击','整列封技','冻结整路','裁决重击','孢子寄生'][g.alert.f]+'   ·   '+g.alert.t.toFixed(1)+' 秒后命中红色区域'
  if(g.rageIce)m='怒放冻结 '+g.rageIce.toFixed(1)+' 秒   ·   回春笋立刻解冻，怒芽椒周期解冻'
  if(prep&&g.n===30)m=habitatLine(g.region)+'   ·   第 5 波迎战 '+finalBossCount(g)+' 位首领'
+ if(g.lord||g.omen)m=monarchs[(g.lord||g.omen).lordId].brief+'   ·   魔王越线即败   ·   点上方法则查看对策'
  if(toastT>0)m=toast
  rect(271,839,1058,51,24,'#101e34db')
  txt(m,800,865,23,toastT>0?gold:'#fffad8',0,K,'center',700,1026)
@@ -785,12 +799,13 @@ function overlay(g){
  if(modal==='intro'){entrance(g);return}
  if(modal==='between'){interlude(g);return}
  if(modal==='fusion'){fusionPanel(g);return}
+ if(modal==='lords'){lordPanel(g);return}
  if(modal==='watch'){watchPanel(g);return}
  if(modal==='end'){
   let ok=g.result==='win',n=g.n,q=t-ended
   if(ok){shine(800,425,700,'#facc51',.44);img('rays',800,450,1.21,1.21,t*.12,.19);seeds()}
   panel(382,151,836,603)
-  heading(ok&&g.elite?'极限通关！':ok?(n===29?'全线告捷！':'守住了！'):n===30?'无尽战报':'防线失守',800,168,686)
+  heading(ok&&g.elite?'极限通关！':ok?(n===29?'全线告捷！':'守住了！'):g.invader!==null?'魔王攻入庭院':n===30?'无尽战报':'防线失守',800,168,686)
   if(ok&&g.elite){img('crown2',800,375,1.76);sparkle(878,285,32)}else if(ok){
    for(let j=0;j<3;j++){
     let x=800+145*(j-1),y=325+(j===1?-20:8),on=j<g.hp&&q>.16*j
@@ -798,6 +813,12 @@ function overlay(g){
     if(on)sparkle(x-16,y-21,18)
    }
   }else if(n!==30)img('bad',800,323,1.1)
+  else if(g.invader!==null){
+   const m=monarchs[g.invader]
+   lordActor(m.id,554,409,.66)
+   txt(m.name+' 突破第 '+(g.lord.r+1)+' 路',893,301,39,m.color,5)
+   txt(waveLabel(g.wave)+'   ·   剩余星数无法抵挡魔王',893,372,25,cream)
+  }
   else txt(waveLabel(g.wave),800,317,60,gold,6,K,'center',900,710)
   txt(g.def[0]+'   ·   击破 '+g.kills+'   ·   '+Math.round(g.time)+' 秒',800,447,32)
   let nxt=allies.find(d=>d[5]===n+2)
@@ -837,16 +858,19 @@ function overlay(g){
   btn('clear','清理  35',942,513,257,70,()=>{if(g.clear(focus))dismiss();else hint('能量不足')},'orange','bolt')
  }else if(modal==='guide'){
   panel(199,106,1202,683);heading('战术手册',800,136)
-  let a=[['本关','「'+g.def[0]+'」  '+rules[g.mod]],['防守','敌人从右侧进攻，漏过一个扣一颗心。三相哨卫需 6 秒内用三种植物命中。'],['部署','点卡再点地面，或拖放植物。开战后每秒回复能量，击败敌人也有奖励。'],['强化','点场上植物可升阶并回满生命。回收不返能量，同路亲本可按 U 进化。'],['怒放','击杀积攒怒气。按空格发动全屏伤害，瞬间恢复生命，加速 3 秒。冰巫可打断。'],['操作','1–7 选卡，右键取消，回车开战，P 暂停，F 全屏，M 静音。']]
+  let a=[['本关','「'+g.def[0]+'」  '+rules[g.mod]],['防守',g.n===30?'魔王越线即败。点法则暂停查看对策。退出后可从首页继续。':'敌人从右侧进攻，漏过一个扣一颗心。三相哨卫需 6 秒内用三种植物命中。'],['部署','点卡再点地面，或拖放植物。开战后每秒回复能量，击败敌人也有奖励。'],['强化','点场上植物可升阶并回满生命。回收不返能量，同路亲本可按 U 进化。'],['怒放','击杀积攒怒气。按空格发动全屏伤害，瞬间恢复生命，加速 3 秒。冰巫可打断。'],['操作','1–7 选卡，右键取消，回车开战，P 暂停，F 全屏，M 静音。']]
   a.forEach(([title,v],j)=>{txt(title,307,230+j*70,27,gold);txt(v,386,230+j*70,25,cream,0,K,'left',700,944)})
   btn('back','返回战场',800,693,320,77,dismiss,'green','play')
  }else{
   panel(488,121,624,660);heading('战斗暂停',800,155,536)
   txt(g.def[0]+'   ·   '+(g.n===30?waveLabel(g.wave+(g.running?0:1)):g.running?'第 '+g.wave+' 波':'准备中'),800,259,29)
   btn('resume','继续战斗',800,357,390,79,dismiss,'orange','play')
-  btn('retry','本关重来',800,464,390,74,retry)
+  if(g.n===30){
+   txt(runStored?'进度已自动保存，退出后可从首页继续':'浏览器存储不可用，关闭页面会丢失进度',800,459,25,runStored?mint:'#ff9d85')
+   txt('魔王越线即败，战败后本局存档清除',800,500,20,cream)
+  }else btn('retry','本关重来',800,464,390,74,retry)
   btn('quit','关卡地图',800,566,390,74,exit,'blue','map')
-  btn('return','返回首页',800,668,390,74,home,'blue','home')
+  btn('return',g.n===30&&runStored?'保存并返回首页':'返回首页',800,668,390,74,home,'blue','home')
  }
 }
 function pause(){
@@ -881,6 +905,7 @@ canvas.onpointerup=e=>{
  else if(inside(a.x,a.y,a.w,a.h)){
   if(!a.id.startsWith('listen'))sfx('tap');a.fn()
  }
+ checkpoint()
  if(e.pointerType!=='mouse')pointer={x:-99,y:-99}
 }
 canvas.onpointercancel=()=>{down=null;drag=false}
@@ -917,9 +942,12 @@ window.onkeydown=e=>{
  }else if(k==='escape')home()
  else if(page==='home'&&k==='enter')start(topStage())
 }
+window.addEventListener('keydown',e=>{
+ if(!e.repeat&&['enter',' ','escape','p','P'].includes(e.key))checkpoint()
+})
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-  audio.pause();ac?.suspend()
+  checkpoint();audio.pause();ac?.suspend()
   if(page==='battle'&&match.running&&!modal){modal='pause';pausedAuto=true}
  }else if(ac)wake()
 })
@@ -928,7 +956,7 @@ function loop(ms){
  const dt=clamp((ms-last)/1000,0,.09)
  last=ms;t+=dt;hot=[];toastT=max(0,toastT-dt);fadeIn=max(0,fadeIn-dt)
  positionSearch()
- if(page==='battle'&&!match.running){warmOne();warmPoses()}
+ if(page==='battle'&&!match.running&&!match.result){warmOne();warmPoses()}
  if(page==='home')titleScreen()
  else if(page==='draft')planning()
  else if(page==='map')mapScreen()
@@ -941,6 +969,7 @@ function loop(ms){
     carry+=dt*speed
     while(carry>=1/60&&g.running){carry-=1/60;g.tick(1/60)}
     if(g.result)finish()
+    else if(g.n===30&&(!g.running||t>=nextWrite||resumeSlot?.wave!==g.wave))checkpoint()
    }else g.fx=g.fx.filter(f=>(f.t+=dt)<f.life)
   }
   zone('lawn',181,256,1168,575,()=>{let p=fieldCell();if(p)fieldClick(...p)})
@@ -954,6 +983,10 @@ function loop(ms){
   rect(800-w/2,817,w,62,21,'#161930ed',K,4)
   txt(toast,800,849,25,gold)
   if(page==='draft')ctx.translate(0,125)
+ }
+ if(!runStored&&activeRun()){
+  rect(521,844,558,51,17,'#731f3b',K,3)
+  txt('保存失败  ·  关闭页面可能丢失进度',800,869,24,cream)
  }
  if(fadeIn>0)rect(0,0,1600,900,0,'rgba(12,17,38,'+clamp(fadeIn*3)+')')
  canvas.style.cursor=target(pointer)?'pointer':'default'

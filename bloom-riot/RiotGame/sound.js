@@ -20,6 +20,9 @@ stone/5/3 wing/21/7 hush/12/8 clang/8/3 saw/17/8 chant/16/6 coin/18/7 slug/3/0 g
 blast/-3/2 growl/7/9 drum/0/3 bone/10/4 reverse/12/5 chant/5/8 gong/8/5 paper/15/7 echo/14/4 motor/4/2 swarm/13/6 clock/10/3
 stone/10/2 wave/11/6 shear/9/4 growl/-3/1 ice/17/8 coin/10/4 shear/3/9 clock/5/8
 gong/-2/4 arc/6/3 clock/1/6 void/4/5 growl/2/7`)
+const lordScore=parseScore(`
+glass/7/3 jaw/-4/2 drum/-7/4 clock/13/7 reverse/8/5 coin/6/9
+chant/0/8 clang/-6/1 swarm/4/3 void/8/7 gong/5/6 growl/-7/2`)
 const motifs=[
  [[0,0,1]],[[0,0,1],[.066,7,.78]],[[0,0,1],[.049,-9,.69]],
  [[0,0,1],[.043,0,.82],[.086,2,.66],[.129,0,.59]],
@@ -47,7 +50,7 @@ const patches={
 const soundRate=24000
 function renderCue(event,id){
  const enemy=event[0]==='z',boss=enemy&&(id===7||id>=40)
- const [theme,key,rhythm]=(enemy?rotScore:bloomScore)[id]
+ const [theme,key,rhythm]=enemy&&id>=45?lordScore[id-45]:(enemy?rotScore:bloomScore)[id]
  const joined=!enemy&&id>=107
  const mix=new Float32Array(Math.floor(soundRate*(boss?1.43:joined?1.12:.91)))
  let seed=((id+11)*198491317+event.charCodeAt(1)*97)|0
@@ -251,5 +254,5 @@ function soundPanel(id){
   tile('level'+j,(j?'音乐 N':'音效 V')+'  ·  '+['关','低','中','高'][v],1129+210*j,765,202,46,()=>volumeStep(a),false,gold,20)
  }
 }
-if(typeof module!=='undefined')module.exports={bloomScore,rotScore,soundRate,renderCue,patches}
+if(typeof module!=='undefined')module.exports={bloomScore,rotScore,lordScore,soundRate,renderCue,patches}
 

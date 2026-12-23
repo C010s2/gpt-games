@@ -4,6 +4,10 @@
 
 从 117 张植物卡中选出 7 张，在五条路线上布置防线。让潮汐芋浸湿敌群，再用霆兰引雷，或用双契莲让两名敌人分担伤害。普通和极限模式各有 30 关，通关第 6 关后解锁无尽模式。每轮连战 5 波，轮末换图和重选卡组。后期多位首领会同时登场，首领先锋也会混在普通队伍里推进。
 
+**无尽可以中途退出。** 首页和关卡地图会显示「继续无尽」与上次的轮次、波次。恢复进行中的战斗时，点击「继续战斗」才会走表。战败会清掉本局进度，保留最高纪录、图录和解锁内容。
+
+无尽每轮随机出现一位隐藏魔王，十二位各自制定法则。看到降临预告时，点上方的法则栏可暂停查看应对方法。魔王越线立即结束本局，剩余生命与路线保护均无法抵挡。
+
 **[下载《怒放前线》单文件版](https://github.com/C010s2/gpt-games/raw/refs/heads/main/bloom-riot/怒放前线.html)** · [玩法与操作](bloom-riot/RiotGame/README.md) · [图鉴与配队](bloom-riot/RiotGame/图鉴与配队.md) · [游戏源码](bloom-riot/RiotGame/)
 
 用桌面版 Chrome 或 Edge 打开下载的 HTML 即可离线游玩。图像、音乐、音效和 WebAssembly 模块都已内嵌。画面包含闪光和震动。
@@ -22,6 +26,8 @@ python -X utf8 build.py
 node audit.cjs
 node defense-test.cjs
 node endless-test.cjs
+node lord-test.cjs
+node resume-test.cjs
 node test.cjs
 ```
 

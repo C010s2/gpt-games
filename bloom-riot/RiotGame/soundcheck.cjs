@@ -1,9 +1,10 @@
 const assert=require('node:assert/strict'),fs=require('node:fs')
-const {bloomScore,rotScore,soundRate,renderCue,patches}=require('./sound.js')
+const {bloomScore,rotScore,lordScore,soundRate,renderCue,patches}=require('./sound.js')
 const {Battle,bossNames,allies,foes,instant}=require('./battle.js')
 assert.equal(bloomScore.length,allies.length);assert.equal(rotScore.length,foes.length+bossNames.length-1)
+assert.equal(lordScore.length,12)
 const record=new Map()
-for(let [list,events] of [[bloomScore,['plant','perform','impact','pHurt']],[rotScore,['zEnter','zSkill','zAttack','zDown']]]){
+for(let [list,events] of [[bloomScore,['plant','perform','impact','pHurt']],[rotScore.concat(lordScore),['zEnter','zSkill','zAttack','zDown']]]){
  for(let event of events){
   let floor=Infinity,peak=0,n=0
   const unique=new Set()

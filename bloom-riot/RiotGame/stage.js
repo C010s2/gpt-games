@@ -94,6 +94,7 @@ const finalBossCount=g=>g.roundPlan.at(-1).filter(a=>a.k===7&&!a.marching).lengt
 function interlude(g){
  panel(141,88,1318,717)
  heading('第 '+g.round+' 轮守住了',799,113,580)
+ tile('saveExit','返回首页',1206,123,185,51,home,false,mint,23)
  const h=habitats[g.region],next=endlessStats(g.wave+1)
  txt('第 '+next.round+' 轮   /   '+chapters[g.region],800,239,44,gold,5)
  txt(h.detail+'    ·    '+habitatLine(g.region),800,293,22,cream,0,K,'center',700,1160)

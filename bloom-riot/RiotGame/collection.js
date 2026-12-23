@@ -315,7 +315,8 @@ function markedTargets(k){
 function watchPanel(g){
  panel(157,117,1286,672)
  heading('战场情报',800,134,501)
- const enemies=[...new Set([...g.mobs.map(soundId),...g.queue.map(soundId),...packing.enemies])]
+ if(g.n===30)tile('lordBook','魔王图录',1148,146,215,49,()=>openLords(g),true,'#edb3ff')
+ const enemies=[...new Set([...g.mobs.filter(e=>e.k!==LORD).map(soundId),...g.queue.filter(e=>e.k!==LORD).map(soundId),...packing.enemies])]
  if(!enemies.includes(watchId))watchId=enemies[0]
  txt(g.n===30?pressureText(g.running?g.scaling:endlessStats(g.wave+1)):'当前敌人优先显示   ·   点击头像查看反制手段',222,225,23,mint,0,K,'left',800,630)
  if(g.n===30)txt('金色菱形标记精英。首领先锋沿路推进，可被控制。各路都能攻击轮末首领。',800,771,20,gold)
