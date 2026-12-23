@@ -460,6 +460,7 @@ function fieldClick(r,c){
  if(choose<0){hint('先点上方植物卡，再点草格');return}
  if(g.elite&&!instant(choose)&&g.plants.length>=g.limit){hint('极限模式最多部署 16 株，请升阶或回收');return}
  if(g.place(choose,r,c)){
+  if(choose===SLAYER)toastT=0
   if(choose===SLAYER||g.running||g.energy<allies[choose][2])choose=-1
  }else if(g.energy<allies[choose][2])hint('能量不足，等一等再种')
  else hint('暂时无法部署')
@@ -615,7 +616,7 @@ function board(g){
    if(p.r!==r)continue
    let {x,y,k}=p
    if(g.buff>0)shine(x,y-53,112,'#ffe851',.43)
-   if(p===g.divine){giantIris(p);continue}
+   if(p===g.divine){if(p.form!=='beam')giantIris(p);continue}
    if(g.terrified)bowPlant(p,g.divine.form==='wrath')
    else plantPose(k,x,y,.706+p.lv*.039,p.c===g.freeze&&p.climate<=1?0:t+p.x*.06,p.recoil,p.hit,p.hurtDir,p.shock)
    if(p.shield||p.insured)oval(x,y-52,55,57,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)

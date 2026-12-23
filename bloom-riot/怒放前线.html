@@ -4465,6 +4465,15 @@ if(typeof window!=='undefined'){
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261223-chains',date:'2026.12.23',category:'联合体',art:'union',chains:true,
+  label:'四角封锁与五路光流',title:'锁链之下，五路齐鸣',lead:'九格中央的身影，正试图挣脱四角的束缚。',
+  notes:[
+   ['四角封锁','四根锁柱分别扎在九格的四角。中心的花瓣向外张开，锁链随挣扎绷紧。','神性沉睡时锁链垂落。星光坍缩时，断裂的链环也会被吸入黑洞。'],
+   ['五路死线','五条光束同时贯穿战场。沿着旋转的光丝，可以看到亮脉冲汇入中心。','每 0.25 秒结算一次伤害。五路交汇处不会重复扣血，魔王仍受限伤保护。'],
+   ['查看隐藏联合体','解锁其他十株联合体，遇见全部十二位魔王，即可获得认可。','已解锁的玩家可在图鉴右下角点「死线」「降维」「星坠」查看演示。']
+  ]
+ },
+ {
   id:'20261223-recognition',date:'2026.12.23',category:'联合体',art:'union',
   label:'红光中的隐藏联合体',title:'谁在等你唤醒？',lead:'图鉴里，多了一张流淌着红光的卡片。',
   notes:[
@@ -4552,7 +4561,7 @@ function bulletinButton(){
 // Hand-drawn cover art hints at the new enemies without revealing the hidden portraits.
 function bulletinCover(b){
  const crown=b.art==='crown',siege=b.art==='siege'
- const [dark,bright,accent]=crown?['#301f51','#9940ac','#ffb8f7']:siege?['#512342','#d95334','#ffdc73']:['#113b49','#299f8f','#acffce']
+ const [dark,bright,accent]=b.chains?['#29142e','#972340','#ff986e']:crown?['#301f51','#9940ac','#ffb8f7']:siege?['#512342','#d95334','#ffdc73']:['#113b49','#299f8f','#acffce']
  const x=517,y=168,w=944,h=206
  trans(()=>{
   path(()=>ctx.roundRect(x,y,w,h,23),grad(y,h,dark,bright));ctx.clip()
@@ -4565,7 +4574,20 @@ function bulletinCover(b){
     poly([[0,0],[350,-24],[350,21]],'#ffefa419')
    }
   })
-  if(crown){
+  if(b.chains){
+   trans(()=>{
+    ctx.translate(u,v-10);ctx.scale(.57,.57)
+    if(recognized())giantIris({x:0,y:39,form:'watch'})
+    else{
+     const f=irisMotion({form:'watch'})
+     for(const s of [-1,1])for(const n of [-1,1]){
+      irisPier(s*168,n*111,.96,f)
+      bindIris(s*168,n*111,s*43,n*38,n>0,f,s)
+     }
+     sealedIris(0,108,1.43)
+    }
+   })
+  }else if(crown){
    const ink='#1b112f'
    oval(u,v,96,96,'#f07bd8','#ffc9ed',3)
    oval(u,v,86,86,'#672c87',cream,2)
@@ -4820,43 +4842,391 @@ function divineExample(){
  const state=['beam','wrath','void'][divineView]
  if(state==='void')abyss(575,772,.66,t)
  else{
-  slayerActor(574,839,.86,state)
-  if(divineView===0)deathRay(584,777,581,1034,.46,[709,727,745,763,781])
+  if(divineView===0)deathRay(582,757,582,1040,.31,[708,726,744,762,780])
+  trans(()=>{ctx.translate(582,774);ctx.scale(.45,.45);giantIris({x:0,y:39,form:state})})
  }
  txt(['五路真伤','全场降维','星坠黑洞'][divineView],840,804,25,gold,3)
  txt('施法全军停手，沉睡 10 秒时解除',857,838,19,cream)
  ;['死线','降维','星坠'].forEach((name,j)=>tile('form'+j,name,1128+j*141,824,133,46,()=>divineView=j,j===divineView,'#ff997e',23))
 }
 
-// Five parallel death lines meet at the pupil, with sparks travelling inward.
-function deathRay(x,y,left,right,s,rows){
- for(const b of rows){
-  const u=max(left,x-199*s),v=min(right,x+224*s)
-  const ps=[[left,b],[u,b],[x,y],[v,b],[right,b]]
-  const pulse=sin(t*23+b)
-  for(const [w,c] of [[34,'#ff13222b'],[21,'#e40c263e'],[13,'#af0a22'],[10,'#ff561b'],[6,'#fff7ae'],[3,'#ffffff']]){
-   path(()=>{for(const point of ps)ctx.lineTo(...point)},null,c,(w+pulse)*s)
+// Four shackles stay fixed in the corner cells. The captive is suspended over the middle one.
+const irisInk='#160e26'
+function irisMotion(p){
+ const rage=p.form==='wrath',fire=p.form==='beam',asleep=p.form==='sleep'
+ const hot=rage||fire
+ const tau=t*(rage?1.62:1)
+ // A quick lunge and a spring back load opposite pairs of chains.
+ const beat=tau%3.16
+ const kick=asleep?0:Math.sin(beat*15)*Math.exp(-beat*3.1)
+ const pull=asleep?0:Math.pow(max(0,sin(tau*4.32)),6)
+ const jolt=kick*(rage?24:17)
+ const dx=asleep?0:sin(tau*2.15)*4+jolt+sin(41*tau)*pull*2
+ const dy=(asleep?7:-28)+sin(tau*3.03)*(asleep?2:7)-pull*9-abs(jolt)*.65
+ const tilt=asleep?.05:.075*sin(tau*2.4)+.22*kick
+ return {tau,rage,fire,hot,asleep,dx,dy,tilt,pull,tension:clamp(abs(kick)+pull*.63+(hot?.4:0)),
+  gold:asleep?'#acafff':rage?'#ff942f':'#ffdb75',red:asleep?'#8b69ff':rage?'#ff5012':'#fe1746',
+  flame:asleep?'#9571ff':rage?'#ff4715':'#ff2551'}
+}
+function irisFloor(f){
+ const {gold,red,flame,asleep,hot,tau}=f
+ // Foreshortened rings and the moving shadow locate the real centre on the lawn.
+ trans(()=>{
+  ctx.translate(0,10);ctx.scale(1,.61)
+  const g=ctx.createRadialGradient(0,0,18,0,0,217)
+  g.addColorStop(0,'#100b24fa');g.addColorStop(.54,'#250c28d9');g.addColorStop(.81,'#55152d83');g.addColorStop(1,'#290a2200')
+  oval(0,0,217,217,g)
+  for(let j=0;j<2;j++){
+   const q=(j/2+tau*(hot?.72:.38))%1
+   const alpha=ctx.globalAlpha;ctx.globalAlpha=alpha*(1-q)
+   oval(0,0,43+165*q,43+165*q,null,red,5*(1-q)+1)
+   ctx.globalAlpha=alpha
   }
-  for(let j=0;j<10;j++){
-   const q=(.1*j+t*1.34)%1
-   const from=j%2?left:right,knee=j%2?u:v
-   const h=abs(knee-from),len=Math.hypot(x-knee,y-b),dist=(len+h)*q
-   const a=dist<h?from+Math.sign(knee-from)*dist:knee+(x-knee)*(dist-h)/len
-   const c=dist<h?b:b+(y-b)*(dist-h)/len
-   sparkle(a,c+sin(j*7+t*4)*7*s,6*s+j%4)
+  for(const d of [90,147,153])oval(0,0,d,d,null,d===147?gold:flame,d===147?2.6:3)
+  ctx.rotate(tau*.19)
+  for(let i=0;i<16;i++){
+   ctx.rotate(PI/8)
+   poly([[0,-179],[9,-151],[0,-133],[-9,-151]],irisInk,gold,1.8)
+   poly([[0,-169],[4,-151],[0,-141],[-4,-151]],i%2?red:gold)
+   line(0,-125,0,-100,gold,2)
+  }
+ })
+ oval(f.dx*.54,25,87,36,'#0c0624a1')
+ for(let j=0;j<15;j++){
+  const a=j*2.4,q=(j*.618+tau*(asleep?.19:.51))%1
+  const d=54+140*q
+  sparkle(cos(a)*d,sin(a)*d*.67+6,2+6*q,sin(PI*q),j%2?gold:'#fff6d8')
+ }
+}
+// The four basalt piers and two link orientations are vector sprites shared by all poses.
+const ironwork=new Map()
+function ironSprite(key,w,h,draw){
+ let im=ironwork.get(key)
+ if(!im){
+  im=document.createElement('canvas');im.width=w*2;im.height=h*2
+  const old=ctx;ctx=im.getContext('2d')
+  try{ctx.scale(2,2);ctx.translate(w/2,h/2);draw();ironwork.set(key,im)}finally{ctx=old}
+ }
+ ctx.drawImage(im,-w/2,-h/2,w,h)
+}
+function irisPier(x,y,s,f){
+ trans(()=>{
+  ctx.translate(x,y);ctx.scale(s,s)
+  ironSprite('pier',88,112,()=>{
+   oval(0,32,36,13,'#170c2a69')
+   // Each plinth has a lit bevel and a shadowed side.
+   for(const [v,w,h] of [[18,31,13],[5,23,15],[-17,28,9]]){
+    poly([[-w,v],[-w*.55,v+8],[w*.55,v+8],[w,v],[w,v+h],[w*.55,v+h+8],[-w*.55,v+h+8],[-w,v+h]],grad(v,h+8,'#89566a','#3e2a4a','#1a152c'),irisInk,3)
+    poly([[-w,v],[-w*.55,v+8],[-w*.55,v+h+8],[-w,v+h]],'#b08676')
+    poly([[w,v],[w*.55,v+8],[w*.55,v+h+8],[w,v+h]],'#241332')
+    poly([[-w,v],[-w*.55,v-9],[w*.55,v-9],[w,v],[w*.55,v+8],[-w*.55,v+8]],grad(v-9,17,'#70495f','#ffcf72'),irisInk,2.6)
+    line(-w*.53,v+8,w*.53,v+8,'#ffe290',2)
+   }
+   rect(-19,-16,38,37,5,grad(-16,40,'#4c2549','#211630','#6f3944'),irisInk,3)
+   for(const i of [-1,1]){
+    poly([[i*12,-7],[i*26,-32],[i*22,6],[i*11,17]],'#ffb445',irisInk,3)
+    poly([[i*13,-7],[i*23,-25],[i*15,2]],'#fff3a2')
+    line(i*15,10,i*15,18,'#ee9846',3)
+   }
+   poly([[0,-40],[-13,-21],[0,0],[13,-21]],'#a81035',irisInk,4)
+   poly([[0,-38],[-10,-21],[0,-13],[9,-23]],'#ff5074')
+   poly([[0,-35],[-8,-21],[0,-17]],'#ffeb92')
+   oval(0,0,14,14,'#251633',irisInk,5)
+   oval(0,0,12,12,null,'#ffa927',5)
+   path(()=>ctx.arc(0,0,12,PI,1.9*PI),null,'#fff7c2',3)
+  })
+  shine(0,-24,25,f.flame,.5+f.tension*.42)
+  sparkle(0,-24,6+f.tension*7,.94,'#ffedbe')
+ })
+}
+function ironLink(edge){
+ ironSprite(edge?'edge':'ring',34,26,()=>{
+  const h=edge?2.9:7.8
+  const rim=new Path2D();rim.roundRect(-12,-h,24,2*h,h)
+  for(const [w,c] of [[8,irisInk],[5.2,grad(-h-2,h*2+4,'#fff7dc','#b7b1c6','#675174','#ffbd58')]]){
+   ctx.strokeStyle=c;ctx.lineWidth=w;ctx.stroke(rim)
+  }
+  line(-7,-h-1.1,3,-h-1.1,'#fffdea',1.95)
+  if(edge)line(-10,0,10,0,'#443451',2.5)
+ })
+}
+function bindIris(ax,ay,bx,by,front,f,side){
+ const {tau,tension,asleep}=f
+ const size=front?1.1:.97,n=8
+ const sag=(front?26:17)*(1-.86*tension)+(asleep?11:0)
+ const midY=(ay+by)/2+sag
+ path(()=>{ctx.moveTo(ax,ay+13);ctx.quadraticCurveTo((ax+bx)*.5,midY+26,bx,by+21)},null,'#14091c54',11*size)
+ const twist=(asleep?1:3+5*tension),a=tau*9+side*1.6
+ const x=i=>ax+(bx-ax)*i/n
+ const y=i=>ay+(by-ay)*i/n+sin(i*PI/n)*(sag+twist*sin(a-i*1.26))
+ const pitch=Math.hypot(bx-ax,by-ay)/n
+ for(let i=0;i<=n;i++){
+  const u=x(i),v=y(i),angle=Math.atan2(y(i+.2)-y(i-.2),x(i+.2)-x(i-.2))
+  trans(()=>{
+   ctx.translate(u,v);ctx.rotate(angle)
+   ctx.scale(pitch/17.1,size*(1+sin(i*1.7+tau*3)*.085))
+   ironLink(i%2===1)
+  })
+ }
+ const z=(tau*(f.hot?1.5:.84)+(side===1?.19:0)+(front?.45:0))%1*n
+ if(!asleep){
+  shine(x(z),y(z),16,f.flame,.91)
+  sparkle(x(z),y(z),5+f.tension*4,.93,'#fff2b1')
+ }
+ // The moving ring is riveted to the calyx, not the lawn.
+ oval(bx,by,10*size,10*size,'#30152d',irisInk,4)
+ oval(bx,by,8*size,8*size,null,f.gold,3)
+ oval(bx,by,4*size,4*size,f.red)
+}
+// Project the blade meshes in a tilted view. Depth controls size, lighting and painter order.
+function irisPetals(f){
+ const {tau,asleep,rage,pull,dx,dy,tilt}=f
+ const project=(x,z,h)=>{
+  const k=780/(780-.81*z-.58*h)
+  return [x*k,(.58*z-.81*h)*k]
+ }
+ const leaves=[]
+ for(let j=0;j<16;j++){
+  const inner=j%2,a=j*PI/8+tilt*.39+.052*sin(tau*2+j*.4)
+  const vx=cos(a),vz=sin(a),stretch=asleep?.68:1+.055*sin(tau*4+j)+.087*pull
+  const len=(inner?121:146)*stretch
+  const rise=(inner?88:31)+(vz<0?-vz*(inner?2:49):vz*(inner?-51:-8))+(asleep?-19:15*sin(3*tau+j))
+  const width=inner?23:29,twist=13*sin(j*2.41+tau*1.8)
+  function point(d,w,h){
+   const side=twist*d*d+width*w
+   return project(dx*(1-.5*d)+vx*len*d-vz*side,vz*len*d+vx*side,h+.5*(1-d)*(-dy))
+  }
+  const base=point(.12,0,4),A=point(.44,-.9,3),B=point(.55,.88,5)
+  const C=point(.8,-.61,rise*.34),D=point(.83,.48,rise*.54)
+  const ridge=point(.63,-.12,rise*.4+9),tip=point(1,0,rise)
+  leaves.push({z:vz*len,inner,j,base,A,B,C,D,ridge,tip,light:cos(a-.74)})
+ }
+ leaves.sort((a,b)=>a.z-b.z)
+ for(const {inner,j,base,A,B,C,D,ridge,tip,light} of leaves){
+  const ruby=inner||j%4===2
+  const bright=asleep?'#9f91ef':rage?'#ff6a17':ruby?'#ff4564':'#fff9d1'
+  const shade=asleep?'#4f367e':rage?'#820c27':ruby?'#b3133b':'#d78840'
+  const dark=asleep?'#251e4c':rage?'#310e26':ruby?'#601339':'#883239'
+  const sheen=ctx.createLinearGradient(...tip,...base)
+  sheen.addColorStop(0,'#fff5c6');sheen.addColorStop(.22,bright)
+  sheen.addColorStop(.53,shade);sheen.addColorStop(1,irisInk)
+  poly([base,A,C,tip,D,B],dark,irisInk,5)
+  poly([base,A,C,ridge],light>0?shade:dark)
+  poly([A,C,tip,ridge],light>-.35?sheen:shade)
+  poly([ridge,tip,D,B],light<-.35?sheen:shade)
+  poly([base,B,ridge],dark)
+  line(...ridge,...tip,f.gold,1.7)
+  line(...base,...ridge,inner?'#ff8244':'#ffcd63',1.5)
+ }
+}
+function captiveEye(f,hit){
+ const {tau,dx,dy,tilt,fire,asleep,rage,red,gold,flame,tension}=f
+ trans(()=>{
+  ctx.translate(dx,dy);ctx.rotate(tilt)
+  // A tilted halo, with its crest in front and its far rim behind the crown.
+  const cy=-86+3*sin(tau*3),w=66+5*tension,h=13+4*sin(tau*2)
+  shine(0,cy,73,flame,.4)
+  oval(0,cy,w,h,null,irisInk,10)
+  oval(0,cy,w,h,null,gold,6)
+  oval(0,cy-2,w,h,null,'#fffbd1',2)
+  for(let j=0;j<8;j++){
+   const a=tau*1.2+j*PI/4
+   star(w*cos(a),cy+h*sin(a),5+2*sin(a),'#fff6c3',gold,4,.3,1)
+  }
+  star(0,cy-9,16,'#fffce4',gold,4,.22,2)
+  if(rage)for(let j=-4;j<=4;j++){
+   const x=j*17,w=24,h=109+sin(tau*9+j*3.4)*34
+   path(()=>{ctx.moveTo(x-w,36);ctx.bezierCurveTo(x-44,-38,x+16,-44,x+9*sin(tau*8+j),-h)
+    ctx.quadraticCurveTo(x+22,-28,x+w,28)},grad(-h,h+38,'#ff461500','#ff4615','#ffcf41'))
+  }
+  for(const s of [-1,1])trans(()=>{
+   ctx.scale(s,1)
+   const lift=8*sin(tau*3.6)+tension*9
+   // The angled horns move independently of the central sphere.
+   path(()=>{ctx.moveTo(20,9);ctx.lineTo(41,-34);ctx.quadraticCurveTo(76,-42,81,-75-lift)
+    ctx.quadraticCurveTo(97,-27,58,15);ctx.lineTo(45,38);ctx.closePath()},
+    grad(-75,114,rage?'#ff7626':'#fff2bf','#e49b47','#73143b'),irisInk,5)
+   poly([[46,9],[80,-59-lift],[70,-14]],'#661636',irisInk,2)
+   poly([[37,-26],[49,-56],[52,-32],[24,-4]],red,irisInk,3)
+   poly([[18,48],[74,18],[56,53],[9,73]],grad(19,54,gold,'#ad1c3d','#430f31'),irisInk,5)
+   line(28,59,63,32,gold,2)
+  })
+  const sphere=ctx.createRadialGradient(-20,-27,4,0,0,63)
+  for(const [v,c] of [[0,'#ffe7b0'],[.25,red],[.69,'#650d32'],[.94,irisInk],[1,gold]])sphere.addColorStop(v,c)
+  oval(0,0,63,63,sphere,irisInk,5)
+  oval(0,0,57,57,null,gold,2.7)
+  for(let i=0;i<14;i++){
+   const a=tau*(fire?1.28:.45)+i*T/14
+   line(51*cos(a),51*sin(a),57*cos(a),57*sin(a),gold,2)
+  }
+  for(const s of [-1,1])trans(()=>{
+   ctx.scale(s,1)
+   poly([[0,-71],[14,-45],[35,-36],[28,-25],[0,-31]],gold,irisInk,3)
+   poly([[0,-68],[9,-42],[0,-35]],red)
+   poly([[0,70],[26,43],[49,27],[33,57]],red,irisInk,4)
+   line(3,62,28,49,gold,2)
+  })
+  star(0,-43,10,'#fffbda',irisInk,4,.4,2)
+  if(asleep){
+   path(()=>{ctx.moveTo(-41,-6);ctx.quadraticCurveTo(0,30,41,-6)},null,gold,6)
+   for(const j of [-1,0,1])line(21*j,11-j*j*4,27*j,24-j*j*5,gold,4)
+  }else{
+   const squint=rage?-18:-8-5*tension
+   ctx.beginPath();ctx.moveTo(-54,squint)
+   ctx.quadraticCurveTo(0,rage?-7:-44,54,squint)
+   ctx.bezierCurveTo(23,41,-23,41,-54,squint);ctx.closePath()
+   ctx.fillStyle=grad(-28,64,'#7d4a79',rage?'#ffb52f':'#fff9df','#fff6ac','#9f3842')
+   ctx.fill();ctx.lineWidth=6;ctx.strokeStyle=irisInk;ctx.stroke()
+   trans(()=>{
+    ctx.clip()
+    const gaze=fire?0:Math.tanh(sin(tau*6+sin(tau*3.9))*4)
+    ctx.translate(gaze*(rage?19:13),fire?0:sin(tau*5)*4+3)
+    const eye=ctx.createRadialGradient(-6,-6,2,0,0,25)
+    eye.addColorStop(0,'#ffef88');eye.addColorStop(.49,red);eye.addColorStop(.89,'#92092f');eye.addColorStop(1,'#1d0920')
+    oval(0,0,25,25,eye,irisInk,2)
+    for(let j=0;j<18;j++){
+     const a=T*j/18+tau
+     line(17*cos(a),17*sin(a),21*cos(a),21*sin(a),'#ffcf6799',1.4)
+    }
+    poly([[-10,0],[0,-25],[10,0],[0,25]],'#10091d')
+    sparkle(-8,-8,8)
+    if(fire){oval(0,0,15,15,null,gold,2.6);sparkle(0,0,21)}
+   })
+  }
+  if(hit>0)shine(0,0,67,'#ff6d52',hit)
+ })
+}
+// All five lanes share the same travelling light. Path distance runs toward the eye.
+function deathRay(x,y,left,right,s,rows){
+ trans(()=>{
+  const beams=new Path2D(),threadA=new Path2D(),threadB=new Path2D(),sparks=new Path2D()
+  const surges=[],compact=s<1,step=(heavyScene?19:12)*s
+  const flow=t*675*s
+  for(let i=0;i<5;i++)for(const side of [-1,1]){
+   const b=rows[i],span=side>0?right-x:x-left
+   if(span<=12*s)continue
+   const bend=min(span,(229+abs(i-2)*54)*s),dy=b-y
+   const n=ceil(span/step)
+   let d=0,px=x+side*span,py=b
+   const phase=i*1.35+side*.8,seed=60*i+side*31
+   beams.moveTo(px,py)
+   const spacing=247*s
+   let next=((flow+seed*s)%spacing+spacing)%spacing
+   for(let j=0;j<=n;j++){
+    const h=span*(1-j/n),q=1-min(1,h/bend)
+    const cx=x+side*h,cy=b-dy*q*q
+    const slope=side*2*dy*q/bend,sec=Math.sqrt(1+slope*slope),nx=-slope/sec,ny=1/sec
+    if(j){
+     d+=Math.hypot(cx-px,cy-py)
+     beams.lineTo(cx,cy)
+    }
+    const angle=(d-flow)*.039/s+phase
+    const braid=(13+2.7*sin(d*.021/s-t*9))*s*sin(angle)
+    const f=braid*min(1,h/(60*s))
+    if(!j){
+     threadA.moveTo(cx+nx*f,cy+ny*f);threadB.moveTo(cx-nx*f,cy-ny*f)
+    }else{
+     threadA.lineTo(cx+nx*f,cy+ny*f);threadB.lineTo(cx-nx*f,cy-ny*f)
+    }
+    if(d>=next&&j>0){
+     // Interpolate between samples so the bright fronts move smoothly even at low detail.
+     const lag=(d-next)/sec
+     if(h>35*s)surges.push([cx+side*lag,cy+side*lag*slope,Math.atan(slope),side])
+     next+=spacing
+    }
+    if(!compact&&j>0&&h>60&&sin(phase+j*2.4)>0){
+     const z=17+9*cos(angle*3+phase),off=sin(j*4.3+phase)>.1?z:-z
+     sparks.moveTo(cx+nx*off,cy+ny*off)
+     sparks.lineTo(cx+nx*off+side*step*.68,cy+ny*off+side*step*.68*slope)
+    }
+    px=cx;py=cy
+   }
+  }
+  ctx.lineJoin='round';ctx.lineCap='round'
+  const stroke=(path,c,w)=>{ctx.lineWidth=w*s;ctx.strokeStyle=c;ctx.stroke(path)}
+  const pulse=sin(t*12)*1.8
+  // A dark red skirt keeps the white-hot core legible on both lawn and snow.
+  stroke(beams,'#f500372e',65+pulse)
+  stroke(beams,'#ec003b55',49+pulse)
+  stroke(beams,'#a40336ba',35+pulse)
+  stroke(beams,'#ff163c',30+pulse)
+  stroke(beams,'#ff6933',23+pulse)
+  stroke(beams,'#ffdb68',14+pulse)
+  stroke(beams,'#fffbe1',8+pulse*.7)
+  stroke(threadA,'#fff4ab',3.8);stroke(threadB,'#ffdb62',2.6)
+  ctx.setLineDash([62*s,96*s,16*s,73*s])
+  ctx.lineDashOffset=-flow
+  stroke(threadA,'#ffffff',5.8);stroke(threadB,'#fff9de',4)
+  stroke(beams,'#ffffffcb',14)
+  if(!compact)stroke(sparks,'#ffed8f',2.6)
+  ctx.setLineDash([])
+  for(const [u,v,a,side] of surges)trans(()=>{
+   ctx.translate(u,v);ctx.rotate(a);ctx.scale(s*side,s)
+   ironSprite('surge',134,64,()=>{
+    for(const dir of [-1,1]){
+     poly([[-28,0],[8,dir*22],[50,dir*21],[18,dir*14],[63,dir*7]],'#ffae4480')
+     poly([[-24,0],[7,dir*18],[34,dir*17],[8,dir*11],[62,dir*3]],'#fffece')
+    }
+    oval(0,0,6,21,null,'#fffbd9',2.4)
+    sparkle(0,0,24,1,'#ffffff')
+   })
+  })
+ })
+}
+function irisStorm(f){
+ if(f.asleep)return
+ const {tau,flame,tension,hot,dx,dy}=f
+ for(const s of [-1,1]){
+  // Curved wisps follow the heave of the body before springing clear of the collar.
+  for(let j=0;j<4;j++){
+   const q=(.25*j+tau*(hot?.96:.58))%1,r=70+79*q
+   const x=dx+s*r,y=dy+23-q*81
+   const width=(16+11*tension)*sin(q*PI)
+   const u=s*(12+12*sin(tau*4+j))
+   path(()=>{ctx.moveTo(x-width,y+21);ctx.quadraticCurveTo(x+u,y,x+u*.65,y-25-width)
+    ctx.quadraticCurveTo(x+u,y-4,x+width,y+21)},grad(y-35,56,flame+'00',flame+'cc','#ffce7800'))
+  }
+  if(tension>.46){
+   const a=side=>[s*(side?179:164),side?116:-116]
+   const bolt=[]
+   for(let i=0;i<15;i++){
+    const q=i/14,x=128+47*sin(PI*q)+11*sin(31*i+floor(t*21))
+    bolt.push(i===0?a(false):i===14?a(true):[x*s,232*q-116+10*cos(i*13+t*4)])
+   }
+   const arc=()=>{for(const q of bolt)ctx.lineTo(...q)}
+   path(arc,null,flame+'95',7);path(arc,null,'#ffebbf',1.7)
   }
  }
- shine(x,y,61*s,'#ffd764',.89);star(x,y,34*s,'#ffffef',null,4,.2)
+ for(let j=0;j<21;j++){
+  const q=(j*.57+tau*.91)%1
+  const x=dx+(67+q*121)*sin(j*1.61+tau*.54),y=dy+64-162*q
+  line(x,y,x+3*sin(j),y+4+q*7,j%2?'#ffb137':'#fff4c0',2.4)
+ }
 }
-function giantIris(p){
- const {x,y}=p
- const rim=p.form==='wrath'?'#ff582b':p.form==='sleep'?'#b6b6ff':gold
- rect(x-216,y-207,432,337,22,'#490b353b',rim,3)
- for(const i of [-1,1])for(const j of [-1,1])star(x+195*i,y-39+148*j,15,cream,rim,4,.45,2)
- oval(x,y+98,191,31,'#370e3a88',rim,3)
- oval(x,y+98,166,23,null,'#ffffcca3',2)
- trans(()=>{ctx.translate(x,y);ctx.scale(1.17,1);slayerActor(0,106,1.92,p.form,t,p.hit)})
- if(p.shield||p.insured)oval(x,y-38,197,164,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)
+function giantIris(p,beams=false){
+ const {x,y}=p,f=irisMotion(p)
+ trans(()=>{
+  ctx.translate(x,y-39)
+  irisFloor(f)
+  if(beams)deathRay(f.dx,f.dy,181-x,1585-x,1,[0,1,2,3,4].map(r=>xy(r,0)[1]-y-18))
+  // Far chains pass behind the petals. The near two cross over the calyx.
+  const chain=(s,front)=>{
+   const ax=s*(front?179:164),ay=front?116:-116
+   const bx=f.dx+s*(front?42:48),by=f.dy+(front?44:-31)+s*f.tilt*43
+   irisPier(ax,ay,front?1.06:.85,f)
+   bindIris(ax,ay,bx,by,front,f,s)
+  }
+  for(const s of [-1,1])chain(s,false)
+  irisStorm(f)
+  irisPetals(f)
+  captiveEye(f,p.hit)
+  for(const s of [-1,1])chain(s,true)
+  if(beams){
+   shine(f.dx,f.dy,59,'#ff824a',.79)
+   sparkle(f.dx,f.dy,24+4*sin(t*16),1,'#fffde2')
+  }
+  if(p.shield||p.insured)oval(0,0,197,164,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)
+ })
 }
 function divinePreview(g,r,c){
  const ok=g.divineSpace(r,c),[x,y]=xy(r,c)
@@ -4911,7 +5281,7 @@ function drawDivinity(g){
  if(p){
   const {x,y,form}=p
   if(form==='beam'){
-   deathRay(x+22,y+106+(-70+sin(t*2.8)*4)*1.92,181,1585,1,[0,1,2,3,4].map(i=>xy(i,0)[1]-57))
+   giantIris(p,true)
    for(const e of g.mobs)if(e.hit&&e.hp>0)sparkle(e.x,foeY(e),19)
   }
   if(form==='wrath'){
@@ -4943,6 +5313,20 @@ function drawDivinity(g){
   txt(l.crush>0?'移速 1% · '+ceil(l.crush)+'s':'神裁结算中',l.x,y+16,18,'#ffd18c')
  }
  if(!v)return
+ // The four chains snap away from their piers, then fall into the singularity.
+ if(v.age<.94)trans(()=>{
+  const k=v.age/.94
+  ctx.globalAlpha*=1-k*k
+  for(const sx of [-1,1])for(const sy of [-1,1])for(let i=0;i<7;i++){
+   const h=1-i/9
+   const x=h*sx*(168+30*sin(k*PI)),y=26+sy*116*h
+   trans(()=>{
+    ctx.translate(v.x,v.y);ctx.rotate(k*k*(3+i*.32))
+    ctx.translate(x*(1-k*k),y*(1-k*k));ctx.rotate(sx*sy*.58+8*k)
+    ironLink(i%2)
+   })
+  }
+ })
  const q=clamp(v.age/1.4)
  for(const e of g.mobs)if(e.infall&&e.k!==LORD){
   const u=1-q*q
@@ -4995,7 +5379,12 @@ function drawRecognition(){
   })
   const size=1.55+q*.94
   if(q<1)sealedIris(800,y+size*80,size)
-  else slayerActor(800,y+size*80,size,'watch',a)
+  else trans(()=>{
+   const settle=clamp((a-1.9)/.78)
+   const s=1.66+.28*(1-settle)*sin(settle*PI*2)
+   ctx.translate(800,y);ctx.scale(s,s)
+   giantIris({x:0,y:39,form:'watch'})
+  })
   if(a>1.9&&!recognition.chord){
    recognition.chord=true
    for(const [i,f] of [146.83,220,293.66,440,587.33,880].entries())beep(f*.997,f,1.48,'sine',.12-i*.01,i*.083)
@@ -5479,6 +5868,7 @@ function fieldClick(r,c){
  if(choose<0){hint('先点上方植物卡，再点草格');return}
  if(g.elite&&!instant(choose)&&g.plants.length>=g.limit){hint('极限模式最多部署 16 株，请升阶或回收');return}
  if(g.place(choose,r,c)){
+  if(choose===SLAYER)toastT=0
   if(choose===SLAYER||g.running||g.energy<allies[choose][2])choose=-1
  }else if(g.energy<allies[choose][2])hint('能量不足，等一等再种')
  else hint('暂时无法部署')
@@ -5634,7 +6024,7 @@ function board(g){
    if(p.r!==r)continue
    let {x,y,k}=p
    if(g.buff>0)shine(x,y-53,112,'#ffe851',.43)
-   if(p===g.divine){giantIris(p);continue}
+   if(p===g.divine){if(p.form!=='beam')giantIris(p);continue}
    if(g.terrified)bowPlant(p,g.divine.form==='wrath')
    else plantPose(k,x,y,.706+p.lv*.039,p.c===g.freeze&&p.climate<=1?0:t+p.x*.06,p.recoil,p.hit,p.hurtDir,p.shock)
    if(p.shield||p.insured)oval(x,y-52,55,57,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)

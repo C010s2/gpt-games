@@ -61,10 +61,10 @@ async function run(){
  await tap('news');await shot('newsLatest')
  if(!await ev("page==='news'&&bulletinIndex===0&&localStorage.getItem(bulletinKey)===bulletins[0].id"))throw Error('latest bulletin')
  await tap('nextNews');await tap('nextNews');await shot('newsWaves')
- await tap('issue0');await shot('newsRecognition')
+ await tap('issue0');await shot('newsChains')
  await tap('newsAction')
  if(!await ev("page==='draft'&&!packing&&picking===-2"))throw Error('union shortcut')
- await tap('closeDraft');await tap('news');await tap('issue1');await tap('newsAction')
+ await tap('closeDraft');await tap('news');await tap('issue'+await ev("bulletins.findIndex(b=>b.art==='crown')"));await tap('newsAction')
  if(!await ev("page==='map'&&!resumeSlot"))throw Error('locked shortcut')
  await tap('home');await reloadGame()
  if(!await ev("readBulletin===bulletins[0].id"))throw Error('read marker after reload')
@@ -205,7 +205,7 @@ async function run(){
    const raw=await ev("localStorage.getItem(runKey)")
    await tap('news')
    if(raw!==await ev("localStorage.getItem(runKey)"))throw Error('bulletin changed run save')
-   await tap('issue1');await tap('newsAction')
+   await tap('issue'+await ev("bulletins.findIndex(b=>b.art==='crown')"));await tap('newsAction')
   }else await tap('survival')
   await ev("if(!activeRun()){restoreBattle(resumeSlot.rows,notify);throw Error(page+toast)}")
   const after=await ev("JSON.stringify(snapshotBattle(activeRun()))")
@@ -345,6 +345,41 @@ async function run(){
  }
  if(!await ev('!!recognition'))throw Error('legacy unlock')
  await ev("recognition.start=t-3.5");await wait(200);await tap('recognized')
+ // Check the actual pixels of all five light streams and the four anchor cells.
+ const visual=await ev(`(()=>{
+  const old=ctx,now=t,tmp=document.createElement('canvas')
+  tmp.width=1600;tmp.height=900;ctx=tmp.getContext('2d',{willReadFrequently:true})
+  let minWidth=100,changed=0,anchors=0
+  try{
+   const [x,y]=xy(2,3),p={x,y,form:'watch',hit:0}
+   t=1.3;giantIris(p)
+   for(const i of [-1,1])for(const j of [-1,1]){
+    const rgba=ctx.getImageData(x+i*(j>0?179:164)-12,y-39+j*116-12,24,24).data
+    if(rgba.filter((v,k)=>k%4===3&&v>200).length>400)anchors++
+   }
+   const sample=time=>{
+    ctx.clearRect(0,0,1600,900);t=time;p.form='beam';giantIris(p,true)
+    return ctx.getImageData(1180,238,170,575).data
+   }
+   const a=sample(2),b=sample(2.08)
+   for(let r=0;r<5;r++){
+    let thick=0
+    for(let k=0;k<115;k++){
+     const i=((115*r+k)*170+45)*4
+     if(a[i]>175&&a[i+3]>185)thick++
+    }
+    minWidth=Math.min(minWidth,thick)
+   }
+   for(let j=0;j<a.length;j+=4)if(Math.abs(a[j+2]-b[j+2])>44)changed++
+   for(const row of [1,3])for(const col of [1,6]){
+    const [x,y]=xy(row,col)
+    giantIris({x,y,form:'beam'},true)
+   }
+   return {minWidth,changed,anchors}
+  }finally{ctx=old;t=now}
+ })()`)
+ if(visual.anchors!==4||visual.minWidth<25||visual.changed<1500)throw Error('incomplete VFX '+JSON.stringify(visual))
+ console.log('iris OK four chains, five animated beams',visual)
  await resizePhone(390,844)
  await phoneShot('portrait')
  const rotate=await ev('(()=>{let a=document.getElementById("rotate").getBoundingClientRect();return {x:a.left+a.width/2,y:a.top+a.height/2}})()')
@@ -369,7 +404,7 @@ async function run(){
  if(!await ev("!match.divine&&match.energy===14000"))throw Error('invalid footprint charged')
  await finger('card1',[545,507])
  if(!await ev("match.divine?.c===2&&match.divine.r===2"))throw Error('drag failed')
- await finger([398,394])
+ await shot('chains');await finger([398,394])
  if(!await ev("match.energy===4000&&focus===match.divine&&!hot.some(a=>a.id==='upgrade')"))throw Error('giant panel')
  await finger('holdFire');await phoneShot('holdFire')
  if(!await ev('match.divine.hold'))throw Error('hold toggle')

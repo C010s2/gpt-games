@@ -16,6 +16,7 @@ assert b'music OK five playable tracks' in browser
 assert b'OK 12 rolling caps' in Path('lord.log').read_bytes()
 assert b'OK divine gates, 3x3, 10000, no upgrades, five beams' in Path('divine.log').read_bytes()
 assert b'divinity OK sealed / recognition / three forms' in browser
+assert b'iris OK four chains, five animated beams' in browser
 assert b'bulletins OK navigation' in browser
 assert b'monarchs drawn 12' in browser and b'lord breach' in browser and b'resume OK draft' in browser
 assert b'OK 12 laws, 1416' in Path('lord.log').read_bytes()

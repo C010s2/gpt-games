@@ -1,6 +1,15 @@
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261223-chains',date:'2026.12.23',category:'联合体',art:'union',chains:true,
+  label:'四角封锁与五路光流',title:'锁链之下，五路齐鸣',lead:'九格中央的身影，正试图挣脱四角的束缚。',
+  notes:[
+   ['四角封锁','四根锁柱分别扎在九格的四角。中心的花瓣向外张开，锁链随挣扎绷紧。','神性沉睡时锁链垂落。星光坍缩时，断裂的链环也会被吸入黑洞。'],
+   ['五路死线','五条光束同时贯穿战场。沿着旋转的光丝，可以看到亮脉冲汇入中心。','每 0.25 秒结算一次伤害。五路交汇处不会重复扣血，魔王仍受限伤保护。'],
+   ['查看隐藏联合体','解锁其他十株联合体，遇见全部十二位魔王，即可获得认可。','已解锁的玩家可在图鉴右下角点「死线」「降维」「星坠」查看演示。']
+  ]
+ },
+ {
   id:'20261223-recognition',date:'2026.12.23',category:'联合体',art:'union',
   label:'红光中的隐藏联合体',title:'谁在等你唤醒？',lead:'图鉴里，多了一张流淌着红光的卡片。',
   notes:[
@@ -88,7 +97,7 @@ function bulletinButton(){
 // Hand-drawn cover art hints at the new enemies without revealing the hidden portraits.
 function bulletinCover(b){
  const crown=b.art==='crown',siege=b.art==='siege'
- const [dark,bright,accent]=crown?['#301f51','#9940ac','#ffb8f7']:siege?['#512342','#d95334','#ffdc73']:['#113b49','#299f8f','#acffce']
+ const [dark,bright,accent]=b.chains?['#29142e','#972340','#ff986e']:crown?['#301f51','#9940ac','#ffb8f7']:siege?['#512342','#d95334','#ffdc73']:['#113b49','#299f8f','#acffce']
  const x=517,y=168,w=944,h=206
  trans(()=>{
   path(()=>ctx.roundRect(x,y,w,h,23),grad(y,h,dark,bright));ctx.clip()
@@ -101,7 +110,20 @@ function bulletinCover(b){
     poly([[0,0],[350,-24],[350,21]],'#ffefa419')
    }
   })
-  if(crown){
+  if(b.chains){
+   trans(()=>{
+    ctx.translate(u,v-10);ctx.scale(.57,.57)
+    if(recognized())giantIris({x:0,y:39,form:'watch'})
+    else{
+     const f=irisMotion({form:'watch'})
+     for(const s of [-1,1])for(const n of [-1,1]){
+      irisPier(s*168,n*111,.96,f)
+      bindIris(s*168,n*111,s*43,n*38,n>0,f,s)
+     }
+     sealedIris(0,108,1.43)
+    }
+   })
+  }else if(crown){
    const ink='#1b112f'
    oval(u,v,96,96,'#f07bd8','#ffc9ed',3)
    oval(u,v,86,86,'#672c87',cream,2)
