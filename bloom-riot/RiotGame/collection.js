@@ -95,7 +95,7 @@ function infoBox(id){
  if(!mob&&recipe(k))return unionDetails(k)
  lines(text,1134,yy+96,packing?20:23,404,'#fff5de',packing?25:31)
  if(!mob){
-  const habitat=packing?siteHint(k,packing.run?.region??chapter(packing.n)):affinityTag(k)
+  const habitat=packing?siteHint(k,packing.run?.terminus?-1:packing.run?.region??chapter(packing.n)):affinityTag(k)
   if(habitat)txt(habitat,1133,packing?382:502,20,gold,0,K,'left',800,407)
   let a=allies[k],s=stats[k]
   let memo=passive(k)?'生命 '+a[4]+'   ·   被动生效':k===73?'每波结算一次':instant(k)?'一次性奇术   ·   可投在已种植格':('生命 '+a[4]+'   ·   间隔 '+s[0]+' 秒')
@@ -132,7 +132,7 @@ function cardGrid(k,x,y,mob){
   num(a[2],x+49,y0+23,22,gold)
  }
  if(!mob&&packing){
-  const bonus=affinity(packing.run?.region??chapter(packing.n),k)
+  const bonus=affinity(packing.run?.terminus?-1:packing.run?.region??chapter(packing.n),k)
   if(bonus!==1){
    rect(x+8,y0+113,65,29,10,'#102031eb')
    txt(bonus>1?'+25%':'−15%',x+40,y0+128,18,bonus>1?mint:'#ff9a76')
@@ -228,11 +228,11 @@ function planning(){
  landscape(2);rect(0,0,1600,900,0,'#0b1634cc')
  roundBtn('closeDraft',63,62,exitDraft,'left',32)
  txt(ready?(packing.practice?'自由演练':packing.elite?'极限挑战':'战前选卡'):'作战图鉴',126,48,37,cream,5,K,'left')
- txt(ready?(n===30?'第 '+roundOf(packing.run.wave+1)+' 轮 · '+chapters[packing.run.region]:('第 '+(n+1)+' 关 · '+stages[n][0])):'118 株植物  /  57 种敌人',128,92,21,gold,0,K,'left')
+ txt(ready?(n===30?'第 '+roundOf(packing.run.wave+1)+' 轮 · '+packing.run.site:('第 '+(n+1)+' 关 · '+stages[n][0])):'118 株植物  /  57 种敌人',128,92,21,gold,0,K,'left')
  if(ready){
   txt(packing.run?.between?'持有':'初始',423,45,22,'#cceaff');img('bolt',480,44,.58)
   num(packing.run?floor(packing.run.energy):startingEnergy(n,packing.elite),542,46,36,gold,5)
-  txt(packing.run?'连续 5 波 · 末波 '+finalBossCount(packing.run)+' 首领 · 轮末换图':n===28?'碎石周期封技 · 清掉或净化':n===29?'同种过多会受诅咒 · 分散火力':rules[rule(n)],401,91,21,cream,0,K,'left',700,386)
+  txt(packing.run?.terminus?'终焉期间轮末仍可重选卡组':packing.run?'连续 5 波 · 末波 '+finalBossCount(packing.run)+' 首领 · 轮末换图':n===28?'碎石周期封技 · 清掉或净化':n===29?'同种过多会受诅咒 · 分散火力':rules[rule(n)],401,91,21,cream,0,K,'left',700,386)
   tile('bank','阵容  '+(bank+1),1049,35,125,51,()=>bank=(bank+1)%3,true,'#a8eeb9')
   tile('save','保存',1188,35,92,51,()=>{if(!deckValid(draft))return hint('先选齐 7 张卡');sets()[bank]=[...draft];storeSave();hint('已保存到阵容 '+(bank+1))})
   tile('load','读取',1292,35,92,51,()=>{if(!deckValid(sets()[bank]))return hint('该阵容还没有保存');draft=[...sets()[bank]];replaceWith=null;hint('已读取阵容 '+(bank+1))})
@@ -294,7 +294,7 @@ function planning(){
    oval(x,y,33,33,'#16233b',h?gold:isBoss(id)?'#ff7856':id===26?'#ec97ff':'#7690a6',3)
    hostile(id,x,y+27,.405)
   })
-  let warning=packing.run?pressureText(endlessStats(packing.run.wave+1)):n>=5&&draft.filter(canOpen).length<3?'注意 · 建议至少携带三种攻击植物':n>=5?'三相甲 · 6 秒内三种攻击破防':'点头像查能力 · 左边是本关推荐组合'
+  let warning=packing.run?.terminus?endDuration(packing.run)+' · 九格深坑禁种':packing.run?pressureText(endlessStats(packing.run.wave+1)):n>=5&&draft.filter(canOpen).length<3?'注意 · 建议至少携带三种攻击植物':n>=5?'三相甲 · 6 秒内三种攻击破防':'点头像查能力 · 左边是本关推荐组合'
   txt(warning,1337,698,21,n>=5?gold:cream,0,K,'center',800,423)
   btn('deploy','完成选卡',1336,809,430,97,deploy,draft.length===7?'orange':'gray','play',40)
  }

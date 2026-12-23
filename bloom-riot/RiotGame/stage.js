@@ -96,9 +96,9 @@ function interlude(g){
  heading('第 '+g.round+' 轮守住了',799,113,580)
  tile('saveExit','返回首页',1206,123,185,51,home,false,mint,23)
  const h=habitats[g.region],next=endlessStats(g.wave+1)
- txt('第 '+next.round+' 轮   /   '+chapters[g.region],800,239,44,gold,5)
- txt(h.detail+'    ·    '+habitatLine(g.region),800,293,22,cream,0,K,'center',700,1160)
- txt('首波   '+pressureText(next),800,341,24,mint)
+ txt('第 '+next.round+' 轮   /   '+g.site,800,239,44,gold,5)
+ txt(g.terminus?endDuration(g)+'    /    '+rules.terminus:h.detail+'    ·    '+habitatLine(g.region),800,293,22,cream,0,K,'center',700,1160)
+ txt('首波   '+pressureText(g.terminus?{...next,hp:next.hp*.5,attack:next.attack*.1}:next),800,341,24,mint)
  g.roundPlan.forEach((wave,i)=>{
   const x=219+i*235,b=wave.filter(a=>a.k===7),last=i===4
   const color=last?'#ff9070':b.length?'#ffd374':'#91e6ff'
@@ -141,12 +141,17 @@ function entrance(g){
   const scale=1+.175*pan
   ctx.translate(800-xShift,450)
   ctx.scale(scale,scale);ctx.translate(-800,-450)
+  if(g.terminus){
+   rect(0,0,3200,900,0,'#340e1e');endBackdrop(g)
+  }else{
   ctx.drawImage(backCache.get(region),0,0)
   // The road continues beyond the right boundary of the lawn.
   trans(()=>{ctx.translate(3199,0);ctx.scale(-1,1);ctx.drawImage(backCache.get(region),0,0)})
   sceneEffects(region)
+  }
   for(let j=0;j<5;j++){
    for(let col=0;col<8;col++){
+    if(g.crater(j,col))continue
     const [x,y]=xy(j,col)
     rect(x-71,y-94,142,111,12,(j+col)%2?'#18372721':'#e6ffdd18','#ffffff66',2)
     const p=g.plantAt(j,col)
@@ -175,9 +180,9 @@ function entrance(g){
   ctx.translate(-135*(1-show)-520*returnHome,0)
   rect(69,272,720,327,28,'#0c1b34ee','#81e2bf',4)
   txt(g.n===30?'无尽回响   /   第 '+roundOf(g.wave+1)+' 轮   ·   5 波连战':'第 '+(g.ch+1)+' 章    /    第 '+(g.n+1)+' 关',116,330,29,mint,0,K,'left')
-  txt(g.n===30?chapters[region]:g.def[0],116,404,61,gold,6,K,'left')
-  txt(g.n===30?habitats[region].detail:chapters[region]+'   ·   '+rules[g.mod],118,484,27,cream,0,K,'left',800,616)
-  txt(habitatLine(region),117,546,21,'#a5ecff',0,K,'left',800,620)
+  txt(g.terminus||g.n===30?g.site:g.def[0],116,404,61,gold,6,K,'left')
+  txt(g.terminus?endDuration(g):g.n===30?habitats[region].detail:chapters[region]+'   ·   '+rules[g.mod],118,484,27,cream,0,K,'left',800,616)
+  txt(g.terminus?rules.terminus:habitatLine(region),117,546,21,'#a5ecff',0,K,'left',800,620)
  })
  if(q>.6){
   trans(()=>{ctx.globalAlpha=returnHome

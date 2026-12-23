@@ -309,7 +309,7 @@ function drawLord(g){
    const yy=xy(j,0)[1]-48+sin(t*6)*6
    poly([[u+40,yy],[u+52,yy+11],[u+64,yy],[u+52,yy+23]],v,K,2)
   }
-  txt(v===mint?'净化保护':'↓2路 '+ceil(e.pulse)+'s',u,278,20,v,5)
+  txt(v===mint?'净化保护':'↓2路 '+ceil(e.pulse/g.attackTempo)+'s',u,278,20,v,5)
  }
  if(id===2&&g.law(2))for(let z of g.mobs)if(g.royalGuard(z)){
   const h=xy(z.r,0)[1]
@@ -328,7 +328,7 @@ function drawLord(g){
    const a=j*PI/2+t
    line(u+cos(a)*29,h+sin(a)*29,u+cos(a)*52,h+sin(a)*52,'#ff4456',7)
   }
-  txt(e.aim.t.toFixed(1),u,h,27,cream,6)
+  txt((e.aim.t/g.attackTempo).toFixed(1),u,h,27,cream,6)
  }
  const strike=max(sin(PI*clamp(e.cast/.54)),sin(PI*clamp((e.bite-.16)/.4)))
  const s=e.r===0?.54:.704
@@ -339,17 +339,17 @@ function drawLord(g){
  if(e.hit)shine(x,y-89,80,'#fff6d1',e.hit*5)
  if(e.shield>0)oval(x,y-131*s,80,147*s,'#6afaff29','#97fbff',4)
  const types=lordTypes(e,g.time)
- const text=g.time-e.cappedAt<.22?'限伤':e.stun?'眩晕':types<3?'王甲 96%':'合击 ×'+Math.min(3,types-2)*8
+ const text=g.time-e.cappedAt<.22?'限伤':e.stun?'眩晕':types<3?(g.terminus?'王甲 0%':'王甲 96%'):'合击 ×'+Math.min(3,types-2)*8
  txt(text,x,y-27,19,types<3?c:gold,5)
  meter(x-58,y-3,116,13,e.hp/e.max,c)
 }
-function lordState(e){
+function lordState(e,g){
  if(e.lordId===1)return '吞噬 '+e.feast+'/10'
- if(e.lordId===3)return e.rewinds?'回溯 ×'+e.rewinds+'   '+ceil(e.pulse)+'s':'回溯耗尽'
+ if(e.lordId===3)return e.rewinds?'回溯 ×'+e.rewinds+'   '+ceil(e.pulse/g.attackTempo)+'s':'回溯耗尽'
  if(e.lordId===4&&e.mirror>=0)return '免疫 '+allies[e.mirror][0]
  if(e.lordId===5)return '盾 '+ceil(e.shield)
- if(e.lordId===11)return '征怒 '+ceil(e.pulse)+'s'
- if(e.pulse>0)return '生效 '+ceil(e.pulse)+'s'
+ if(e.lordId===11)return '征怒 '+ceil(e.pulse/g.attackTempo)+'s'
+ if(e.pulse>0)return '生效 '+ceil(e.pulse/g.attackTempo)+'s'
  return '第 '+(e.r+1)+' 路'
 }
 function lordHud(g){
@@ -363,7 +363,7 @@ function lordHud(g){
  if(g.lord){
   meter(796,193,246,28,e.hp/e.max,m.dark)
   txt(ceil(e.hp)+' / '+ceil(e.max),919,207,19,cream,4)
-  txt(lordState(e),1131,207,21,c,0,K,'center',900,164)
+  txt(lordState(e,g),1131,207,21,c,0,K,'center',900,164)
  }else txt('第 '+(e.r+1)+' 路   ·   '+ceil(e.at-g.waveTime)+' 秒后降临',986,207,24,gold)
  oval(1244,206,19,19,c);txt('?',1244,207,25,K)
 }
@@ -411,7 +411,7 @@ function lordPanel(g=null){
  if(m){
   const w=g?g.wave+(g.running||g.result?0:1):1
   const stats=lordStats(m.id,w)
-  txt((g?'本轮':'首轮')+'生命 '+stats.hp+'   ·   近战 '+(active?Math.round(enemyBite(g.lord)*g.scaling.attack):stats.atk)+'   ·   常驻减伤 96%',694,268,22,c,0,K,'left',800,680)
+  txt((g?'本轮':'首轮')+'生命 '+(g?.terminus?stats.hp*.5:stats.hp)+'   ·   近战 '+(active?Math.round(enemyBite(g.lord)*g.attackScale):Math.round(stats.atk*(g?.terminus?.1:1)))+(g?.terminus?'   ·   王甲 0%':'   ·   常驻减伤 96%'),694,268,22,c,0,K,'left',800,680)
   lines(m.rule,695,320,24,683,cream,34)
   txt('应对方法',695,459,23,mint,0,K,'left')
   lines(m.tip,695,507,23,683,'#e2f9ff',33)

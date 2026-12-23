@@ -140,14 +140,19 @@ function divineInfo(){
   }
   return
  }
- const mode=['beam','wrath','void'][divineView]
+ const mode=['beam','wrath','void','released'][divineView]
  if(mode==='void'&&!short)abyss(1186,228,.57,t)
  else slayerActor(1186,short?259:287,short?.68:.84,short?'watch':mode)
  txt('弑神者',1269,short?185:193,35,gold,4,K,'left')
  txt('联合体   /   全场唯一',1269,short?226:244,22,cream,0,K,'left')
  txt('10000 体力  ·  3×3 格  ·  不可升阶',x,short?282:317,22,'#ffcf97')
+ if(mode==='released'&&!short){
+  const rows=['弑神者·解    /    四条锁链全部破坏','上下路先攻击锁链，每条 400 生命。','开启引击，可让锁链替本体承受攻击。','爆炸抹杀敌我双方，包括魔王。','九格化为深坑，终焉地图持续至关底。','无尽持续 25 波，含引爆当波。','敌方移速与攻速 30%，攻击 10%，','生命 50%，护甲归零。魔王同样生效。']
+  rows.forEach((a,i)=>txt(a,1133,357+i*38,21,i%3===0?gold:cream,0,K,'left',800,408))
+  return
+ }
  const data=short?[
-  '五路激光汇聚，受击降维，阵亡引爆黑洞。','友军在神威下停手，沉睡 10 秒时恢复。','1880 生命，65 秒冷却。点本体可蓄势。'
+  '五路激光汇聚，受击降维，阵亡引爆黑洞。','友军在神威下停手，沉睡 10 秒时恢复。','点击本体开启引击，四链尽断时解放。'
  ]:[
   '死线激光    /    五路汇聚',
   '持续 10 秒，每秒造成 14% 最大生命真伤。点本体可切换蓄势。',
@@ -169,15 +174,19 @@ function divineExample(){
   txt('能力未知',770,753,28,'#ffac93')
   txt('获得认可后显现',770,801,22,cream);return
  }
- const state=['beam','wrath','void'][divineView]
- if(state==='void')abyss(575,772,.66,t)
+ const state=['beam','wrath','void','released'][divineView]
+ if(state==='released')trans(()=>{
+  ctx.beginPath();ctx.roundRect(476,693,588,164,20);ctx.clip()
+  ctx.translate(594,770);ctx.scale(.35,.35);unboundFlower(t%3.5)
+ })
+ else if(state==='void')abyss(575,772,.66,t)
  else{
   if(divineView===0)deathRay(582,757,582,1040,.31,[708,726,744,762,780])
   trans(()=>{ctx.translate(582,774);ctx.scale(.45,.45);giantIris({x:0,y:39,form:state})})
  }
- txt(['五路真伤','全场降维','星坠黑洞'][divineView],840,804,25,gold,3)
- txt('施法全军停手，沉睡 10 秒时解除',857,838,19,cream)
- ;['死线','降维','星坠'].forEach((name,j)=>tile('form'+j,name,1128+j*141,824,133,46,()=>divineView=j,j===divineView,'#ff997e',23))
+ txt(['五路真伤','全场降维','星坠黑洞','弑神者·解'][divineView],840,804,25,gold,3)
+ txt(state==='released'?'四链尽断，抹杀全场，改写地图':'施法全军停手，沉睡 10 秒时解除',857,838,19,cream)
+ ;['死线','降维','星坠','解'].forEach((name,j)=>tile('form'+j,name,1128+j*106,824,99,46,()=>divineView=j,j===divineView,'#ff997e',23))
 }
 
 // Four shackles stay fixed in the corner cells. The captive is suspended over the middle one.
@@ -541,7 +550,13 @@ function giantIris(p,beams=false){
   if(beams)deathRay(f.dx,f.dy,181-x,1585-x,1,[0,1,2,3,4].map(r=>xy(r,0)[1]-y-18))
   // Far chains pass behind the petals. The near two cross over the calyx.
   const chain=(s,front)=>{
+   const id=(front?2:0)+(s>0?1:0)
    const ax=s*(front?179:164),ay=front?116:-116
+   if(p.chains&&p.chains[id]<=0){
+    oval(ax,ay+14,28,10,'#210e20c9',irisInk,2)
+    for(let j=-1;j<=1;j++)poly([[ax+j*15-8,ay+14],[ax+14*j,ay-j*6],[ax+j*15+6,ay+14]],'#644454',irisInk,2)
+    return
+   }
    const bx=f.dx+s*(front?42:48),by=f.dy+(front?44:-31)+s*f.tilt*43
    irisPier(ax,ay,front?1.06:.85,f)
    bindIris(ax,ay,bx,by,front,f,s)
@@ -555,6 +570,11 @@ function giantIris(p,beams=false){
    shine(f.dx,f.dy,59,'#ff824a',.79)
    sparkle(f.dx,f.dy,24+4*sin(t*16),1,'#fffde2')
   }
+  if(p.chains)p.chains.forEach((hp,id)=>{
+   if(hp<=0)return
+   const ax=(id%2?1:-1)*(id<2?164:179),ay=id<2?-160:65
+   meter(ax-35,ay,70,12,hp/CHAIN_HP,hp<CHAIN_HP*.35?'#ff485e':'#ffcd4e')
+  })
   if(p.shield||p.insured)oval(0,0,197,164,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)
  })
 }
@@ -562,7 +582,7 @@ function divinePreview(g,r,c){
  const ok=g.divineSpace(r,c),[x,y]=xy(r,c)
  for(let i=0;i<5;i++)rect(181,xy(i,0)[1]-60,1168,27,9,'#ff604268')
  for(let a=max(0,r-1);a<=min(4,r+1);a++)for(let b=max(0,c-1);b<=min(7,c+1);b++){
-  const [u,v]=xy(a,b),blocked=g.plantAt(a,b)||g.rocks.includes(8*a+b)
+  const [u,v]=xy(a,b),blocked=g.crater(a,b)||g.plantAt(a,b)||g.rocks.includes(8*a+b)
   rect(u-69,v-92,138,107,13,blocked?'#fa284594':ok?'#fffaca77':'#c036443f',ok?cream:'#ff4a5b',4)
  }
  if(ok)trans(()=>{ctx.globalAlpha=.68;giantIris({x,y,form:'watch',hit:0})})

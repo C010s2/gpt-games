@@ -48,7 +48,9 @@ const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
  for(const r of [1,2,3]){
   const before=p.hp
   const b=g.spawn(0,r,p.x+219);g.move(b,1/60,0)
-  assert(p.hp<before);near(b.x,p.x+219)
+  if(r===2)assert(p.hp<before)
+  else{near(p.hp,before);assert(p.chains[r===1?1:3]<400)}
+  near(b.x,p.x+219)
  }
  const lord=g.spawn(LORD,0,1250,false,{lordId:8})
  g.root(4,0,1);g.root(0,4,2);const middle=g.plantAt(2,2)

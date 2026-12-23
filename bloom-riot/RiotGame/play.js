@@ -44,6 +44,18 @@ function sfx(id){
  else beep(630,914,.096,'sine',.068)
 }
 function notify(id,who,x){
+ if(id==='lockBreak'){shake=.18;beep(1390,213,.26,'triangle',.16);beep(2156,1221,.4,'sine',.06,.04);return}
+ if(id==='unchained'){
+  glassFrame=null;down=null;drag=false;choose=-1;toastT=bannerT=0;carry=0
+  beep(44,202,3.55,'triangle',.22);beep(83,694,3.5,'sine',.12);cue('perform',SLAYER)
+  return
+ }
+ if(id==='annihilation'){
+  cue('perform',5);beep(159,24,2.45,'triangle',.36);beep(65,24,2.87,'sine',.28,.15);return
+ }
+ if(id==='endMap'||id==='mapRestored'){
+  glassFrame=null;callout(id==='endMap'?'终焉降临':'终焉消散',1.32);return
+ }
  if(id==='lordEnter'){
   const id=match.lord.lordId
   save.lords=(save.lords||0)|(1<<id);storeSave();checkRecognition()
@@ -454,6 +466,8 @@ function fieldCell(point=pointer){
 }
 function fieldClick(r,c){
  let g=match,p=g.plantAt(r,c),i=r*8+c
+ if(g.release)return
+ if(g.crater(r,c)&&!instant(choose)){hint('终焉深坑 · 此处无法种植');return}
  if(choose===SLAYER&&!g.divineSpace(r,c)){hint('弑神者需要完整的 3×3 空地，请点九格正中心');return}
  if(g.rocks.includes(i)){focus=i;modal='rock';return}
  if(p&&!instant(choose)){focus=p;modal='unit';return}
@@ -547,10 +561,11 @@ function rangePreview(k,r,c,g){
  }
 }
 function board(g){
- paintBudget=8;heavyScene=g.mobs.length+g.plants.length>40||g.fx.length>77;landscape(g.region)
+ paintBudget=8;heavyScene=g.mobs.length+g.plants.length>40||g.fx.length>77;if(g.terminus)endBackdrop(g);else landscape(g.region)
  for(let row=0;row<5;row++){
   for(let col=0;col<8;col++){
    const [x,y]=xy(row,col),idx=row*8+col
+   if(g.crater(row,col))continue
    let nice=g.gold.includes(idx)
    rect(x-71,y-94,142,111,13,nice?'#ffe02970':((row+col)%2?'#225b2716':'#fcff7717'),nice?'#fff663':'#ffffbc55',nice?5:2)
    if(nice)star(x,y-39,29,'#ffdf3590','#fff997',5,.6)
@@ -586,7 +601,7 @@ function board(g){
  let spot=fieldCell()
  if(!modal&&spot){
   let [r,c]=spot,[x,y]=xy(r,c)
-  let ok=!g.rocks.includes(r*8+c)
+  let ok=!g.rocks.includes(r*8+c)&&!g.crater(r,c)
   if(instant(choose)){
    let full=[101,104].includes(choose),one=[99,103,105].includes(choose),small=[5,102].includes(choose)
    let u=small?max(181,x-216):181,v=full?256:max(256,y-(one?96:207))
@@ -616,7 +631,7 @@ function board(g){
    if(p.r!==r)continue
    let {x,y,k}=p
    if(g.buff>0)shine(x,y-53,112,'#ffe851',.43)
-   if(p===g.divine){if(p.form!=='beam')giantIris(p);continue}
+   if(p===g.divine){if(!g.release&&p.form!=='beam')giantIris(p);continue}
    if(g.terrified)bowPlant(p,g.divine.form==='wrath')
    else plantPose(k,x,y,.706+p.lv*.039,p.c===g.freeze&&p.climate<=1?0:t+p.x*.06,p.recoil,p.hit,p.hurtDir,p.shock)
    if(p.shield||p.insured)oval(x,y-52,55,57,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)
@@ -657,9 +672,9 @@ function board(g){
     let a=k===26?(e.types||0)+'/3':e.plates?'甲'+e.plates:g.hidden(e)?'隐':e.stun?'停':e.seal?'断':e.silence?'封':e.revive?'生':e.debt?'债':e.venom?'毒'+e.stacks:e.wet?'湿':e.burn?'燃':e.curse?'逆':'明'
     rect(x-26,y-113,52,27,13,'#151737ed');txt(a,x,y-100,19,k===26&&e.types<3?'#ff7eb9':'#9ffff6')
    }
-   if([36,38,39].includes(k)&&!e.silence&&!e.stun&&e.ability<2.5){
+   if([36,38,39].includes(k)&&!e.silence&&!e.stun&&e.ability/g.attackTempo<2.5){
     rect(x-39,y-38,79,28,9,'#1b2449',k===36?'#95edff':'#ffc074',2)
-    txt(({36:'封怒',38:'猎杀',39:'迟滞'})[k]+' '+ceil(e.ability),x,y-24,18,cream)
+    txt(({36:'封怒',38:'猎杀',39:'迟滞'})[k]+' '+ceil(e.ability/g.attackTempo),x,y-24,18,cream)
    }
    if(e.slow>0)for(let j=0;j<3;j++)sparkle(x+sin(t*3+j*2)*36,y-45+j*13,10,.95,'#a6faff')
    if(e.shield>0)oval(x,y-65,48,68,'#63eeff33','#68f5ff',3)
@@ -668,13 +683,13 @@ function board(g){
   }
  }
  if(g.lord||g.omen)drawLord(g)
- if(g.divine||g.vortex||g.lord?.sentence)drawDivinity(g)
+ if(!g.release&&(g.divine||g.vortex||g.lord?.sentence))drawDivinity(g)
  for(let o of g.shots){
   const angle=o.k===6?Math.atan2(o.endy-o.sy-485*cos(o.t*PI),o.endx-o.sx):Math.atan2(o.y-o.sy,o.x-o.sx)
   if(!heavyScene)shine(o.x,o.y,42,materials[sigOf(o.k)[0]],.84)
   flight(o.k,o.x,o.y,angle,t*3+o.x/144)
  }
- effects(g)
+ if(!g.release)effects(g)
  if(g.mod==='fog'){
   let bg=ctx.createLinearGradient(994,0,1600,0);bg.addColorStop(0,'#dfeaff00');bg.addColorStop(.73,'#d0cff8cf');bg.addColorStop(1,'#c2dafbed');rect(994,244,606,596,18,bg)
  }
@@ -684,7 +699,7 @@ function board(g){
   for(let j=0;j<i;j++)if(g.alerts[j].x===a.x&&g.alerts[j].r===a.r)same++
   const x=a.x+43-(same%3)*48,cy=y-19+43*floor(same/3)
   oval(x,cy,24+sin(t*16)*2,21+sin(t*16)*2,'#b90d29e8','#fff6bb',3)
-  txt(a.t.toFixed(1),x,cy,21,cream,3,'#671322')
+  txt((a.t/g.attackTempo).toFixed(1),x,cy,21,cream,3,'#671322')
  }
  if(g.howling)for(let i=0;i<24;i++){let y=281+i*23,x=1560-((t*632+i*323)%1680);line(x,y,x+103,y-10,'#fffacf66',3)}
 }
@@ -745,7 +760,7 @@ function hud(g){
  cards(g)
  let prep=!g.running&&!g.result
  rect(25,179,453,55,20,'#17223aeb',K,3)
- txt((g.elite?'极限':g.n===30?'∞':String(g.n+1).padStart(2,'0'))+'   '+(g.n===30?chapters[g.region]:g.def[0]),50,207,26,gold,0,K,'left')
+ txt((g.elite?'极限':g.n===30?'∞':String(g.n+1).padStart(2,'0'))+'   '+(g.terminus||g.n===30?g.site:g.def[0]),50,207,26,gold,0,K,'left')
  if(prep)tile('repack','重选卡组',305,185,156,40,()=>repack(g),false,gold,21)
  else txt(g.practice?'演练 · '+g.kills:('击破  '+g.kills),447,207,23,cream,0,K,'right')
  if(prep)btn('go','开 战',1431,204,240,67,launch,'orange','play',34)
@@ -764,10 +779,10 @@ function hud(g){
  }else if(choose>=0){
   let d=allies[choose]
   rect(497,179,782,55,18,'#171a32e8')
-  txt((siteHint(choose,g.region)||d[1])+'  ·  '+d[6],888,206,23,cream,0,K,'center',700,745)
+  txt((siteHint(choose,g.terminus?-1:g.region)||d[1])+'  ·  '+d[6],888,206,23,cream,0,K,'center',700,745)
  }else{
   rect(497,179,782,55,18,'#171a32df')
-  txt(g.n===30?pressureText(prep?endlessStats(g.wave+1):g.scaling):rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24,cream,0,K,'center',800,749)
+  txt(g.terminus?'九格深坑无法种植  ·  '+(g.n===30?'剩余 '+g.endWaves+' 波':'终焉持续至本关结束'):g.n===30?pressureText(prep?endlessStats(g.wave+1):g.scaling):rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24,cream,0,K,'center',800,749)
  }
  let m=prep?(g.n===0?'点击中间三排各放一株火百合，再点右上角「开战」':'选择植物布阵，回收植物不会返还能量'):(g.buff>0?'全线怒放中  ·  '+ceil(g.buff)+' 秒':g.mod==='ice'&&g.freeze>=0?'冰风来袭！第 '+(g.freeze+1)+' 列已被冻结':g.howling?'强风来袭！敌人正在加速':g.alert?'重拳警报！红色区域即将遭到轰炸':(g.rage>=100&&g.lockout<=0?'怒气已满！点击怒放或按空格发动':'数字选卡   ·   右键取消   ·   点击植物升阶   ·   空格怒放'))
  if(g.n===0&&prep&&choose!==0)m='用攻击植物守住中间三排，再点右上角「开战」'
@@ -782,16 +797,18 @@ function hud(g){
  if(prep&&g.n===29)m='同源诅咒 · 48 秒后，数量最多的攻击植物会被周期性封技，提前净化可抵挡'
  if(g.curseCells.length)m=(g.n===28?'石块封锁 · 清除石块可解除威胁':'同源诅咒 · 紫色格即将受伤并被封技')+'   ·   '+g.pulseTime.toFixed(1)+' 秒'
  if(g.n===30&&g.running&&g.rest>0)m='下一波将在 '+(1.6-g.rest).toFixed(1)+' 秒后到达  ·  '+(g.waveInRound===4?'末波首领来袭':'本轮第 '+(g.waveInRound+1)+' 波')
- if(g.alert)m=(g.alerts.length>1?g.alerts.length+' 处预警   ·   ':'')+['横向重击','吞金冲击','整列封技','冻结整路','裁决重击','孢子寄生'][g.alert.f]+'   ·   '+g.alert.t.toFixed(1)+' 秒后命中红色区域'
+ if(g.alert)m=(g.alerts.length>1?g.alerts.length+' 处预警   ·   ':'')+['横向重击','吞金冲击','整列封技','冻结整路','裁决重击','孢子寄生'][g.alert.f]+'   ·   '+(g.alert.t/g.attackTempo).toFixed(1)+' 秒后命中红色区域'
  if(g.rageIce)m='怒放冻结 '+g.rageIce.toFixed(1)+' 秒   ·   回春笋立刻解冻，怒芽椒周期解冻'
  if(prep&&g.n===30)m=habitatLine(g.region)+'   ·   第 5 波迎战 '+finalBossCount(g)+' 位首领'
  if(g.omen)m='未知魔王将至   ·   5 秒内用至少三种植物集火   ·   魔王越线即败'
  if(g.lord)m=monarchs[g.lord.lordId].brief+'   ·   近 5 秒命中 '+lordTypes(g.lord,g.time)+' 种   ·   每击上限 2%  /  每秒 6%   ·   越线即败'
- if(!prep&&g.divine&&g.divine.form!=='watch'){
+ if(!prep&&g.divine&&!g.release&&g.divine.form!=='watch'){
   const p=g.divine
   m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  全军伏地',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线即败':'')
  }
  if(navigator.maxTouchPoints&&m.startsWith('数字选卡'))m='轻触卡片后点草格种植，也可以拖放卡片   ·   再点卡片取消'
+ if(g.release)m='弑神者·解  ·  四链尽断'
+ if(g.terminus)m=endDuration(g)+'    /    '+(g.lord?'魔王护甲归零，限伤仍有效，越线即败':rules.terminus)
  if(choose===SLAYER)m='点击 3×3 空地的中心  ·  消耗 10000 体力  ·  全场唯一，不可升阶'
  if(toastT>0)m=toast
  rect(271,839,1058,51,24,'#101e34db')
@@ -856,18 +873,20 @@ function overlay(g){
   let p=focus,d=allies[p.k],ready=p.lv<3&&g.energy>=g.price(p)
   panel(353,199,894,493)
   roundBtn('close',1195,250,dismiss,'x',29)
-  if(p===g.divine)slayerActor(523,464,1.24,p.form)
+  if(p===g.divine)trans(()=>{ctx.translate(531,365);ctx.scale(.65,.65);giantIris({...p,x:0,y:39})})
   else plant(p.k,527,480,1.32,t,0,true)
-  txt(p===g.divine?d[0]:d[0]+'   '+p.lv+' 阶',p===g.divine?955:710,p===g.divine?282:295,p===g.divine?29:39,kinds[p.k],5,K,'left')
-  txt('生命   '+ceil(p.hp)+' / '+p.max,710,353,26,cream,0,K,'left')
-  let stat=action(p.k).label+(passive(p.k)?'  ·  被动':p.k===73?'  ·  每波结算':'  ·  间隔 '+Math.round(100*stats[p.k][0]/cycleSpeed(p))/100+' 秒')+(p.boost>1?'   ·   金格加成':'')+'  '+siteHint(p.k,g.region)
-  if(p===g.divine)stat='神裁 · '+({watch:'待命',beam:'死线',wrath:'暴君',sleep:'沉睡'})[p.form]+(p.remaining?'  '+ceil(p.remaining)+' 秒':'')
+  if(p===g.divine)txt('弑神者  /  锁链 '+p.chains.filter(Boolean).length+'  ·  '+ceil(p.hp)+' 生命',699,246,29,gold,4,K,'left')
+  else txt(d[0]+'   '+p.lv+' 阶',710,295,39,kinds[p.k],5,K,'left')
+  if(p!==g.divine)txt('生命   '+ceil(p.hp)+' / '+p.max,710,353,26,cream,0,K,'left')
+  let stat=action(p.k).label+(passive(p.k)?'  ·  被动':p.k===73?'  ·  每波结算':'  ·  间隔 '+Math.round(100*stats[p.k][0]/cycleSpeed(p))/100+' 秒')+(p.boost>1?'   ·   金格加成':'')+'  '+siteHint(p.k,g.terminus?-1:g.region)
+  if(p===g.divine)stat='蓄势等敌群，开启引击让锁链替本体受袭。'
   else if(g.terrified)stat='恐惧中  ·  攻速为 0'
   txt(stat,710,403,24,gold,0,K,'left',800,502)
-  txt(p.lv<3?p===g.divine?'占地 3×3 格   ·   全场唯一   ·   不可升阶':utility.has(p.k)?'升阶提高生命与施法速度':passive(p.k)?'升阶提高生命上限并回满生命':'升阶回满生命，提升基础数值':'已达到最高阶',710,455,24,mint,0,K,'left')
+  txt(p.lv<3?p===g.divine?'每链 400 生命。四链尽断，触发「弑神者·解」。':utility.has(p.k)?'升阶提高生命与施法速度':passive(p.k)?'升阶提高生命上限并回满生命':'升阶回满生命，提升基础数值':'已达到最高阶',710,455,p===g.divine?21:24,mint,0,K,'left',800,500)
   if(p===g.divine){
-   tile('holdFire',p.hold?'蓄势 · 已开':'蓄势 · 已关',722,252,212,57,()=>{p.hold=!p.hold},!!p.hold,gold,24)
-   txt('蓄势时等待全场 3 名远敌、首领或魔王再发射。受击仍会降维。',800,505,22,cream,0,K,'center',700,832)
+   tile('holdFire',p.hold?'蓄势 · 已开':'蓄势 · 已关',709,297,212,65,()=>{p.hold=!p.hold},!!p.hold,gold,24)
+   tile('lure',p.lure?'引击 · 已开':'引击 · 已关',948,297,212,65,()=>{p.lure=!p.lure},!!p.lure,'#ffa176',24)
+   txt('爆炸抹杀敌我全体与魔王，九格化为深坑。全场唯一，不可升阶。',800,505,22,'#ffbd8e',0,K,'center',800,832)
   }else txt(d[6],800,505,22,cream,0,K,'center',700,832)
   btn('sell','回收 · 不返能量',599,577,332,89,()=>{modal='confirmSale'},'blue','',28)
   if(p===g.divine)btn('dismissUnit','返回战场',996,577,332,89,dismiss,'green')
@@ -995,6 +1014,7 @@ window.onkeydown=e=>{
  }else if(page==='battle'){
   if(modal==='intro'){if(['escape','enter',' '].includes(k)){e.preventDefault();skipEntry()}return}
   if(modal==='between'){if(k==='enter')repack(match);return}
+  if(match.release&&!modal){if(k==='escape'||k==='p')pause();return}
   if(k==='u'&&(!modal||modal==='fusion')){if(modal)dismiss();else openFusion(match)}
   else if(k==='escape'||k==='p'){
    if(k==='escape'&&!modal&&choose!==-1)choose=-1
@@ -1040,7 +1060,7 @@ function loop(ms){
   if(!modal&&!recognition){
    shake=max(0,shake-dt);bannerT=max(0,bannerT-dt)
    if(g.running){
-    carry+=dt*speed
+    carry+=dt*(g.release?1:speed)
     while(carry>=1/60&&g.running&&!recognition){carry-=1/60;g.tick(1/60)}
     if(g.result)finish()
     else if(g.n===30&&(!g.running||t>=nextWrite||resumeSlot?.wave!==g.wave))checkpoint()
@@ -1049,6 +1069,7 @@ function loop(ms){
   zone('lawn',181,256,1168,575,()=>{let p=fieldCell();if(p)fieldClick(...p)})
   trans(()=>{if(shake>0)ctx.translate(sin(110*t)*shake*33,cos(94*t)*shake*24);drawStage(g)})
   hud(g)
+  if(g.release){hot=[];releaseCinema(g)}
   if(modal)overlay(g)
  }
  if(toastT>0&&(page!=='battle'||modal)){

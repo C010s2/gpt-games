@@ -1,6 +1,15 @@
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261223-terminus',date:'2026.12.23',category:'联合体',art:'union',chains:true,
+  label:'四链尽断与终焉地图',title:'终焉降临',lead:'当最后一根锁链断裂，整片战场都将为之改变。',
+  notes:[
+   ['守住本体，还是主动断链？','四角锁链各有 400 生命，上下两路攻击优先打断同路锁链。','点九格打开「引击」，让剩余锁链也能替本体承受中路的直接攻击。'],
+   ['四链尽断','触手将从中心破封而出。红色冲击波炸碎屏幕，抹去在场的所有植物和敌人。','魔王也无法幸免。白光过后，原地的九格深坑无法种植。'],
+   ['终焉地图','新敌人的生命减半，护甲归零。移速和攻速降至 30%，攻击力降至 10%。','效果同样作用于魔王。本关持续到结束，无尽持续 5 轮，含引爆当波共 25 波。']
+  ]
+ },
+ {
   id:'20261223-chains',date:'2026.12.23',category:'联合体',art:'union',chains:true,
   label:'四角封锁与五路光流',title:'锁链之下，五路齐鸣',lead:'九格中央的身影，正试图挣脱四角的束缚。',
   notes:[

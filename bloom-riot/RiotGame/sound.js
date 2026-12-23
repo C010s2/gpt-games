@@ -186,7 +186,8 @@ function pauseScore(){
  fadeMusic=1;syncMix()
 }
 function mapMusic(dt){
- const region=page==='battle'?match.region:page==='map'?menuPage:page==='listening'?musicPreview:
+ const endTheme=(page==='battle'?match:page==='draft'?packing?.run:null)?.terminus
+ const region=endTheme?5:page==='battle'?match.region:page==='map'?menuPage:page==='listening'?musicPreview:
   page==='draft'&&packing?(packing.run?.region??chapter(packing.n)):4
  if(region!==musicIndex){
   if(tailAudio)tailAudio.pause()

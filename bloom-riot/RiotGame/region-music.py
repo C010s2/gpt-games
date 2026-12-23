@@ -19,7 +19,11 @@ scores=[
   [9,None,7,6,7,4,2,4,6,None,5,4,None,3,4,None]),
  (96,3,35,[0,2,3,5,7,8,10],[0,5,2,6,3,0,1,4],
   [7,None,6,4,None,3,2,None,None,1,0,None],
-  [4,5,None,7,None,6,4,None,2,3,4,None])
+  [4,5,None,7,None,6,4,None,2,3,4,None]),
+ # The ruins. A Phrygian ostinato under long horns, half-time snare and rolling low toms.
+ (108,4,34,[0,1,3,5,7,8,10],[0,1,0,5,3,1,5,0],
+  [4,None,None,5,4,None,1,0,None,None,0,1,None,0,-1,None],
+  [7,None,5,4,None,3,1,None,0,None,None,None,-1,0,None,None])
 ]
 def render(index):
  bpm,beats,key,mode,roots,theme,reply=scores[index]
@@ -84,7 +88,7 @@ def render(index):
   bass=pitch(root)
   if bass>43:bass-=12
   for j,d in enumerate([0,2,4,8]):
-   put(b,'strings',pitch(root+d)+12,beats-.2,[.071,.1,.08,.112][index],[-.6,.43,.58,-.37][j])
+   put(b,'strings',pitch(root+d)+12,beats-.2,[.071,.1,.08,.112,.142][index],[-.6,.43,.58,-.37][j])
   if index==0:
    bassline=[0,1.5,2.5,3.5];kicks=[0,1.5,2];snares=[1,3]
    arp=[0,2,4,7,4,2,4,2]
@@ -95,6 +99,10 @@ def render(index):
   elif index==2:
    bassline=[0,.5,1,1.75,2,2.5,3,3.5];kicks=[0,.75,2.5,3.25];snares=[1,3]
    arp=[0,7,2,7,4,7,2,7]
+  elif index==4:
+   bassline=[0,.75,1.5,2.5,3];kicks=[0,1.5,2.75];snares=[2]
+   arp=[0,7,1,7,4,7,1,0]
+   for off in [.5,2.5,3.25,3.5]:put(b+off,'tom',36+bar%4*2,.55,.28,-.31)
   else:
    bassline=[0,2];kicks=[0];snares=[2]
    arp=[0,4,2,7,4,2]
@@ -102,7 +110,7 @@ def render(index):
    put(b+off,'bass',bass+(7 if j%4==3 else 0),.35 if index==2 else .8,.23 if index!=3 else .16)
   for j,degree in enumerate(arp):
    offset=j/2+(.07 if j%2 and index==0 else 0)
-   put(b+offset,['wood','lute','spark','bell'][index],pitch(root+degree)+12,.41,.148 if index!=3 else .094,.46*(-1)**j)
+   put(b+offset,['wood','lute','spark','bell','bell'][index],pitch(root+degree)+12,.41,.148 if index!=3 else .094,.46*(-1)**j)
    if index==2 and block in (1,3,5):put(b+offset+.25,'spark',pitch(root+degree)+24,.19,.068,-.5)
   if block!=2 or bar%8>=4:
    for off in kicks:put(b+off,'kick',0,.54,.68 if index!=3 else .44)
@@ -120,8 +128,8 @@ def render(index):
    if block in (1,3) and bar%8 in (4,5,6):degree+=2
    note=pitch(degree)+24
    length=.83 if k+1<len(melody) and melody[k+1] is None else .41
-   v=['reed','horn','spark','bell'][index]
-   if block==2:v=['wood','lute','horn','strings'][index]
+   v=['reed','horn','spark','bell','horn'][index]
+   if block==2:v=['wood','lute','horn','strings','strings'][index]
    when=b+j*.5+(.065 if j%2 and index==0 else 0)
    put(when,v,note,length,.219,-.065)
    if block>=3:put(when,'reed' if index!=2 else 'horn',note-12,length,.094,.29)
@@ -133,4 +141,4 @@ def render(index):
  subprocess.run([os.environ.get('FFMPEG','ffmpeg'),'-v','error','-y','-f','f32le','-ar',str(rate),'-ac','2','-i','pipe:0','-c:a','libmp3lame','-b:a','112k',path],input=mix.astype('<f4').tobytes(),check=True)
  print(path,round(n/rate,2),'seconds',flush=True)
 if __name__=='__main__':
- for i in range(4):render(i)
+ for i in range(5):render(i)
