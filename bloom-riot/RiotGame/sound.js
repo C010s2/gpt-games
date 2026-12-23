@@ -160,11 +160,81 @@ function renderCue(event,id){
 
 let soundBus=null,auditions=null,sampleBank=new Map(),voices=[],lastTrigger=new Map()
 const fxScale=()=>[0,.49,1,1.45][save.fxLevel??2]??1
+const trackNames=['朝露跳板','琥珀疾行','霆光脉冲','雪夜回旋','赤月怒放']
+const musicPlayers=[]
+let musicIndex=4,musicPreview=0,audio,tailAudio=null,fadeMusic=1,musicStarted=false
+const musicPercent=()=>save.musicPercent??[0,30,63,100][save.musicLevel??2]??63
+function playerFor(i){
+ if(!musicPlayers[i]){
+  const player=new Audio(musicData[i])
+  player.loop=true;player.volume=0
+  musicPlayers[i]=player
+ }
+ return musicPlayers[i]
+}
 function syncMix(){
- audio.volume=[0,.14,.29,.46][save.musicLevel??2]??.29
+ const level=musicPercent()*.0046
+ audio.volume=level*fadeMusic
+ if(tailAudio)tailAudio.volume=level*(1-fadeMusic)
  if(soundBus)soundBus.gain.setTargetAtTime(fxScale(),ac.currentTime,.018)
 }
+function pauseScore(){
+ audio.pause()
+ if(tailAudio){tailAudio.pause();tailAudio=null}
+ fadeMusic=1;syncMix()
+}
+function mapMusic(dt){
+ const region=page==='battle'?match.region:page==='map'?menuPage:page==='listening'?musicPreview:
+  page==='draft'&&packing?(packing.run?.region??chapter(packing.n)):4
+ if(region!==musicIndex){
+  if(tailAudio)tailAudio.pause()
+  tailAudio=audio.paused?null:audio
+  audio=playerFor(region);musicIndex=region;fadeMusic=tailAudio?0:1
+  syncMix()
+  if(musicStarted&&save.sound&&!document.hidden)audio.play().catch(()=>{})
+ }
+ if(tailAudio){
+  fadeMusic=min(1,fadeMusic+dt*1.4)
+  syncMix()
+  if(fadeMusic===1){tailAudio.pause();tailAudio=null}
+ }
+}
+function adjustScore(px,zone){
+ save.musicPercent=Math.round(100*clamp((px-zone.x)/zone.w))
+ save.musicLevel=save.musicPercent===0?0:save.musicPercent<48?1:save.musicPercent<82?2:3
+ syncMix();storeSave()
+}
+function musicBar(cx,y,w){
+ const pct=musicPercent(),x=cx-w/2+117,width=w-201
+ txt('音乐音量',cx-w/2,y,23,cream,0,K,'left')
+ rect(x,y-8,width,16,8,'#142239',K,3)
+ if(pct>0)rect(x,y-8,max(4,width*pct/100),16,8,gold)
+ oval(x+width*pct/100,y,14,14,cream,K,4)
+ txt(pct+'%',cx+w/2,y,24,gold,0,K,'right')
+ zone('musicBar',x,y-25,width,50,()=>{})
+}
+function listeningRoom(){
+ skyGarden();rect(0,0,1600,900,0,'#0c132bcb')
+ panel(334,66,932,766)
+ txt('地图原声',800,140,43,gold,6)
+ roundBtn('closeMusic',1199,132,home,'x',29)
+ for(let i=0;i<5;i++){
+  const y=204+85*i,c=['#abd768','#ffa368','#6ae9fa','#b6cdff','#ff7580'][i],on=musicPreview===i
+  const over=zone('song'+i,410,y,780,69,()=>{musicPreview=i;if(!save.sound)mute()})
+  rect(410,y,780,69,15,on?'#162341':over?'#426379':'#223958',on?c:'#516b86',3)
+  num('0'+(i+1),464,y+35,31,c)
+  txt(chapters[i],520,y+35,26,cream,0,K,'left')
+  txt(trackNames[i],804,y+35,25,c,0,K,'left')
+  if(on&&save.sound&&musicPercent()){
+   for(let j=0;j<6;j++){let h=20+15*sin(8*t+2*j);rect(1095+j*10,y+34-h/2,6,h,3,c)}
+  }else icon('play',1125,y+34,.72,c)
+ }
+ musicBar(800,679,740)
+ tile('musicMute',save.sound?'总音量已开':'总音量已关',431,733,219,53,mute,save.sound,mint,23)
+ txt('点击曲目试听   ·   入场后自动切换配乐',1168,760,22,cream,0,K,'right')
+}
 function volumeStep(which){
+ if(which==='musicLevel')delete save.musicPercent
  save[which]=((save[which]??2)+1)%4
  syncMix();storeSave()
  if(page==='battle')hint((which==='fxLevel'?'音效':'音乐')+'音量 · '+['关','低','中','高'][save[which]])

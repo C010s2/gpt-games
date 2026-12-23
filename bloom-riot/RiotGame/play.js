@@ -10,14 +10,14 @@ try{let s=JSON.parse(localStorage.getItem(saveKey));if(s&&s.stars?.length===30)O
 function storeSave(){try{localStorage.setItem(saveKey,JSON.stringify(save))}catch(e){dbOK=false}}
 const topStage=()=>{let n=save.stars.indexOf(0);return n<0?29:n}
 const totalStars=()=>save.stars.reduce((a,b)=>a+b,0)
-const audio=new Audio(musicData)
-audio.loop=true;syncMix()
+audio=playerFor(musicIndex);syncMix()
 let ac,tones={}
 function wake(){
  if(!save.sound||document.hidden)return
  try{
  if(!ac)ac=new AudioContext()
  if(ac.state==='suspended')ac.resume()
+ musicStarted=true
  if(audio.paused)audio.play().catch(()=>{})
  }catch(e){}
 }
@@ -282,7 +282,7 @@ function roundBtn(id,x,y,fn,sym=id,r=33){
  if(typeof sym==='function')sym(x,y)
  else icon(sym,x,y,r/34)
 }
-function mute(){save.sound=!save.sound;storeSave();if(!save.sound){audio.pause();ac?.suspend()}else wake()}
+function mute(){save.sound=!save.sound;storeSave();if(!save.sound){pauseScore();ac?.suspend()}else wake()}
 function fullscreen(){
  if(document.fullscreenElement)document.exitFullscreen().catch(()=>{})
  else if(document.documentElement.requestFullscreen)document.documentElement.requestFullscreen().catch(()=>hint('浏览器未开启全屏'))
@@ -344,6 +344,7 @@ function titleScreen(){
  star(680,750,16,gold,K,5,.53,2)
  txt(totalStars()+' / 90    ·    117 株植物',813,750,22,cream,0)
  }
+ roundBtn('jukebox',1357,62,()=>{musicPreview=musicIndex;page='listening'},(x,y)=>txt('♫',x,y-1,38,gold,3))
  nav(false)
 }
 function heading(label,x,y,w=440){
@@ -770,7 +771,8 @@ function hud(g){
  if(g.alert)m=(g.alerts.length>1?g.alerts.length+' 处预警   ·   ':'')+['横向重击','吞金冲击','整列封技','冻结整路','裁决重击','孢子寄生'][g.alert.f]+'   ·   '+g.alert.t.toFixed(1)+' 秒后命中红色区域'
  if(g.rageIce)m='怒放冻结 '+g.rageIce.toFixed(1)+' 秒   ·   回春笋立刻解冻，怒芽椒周期解冻'
  if(prep&&g.n===30)m=habitatLine(g.region)+'   ·   第 5 波迎战 '+finalBossCount(g)+' 位首领'
- if(g.lord||g.omen)m=monarchs[(g.lord||g.omen).lordId].brief+'   ·   魔王越线即败   ·   点上方法则查看对策'
+ if(g.omen)m='未知魔王将至   ·   5 秒内用至少三种植物集火   ·   魔王越线即败'
+ if(g.lord)m=monarchs[g.lord.lordId].brief+'   ·   近 5 秒命中 '+lordTypes(g.lord,g.time)+' 种   ·   每击上限 2%  /  每秒 6%   ·   越线即败'
  if(toastT>0)m=toast
  rect(271,839,1058,51,24,'#101e34db')
  txt(m,800,865,23,toastT>0?gold:'#fffad8',0,K,'center',700,1026)
@@ -868,7 +870,8 @@ function overlay(g){
    txt('魔王越线即败，战败后本局存档清除',800,500,20,cream)
   }else btn('retry','本关重来',800,464,390,74,retry)
   btn('quit','关卡地图',800,566,390,74,exit,'blue','map')
-  btn('return',g.n===30&&runStored?'保存并返回首页':'返回首页',800,668,390,74,home,'blue','home')
+  btn('return',g.n===30&&runStored?'保存并返回首页':'返回首页',800,664,390,70,home,'blue','home')
+  musicBar(800,742,510)
  }
 }
 function pause(){
@@ -886,11 +889,13 @@ function press(e){
  down=target(pointer)
  if(!down)return
  down.pos=pointer;down.view=page;down.modal=modal
+ if(down.id==='musicBar')adjustScore(pointer.x,down)
  try{canvas.setPointerCapture(e.pointerId)}catch{}
 }
 canvas.addEventListener('pointerdown',press)
 canvas.onpointermove=e=>{
  pointer=coords(e)
+ if(down?.id==='musicBar'&&down.modal===modal&&down.view===page)adjustScore(pointer.x,down)
  if(down?.id.startsWith('card')&&Math.hypot(pointer.x-down.pos.x,pointer.y-down.pos.y)>12&&!drag){
   let k=Number(down.id.slice(4));drag=true;choose=-1;selectCard(match.deck[k])
  }
@@ -917,6 +922,10 @@ window.onkeydown=e=>{
  else if(k==='n')volumeStep('musicLevel')
  else if(k==='v')volumeStep('fxLevel')
  else if(k==='f')fullscreen()
+ else if(page==='lordBook'){
+  if(k==='escape')page='draft'
+  if(k==='arrowleft'||k==='arrowright')lordPage=(lordPage+(k==='arrowleft'?11:1))%12
+ }
  else if(page==='news'){
   if(k==='escape')home()
   if(k==='arrowleft'||k==='arrowright'){e.preventDefault();turnBulletin(k==='arrowleft'?-1:1)}
@@ -949,17 +958,20 @@ window.addEventListener('keydown',e=>{
 })
 document.addEventListener('visibilitychange',()=>{
  if(document.hidden){
-  checkpoint();audio.pause();ac?.suspend()
+  checkpoint();pauseScore();ac?.suspend()
   if(page==='battle'&&match.running&&!modal){modal='pause';pausedAuto=true}
- }else if(ac)wake()
+ }else if(ac&&save.sound)wake()
 })
 let last=0,carry=0
 function loop(ms){
  const dt=clamp((ms-last)/1000,0,.09)
  last=ms;t+=dt;hot=[];toastT=max(0,toastT-dt);fadeIn=max(0,fadeIn-dt)
+ mapMusic(dt)
  positionSearch()
  if(page==='battle'&&!match.running&&!match.result){warmOne();warmPoses()}
  if(page==='home')titleScreen()
+ else if(page==='listening')listeningRoom()
+ else if(page==='lordBook')lordPanel()
  else if(page==='news')bulletinScreen()
  else if(page==='draft')planning()
  else if(page==='map')mapScreen()

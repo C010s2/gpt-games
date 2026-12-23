@@ -47,6 +47,11 @@ function restoreBattle(rows,notify,geoRand,lordRand){
   if(['contacts','notice','rand','geoRand','lordRand','def','fx'].includes(k))throw Error('Invalid runtime field')
   g[k]=state[k]
  }
+ if(g.lord&&!g.lord.wounds){
+  empowerLord(g.lord,g.wave)
+  if(g.lord.lordId===0)for(const p of g.plants)if(p.fate)p.fate=p.fate>1?2:.2
+  g.refreshLaw()
+ }
  return g
 }
 let resumeSlot=null,runStored=true,nextWrite=0,lastWritten=null

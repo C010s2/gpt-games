@@ -220,7 +220,7 @@ function planning(){
  landscape(2);rect(0,0,1600,900,0,'#0b1634cc')
  roundBtn('closeDraft',63,62,exitDraft,'left',32)
  txt(ready?(packing.practice?'自由演练':packing.elite?'极限挑战':'战前选卡'):'作战图鉴',126,48,37,cream,5,K,'left')
- txt(ready?(n===30?'第 '+roundOf(packing.run.wave+1)+' 轮 · '+chapters[packing.run.region]:('第 '+(n+1)+' 关 · '+stages[n][0])):'117 株植物  /  45 种敌人',128,92,21,gold,0,K,'left')
+ txt(ready?(n===30?'第 '+roundOf(packing.run.wave+1)+' 轮 · '+chapters[packing.run.region]:('第 '+(n+1)+' 关 · '+stages[n][0])):'117 株植物  /  57 种敌人',128,92,21,gold,0,K,'left')
  if(ready){
   txt(packing.run?.between?'持有':'初始',423,45,22,'#cceaff');img('bolt',480,44,.58)
   num(packing.run?floor(packing.run.energy):startingEnergy(n,packing.elite),542,46,36,gold,5)
@@ -229,8 +229,9 @@ function planning(){
   tile('save','保存',1188,35,92,51,()=>{if(!deckValid(draft))return hint('先选齐 7 张卡');sets()[bank]=[...draft];storeSave();hint('已保存到阵容 '+(bank+1))})
   tile('load','读取',1292,35,92,51,()=>{if(!deckValid(sets()[bank]))return hint('该阵容还没有保存');draft=[...sets()[bank]];replaceWith=null;hint('已读取阵容 '+(bank+1))})
  }else{
-  tile('plants','植物',431,34,150,56,()=>{enemyList=false;taxonomy='role';browse(0)},!enemyList)
-  tile('mobs','敌人',597,34,150,56,()=>{enemyList=true;browse(0)},enemyList)
+  tile('plants','植物',386,34,111,56,()=>{enemyList=false;taxonomy='role';browse(0)},!enemyList)
+  tile('mobs','敌人',506,34,111,56,()=>{enemyList=true;browse(0)},enemyList)
+  tile('lordsMain','魔王图录',626,34,156,56,()=>openLords(),true,'#e6b3ff')
   tile('help','玩法说明',1118,34,196,56,()=>{page='book';bookPage=2;searchBox.blur()})
  }
  roundBtn('audio',1444,62,mute);roundBtn('screen',1530,62,fullscreen)

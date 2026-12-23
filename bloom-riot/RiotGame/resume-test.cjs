@@ -51,7 +51,7 @@ for(const m of monarchs){
  compare(g,pending,6)
  const e=g.lord,z=g.spawn(0,2,1565)
  for(const p of g.plants)g.fire(p)
- e.aim={r:2,c:5,t:1.11};e.slam=0
+ e.aim={cells:[{r:2,c:5}],t:1.11};e.slam=0
  g.hit(e,21,7)
  const h=roundTrip(g),boss=h.lord
  assert.equal(boss,h.mobs[0]);assert.equal(boss.lordId,m.id)
@@ -59,8 +59,8 @@ for(const m of monarchs){
  assert.equal(h.shots[0].source,h.plants[0]);assert.equal(h.shots[0].e,boss)
  assert.equal(h.events[0].e,boss)
  assert.equal(h.events[0].source,h.plants[1])
- assert.equal(boss.partner,h.mobs[1]);assert.equal(boss.partner.partner,boss)
- assert.equal(h.mobs[1].hp,z.hp)
+ assert.equal(boss.partner,h.mobs.at(-1));assert.equal(boss.partner.partner,boss)
+ assert.equal(h.mobs.at(-1).hp,z.hp)
  compare(g,h,490)
 }
 {
@@ -77,5 +77,23 @@ for(const m of monarchs){
  assert(encode(h).length<256000)
  compare(g,h,167)
 }
-const note='OK resume: preparation, wave gap, intermission, 12 omens, active laws, links, shots, delayed hits, simultaneous alerts, deterministic continuation'
+{
+ const g=start(3);g.launch();g.queue=[]
+ const e=g.spawn(LORD,1,1100,false,{lordId:8})
+ for(let k=0;k<8;k++)g.hit(e,1e10,k)
+ const h=roundTrip(g),hp=h.lord.hp
+ h.hit(h.lord,1e10,5)
+ assert.equal(h.lord.hp,hp)
+ // A pre-armor save had one target, a single shifted column and lower maximum HP.
+ const old=h.lord
+ for(const key of ['wounds','taken','columns','strength','brace','resolve','cappedAt'])delete old[key]
+ old.max=3200;old.hp=1600;old.anchor=3200;old.column=3
+ old.aim={r:1,c:3,t:1.65}
+ const migrated=restoreBattle(JSON.parse(encode(h)),()=>{},fixed,fixed)
+ const live=migrated.lord
+ assert(live.max>78000&&Math.abs(live.hp/live.max-.5)<1e-10&&live.columns[0]===3)
+ assert(live.aim.cells[0].c===3&&live.aim.t===1.65&&live.wounds.length===0)
+ compare(migrated,roundTrip(migrated),150)
+}
+const note='OK resume: preparation, wave gap, intermission, 12 omens, active laws, links, shots, delayed hits, simultaneous alerts, rolling damage cap, legacy migration, deterministic continuation'
 console.log(note);fs.writeFileSync('resume.log',note+'\n')

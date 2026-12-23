@@ -1,6 +1,6 @@
 const assert=require('node:assert/strict')
 const fs=require('node:fs')
-const {Battle,LORD,monarchs,allies,xy,power,cycleSpeed,instant}=require('./battle')
+const {Battle,LORD,monarchs,lordStats,allies,xy,power,cycleSpeed,instant}=require('./battle')
 const near=(a,b)=>assert(Math.abs(a-b)<1e-5,a+' != '+b)
 const rng=s=>()=>((s=Math.imul(s,1664525)+1013904223>>>0)/4294967296)
 const notes=[]
@@ -12,7 +12,11 @@ function game(){
 }
 function plant(g,k=0,c=0,r=2){g.root(k,r,c);return g.plants.at(-1)}
 function enter(g,lordId,x=1100){return g.spawn(LORD,2,x,false,{lordId})}
-function kill(g,e,k=-1){g.hit(e,1e8,k)}
+function kill(g,e,k=-1){
+ if(e.k!==LORD)return g.hit(e,1e8,k)
+ for(let j=0;j<65&&e.hp>0;j++){g.time+=.35;g.hit(e,1e12,j%3)}
+ assert(e.hp<=0)
+}
 assert.equal(monarchs.length,12)
 for(const key of ['name','law','color'])assert.equal(new Set(monarchs.map(m=>m[key])).size,12)
 for(let n=0;n<30;n++)for(const elite of [false,true]){
@@ -42,7 +46,7 @@ for(let n=0;n<30;n++)for(const elite of [false,true]){
     assert(e&&e.lordId===plan.lordId&&!g.omen&&!g.boss)
     assert.notEqual(e.lordId,seen.at(-1))
     seen.push(e.lordId)
-    assert(!enter(g,0));kill(g,e);assert(!g.lord&&!enter(g,3))
+    assert(!enter(g,0));kill(g,e);g.mobs=[];assert(!g.lord&&!enter(g,3))
    }
    g.rest=1.59;g.tick(.02)
   }
@@ -52,61 +56,125 @@ for(let n=0;n<30;n++)for(const elite of [false,true]){
  assert.equal(rows.size,5);assert.equal(waves.size,3)
  log('OK 60 campaign exclusions, 120 rounds, 600 waves, 10 shuffled cycles, no duplicate encounters')
 }
+// Compare the entire roster against the strongest individual boss at the end of the same round.
+for(let round=1;round<=100;round++){
+ const g=game();g.running=false;g.wave=round*5-1;g.prepare();g.launch()
+ const boss=g.spawn(7,2)
+ for(const m of monarchs){
+  const rank=lordStats(m.id,g.wave-2)
+  assert(rank.hp>=3*boss.max&&rank.hp>=3*26047)
+  assert(rank.atk*.9>3*213*g.scaling.attack&&rank.v>28*1.37)
+ }
+}
+log('OK 1200 rank comparisons, 100 rounds')
+for(const m of monarchs){
+ const g=game(),e=enter(g,m.id)
+ if(m.id===10)g.expose(e)
+ const hit=(k,d=1e12)=>{const hp=e.hp;g.hit(e,d,k);return (hp-e.hp)/e.max}
+ near(hit(0),.02);near(hit(4),.02)
+ g.time=.82;near(hit(3),.02);near(hit(53),0)
+ g.time=.999;near(hit(19),0)
+ g.time=1.001;near(hit(47),.02);near(hit(5),.02);near(hit(-1),0)
+ g.time=1.79;near(hit(6),0)
+ g.time=1.83;near(hit(8),.02)
+ const history=[]
+ for(let j=0;j<960;j++){
+  g.time=2+j/60
+  const fraction=hit(j%3)
+  assert(fraction>=0&&fraction<=.020000001)
+  history.push({time:g.time,fraction})
+  while(g.time-history[0].time>=1)history.shift()
+  assert(history.reduce((sum,h)=>sum+h.fraction,0)<.06000001)
+ }
+}
+{
+ const g=game(),e=enter(g,2)
+ for(let i=0;i<960;i++){
+  g.time=i/60
+  for(let k=0;k<5;k++)g.hit(e,1e9,k)
+  assert(e.hp>0)
+ }
+ const hp=e.hp
+ e.venom=4;e.stacks=1e9;e.venomSource=18;e.dots=.49;e.debt=.001;e.owed=1e10
+ g.move(e,.02);g.burst(5,e.x,e.r,1e9);near(e.hp,hp)
+}
+log('OK 12 rolling caps, 2% per strike and 6% per rolling second, including simultaneous poison, debt and explosions')
+{
+ const g=game(),e=enter(g,2)
+ const loss=(k)=>{const before=e.hp;g.hit(e,10,k);return before-e.hp}
+ near(loss(0),.4);near(loss(0),.4);near(loss(18),.4)
+ near(loss(19),80.4);near(loss(23),160.4);near(loss(7),240.4)
+ g.time=5.01;near(loss(7),.4)
+ const p=plant(g,2)
+ e.slam=0;g.move(e,.01);assert(e.aim)
+ e.silence=7;g.move(e,.1)
+ assert(!e.aim&&g.law(2)&&e.resolve>0)
+ g.move(e,4.01);assert(e.aim)
+ g.move(e,1.91);assert(!e.aim&&p.hp<=0)
+}
+log('OK multi-species bonus, expiry, interrupt resistance and permanent law')
 const scenarios=[
- (g)=>{
-  const a=plant(g),b=plant(g,27,1),p=plant(g,1,2),h=plant(g,3,3)
+ g=>{
+  for(let i=0;i<14;i++)plant(g,i===1?27:0,i%7,i%2)
+  const a=g.plants[0],b=g.plants[1],p=plant(g,1,7),h=plant(g,3,1,4)
   const z=power(a),q=cycleSpeed(b)
   g.clean(h,5);g.lordRand=()=>.1
   const e=enter(g,0)
-  near(power(a),z*.4);near(cycleSpeed(b),q*.4);assert(!p.fate&&!h.fate)
-  g.lordRand=()=>.96;e.pulse=.01;g.move(e,.02);g.refreshLaw()
-  near(power(a),z*1.6)
+  near(power(a),z*.2);near(cycleSpeed(b),q*.2);assert(!p.fate&&!h.fate)
+  assert.equal(g.plants.filter(p=>p.fate).length,14)
+  g.lordRand=()=>.96;e.pulse=.01;g.move(e,.02)
+  near(power(a),z*2)
   g.clean(a,5);g.refreshLaw();near(power(a),z)
   kill(g,e);near(cycleSpeed(b),q);assert(!b.fate)
  },
  g=>{
   const e=enter(g,1)
-  e.hp-=500
+  e.hp-=e.max*.4
   const z=g.spawn(0,0);z.seal=3;kill(g,z);assert.equal(e.feast,0)
-  kill(g,g.spawn(0,0));near(e.hp,e.max-500+.03*e.max)
+  kill(g,g.spawn(0,0));near(e.hp,e.max*.65)
+  g.hurt(plant(g,2,6,4),500);assert.equal(e.feast,2)
   for(let j=0;j<10;j++)kill(g,g.spawn(0,0))
-  assert.equal(e.feast,8)
-  const x=e.x;g.move(e,.1);near(x-e.x,.148*e.v)
-  const p=plant(g,2);p.hp=3000;e.x=p.x+63;g.move(e,.1);near(3000-p.hp,monarchs[1].atk*2.12)
+  assert.equal(e.feast,10)
+  const x=e.x;g.move(e,.1);near(x-e.x,.18*e.v)
+  const p=plant(g,2);p.hp=9000;e.x=p.x+63;g.move(e,.1)
+  near(9000-p.hp,lordStats(1,g.wave).atk*3.5)
  },
  g=>{
   const e=enter(g,2),z=g.spawn(0,1),m=g.spawn(0,0)
-  g.hit(z,50,0);g.hit(m,50,0);near(z.max-z.hp,30);near(m.max-m.hp,50)
-  const x=z.x;g.move(z,.1);near(x-z.x,z.v*.122)
-  const p=plant(g);g.hurt(p,20,z);near(p.max-p.hp,35)
-  g.expose(z);g.hit(z,10,0);near(z.max-z.hp,42.8)
-  e.r=4;assert(!g.royalGuard(z))
+  g.hit(z,50,0);g.hit(m,50,0);near(z.max-z.hp,12.5);near(m.max-m.hp,12.5)
+  const x=z.x;g.move(z,.1);near(x-z.x,z.v*.15)
+  const p=plant(g);g.hurt(p,20,z);near(p.max-p.hp,60)
+  g.expose(z);g.hit(z,10,0);near(z.max-z.hp,25.3)
+  e.r=4;e.silence=5;assert(g.royalGuard(m))
  },
  g=>{
-  const e=enter(g,3)
-  e.hp=.3*e.max;g.pulseLaw(e);near(e.hp,.75*e.max)
+  const e=enter(g,3),z=g.spawn(0,0)
+  z.hp=.1*z.max;e.hp=.3*e.max;g.pulseLaw(e)
+  near(e.hp,.55*e.max);near(z.hp,.7*z.max)
   const hp=e.hp;e.seal=3;e.hp-=100;g.pulseLaw(e);near(e.hp,hp-100)
-  e.seal=0;e.curse=5;e.hp-=50;g.pulseLaw(e);near(e.hp,hp-200)
+  e.seal=0;e.curse=5;e.hp-=50;g.pulseLaw(e);near(e.hp,hp-152)
   assert(!e.rewinds&&!e.pulse)
  },
  g=>{
   const e=enter(g,4)
-  g.hit(e,100,0);near(e.max-e.hp,130)
-  g.hit(e,100,0);near(e.max-e.hp,138)
-  g.hit(e,100,18);near(e.max-e.hp,268)
-  e.silence=3;g.hit(e,100,18);near(e.max-e.hp,368)
+  g.hit(e,100,0);near(e.max-e.hp,4)
+  g.hit(e,100,0);near(e.max-e.hp,4)
+  g.hit(e,100,18);near(e.max-e.hp,8)
+  e.silence=3;g.hit(e,100,18);near(e.max-e.hp,8)
+  const z=g.spawn(0,0);g.hit(z,10,0);g.hit(z,10,0);near(z.max-z.hp,10)
  },
  g=>{
   const e=enter(g,5),p=plant(g,2),start=g.energy
-  g.gain(p,44);near(g.energy-start,22);near(e.shield,88)
-  kill(g,g.spawn(0,2));assert(e.shield>88)
-  g.gain(p,1e5);near(e.shield,.55*e.max)
+  g.gain(p,40);near(g.energy-start,8);near(e.shield,1920)
+  kill(g,g.spawn(0,2));assert(e.shield>1920)
+  g.gain(p,1e5);near(e.shield,.75*e.max)
   g.expose(e);assert.equal(g.levy(80),80);assert(!e.shield)
  },
  g=>{
-  const e=enter(g,6),p=plant(g);e.hp-=200
-  p.hp=80;g.heal(p,100);near(p.hp,40);near(e.hp,e.max-160)
-  g.clean(p,2);g.heal(p,20);near(p.hp,60)
+  const e=enter(g,6),p=plant(g);e.hp-=2000
+  p.hp=80;g.heal(p,100);near(p.hp,16);near(e.hp,e.max-1488)
+  g.clean(p,2);g.heal(p,20);near(p.hp,36)
+  const z=plant(g,2,1,0);g.pulseLaw(e);near(z.hp,.85*z.max);near(p.hp,36)
  },
  g=>{
   const a=plant(g,0,3),b=plant(g,0,0),c=plant(g,0,1),e=enter(g,7)
@@ -116,14 +184,16 @@ const scenarios=[
   plant(g,0,2);g.refreshLaw();kill(g,e);assert(g.plants.every(p=>!p.suppressed))
  },
  g=>{
-  const a=plant(g,2,3,4),b=plant(g,0,3,0),e=enter(g,8)
-  g.pulseLaw(e);assert.equal(a.r,0);assert.equal(b.r,1);assert.equal(b.y,xy(1,3)[1])
-  g.clean(b,2);g.pulseLaw(e);assert.equal(a.r,0);assert.equal(b.r,1)
-  kill(g,e);assert.equal(g.plantAt(0,3),a)
+  const a=plant(g,2,3,4),b=plant(g,0,3,0),c=plant(g,0,2,0),d=plant(g,0,5,1),e=enter(g,8)
+  g.clean(d,2);g.pulseLaw(e)
+  assert.equal(a.r,1);assert.equal(b.r,2);assert.equal(b.y,xy(2,3)[1]);assert.equal(c.r,2);assert.equal(d.r,1)
+  g.clean(b,2);g.pulseLaw(e);assert.equal(a.r,1);assert.equal(b.r,2)
+  kill(g,e);assert.equal(g.plantAt(1,3),a)
  },
  g=>{
   const e=enter(g,9),z=g.spawn(0,2)
-  kill(g,z);near(z.hp,z.max*.45);assert.equal(g.kills,0)
+  kill(g,z);near(z.hp,z.max*.9);assert.equal(g.kills,0)
+  kill(g,z);near(z.hp,z.max*.6)
   kill(g,z);assert(z.hp<=0&&g.kills===1)
   const sealed=g.spawn(0,2);sealed.seal=10;kill(g,sealed)
   const tiny=g.spawn(0,2,1234,true);kill(g,tiny)
@@ -131,27 +201,30 @@ const scenarios=[
   assert([sealed,tiny,judged].every(v=>v.hp<=0));kill(g,e);assert(!g.lord)
  },
  g=>{
-  const e=enter(g,10),a=g.spawn(0,1),b=g.spawn(0,2)
-  b.hp+=100;g.hit(e,100,0);near(e.max-e.hp,30);near(b.hp,b.max+30);near(a.hp,a.max)
-  g.expose(e);g.hit(e,100,0);near(e.max-e.hp,158);near(b.hp,b.max+30)
+  const e=enter(g,10),a=g.mobs[1],b=g.mobs[2]
+  b.plates=0;b.hp+=100;g.hit(e,100,0);near(e.max-e.hp,.2);near(b.hp,b.max+5);near(a.hp,a.max)
+  g.expose(e);g.hit(e,100,0);near(e.max-e.hp,5.32);near(b.hp,b.max+5)
  },
  g=>{
-  const e=enter(g,11);g.rage=31;g.pulseLaw(e);near(g.rage,1);near(e.x,1100)
-  g.pulseLaw(e);near(e.x,954)
-  e.silence=3;g.pulseLaw(e);near(e.x,954)
-  e.x=245;e.silence=0;e.pulse=.01;g.safe[2]=10;g.tick(.02)
+  const e=enter(g,11),p=plant(g)
+  g.rage=61;g.pulseLaw(e);near(g.rage,1);near(e.x,1100)
+  g.pulseLaw(e);near(e.x,954);near(p.timer,2.15)
+  e.silence=3;g.pulseLaw(e);near(e.x,808)
+  e.x=245;e.pulse=.01;g.safe[2]=10;g.tick(.02)
   assert.equal(g.invader,11);assert.equal(g.hp,3);assert.equal(g.result,'lose')
  }
 ]
 for(const m of monarchs){
  scenarios[m.id](game())
- const g=game(),p=plant(g,2),e=enter(g,m.id)
- e.slam=0;g.move(e,.01);assert.equal(e.aim.c,0)
- g.move(e,1.91);assert(p.hp<p.max&&!e.aim)
- const hp=p.hp;e.x=p.x+60;g.move(e,.02);assert(p.hp<hp)
+ const g=game()
+ for(let r=0;r<5;r++)plant(g,2,0,r).hp=1e5
+ const e=enter(g,m.id)
+ e.slam=0;g.move(e,.01);assert.equal(e.aim.cells.length,5)
+ g.move(e,1.91);assert(g.plants.every(p=>p.hp<1e5)&&!e.aim)
+ const p=g.plants[2],hp=p.hp;e.x=p.x+60;g.move(e,.02);assert(p.hp<hp)
  e.x=111;g.safe[2]=10;g.move(e,.1)
  assert.equal(g.result,'lose');assert.equal(g.invader,m.id);assert(!g.running&&g.hp===3)
- log('OK '+m.name+' / '+m.law+', cast, contact, fatal breach')
+ log('OK '+m.name+' / '+m.law+', five-lane cast, contact, fatal breach')
 }
 for(const m of monarchs)for(const k of allies.keys()){
  const g=game(),e=enter(g,m.id,374)

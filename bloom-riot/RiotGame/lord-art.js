@@ -1,5 +1,5 @@
 // Drawn from the feet up. The same articulated actors are used in combat and the codex.
-function lordActor(id,x,y,s,stride=t*3,strike=0,hurt=0){
+function lordActor(id,x,y,s,stride=t*3,strike=0,hurt=0,shadowOnly=false){
  const m=monarchs[id],c=m.color,d=m.dark,ink='#160e2c',bone='#fff2c4',a=t*2.3+id,b=sin(a),w=sin(stride)
  function mirror(fn){for(const side of [-1,1])trans(()=>{ctx.scale(side,1);fn(side)})}
  function at(u,v,r,fn){trans(()=>{ctx.translate(u,v);ctx.rotate(r);fn()})}
@@ -34,7 +34,7 @@ function lordActor(id,x,y,s,stride=t*3,strike=0,hurt=0){
   // Orbital seal and trailing mantle.
   ctx.translate(-17*strike+5*hurt,4*b-7*strike)
   const halo=id===3||id===10?95:80
-  at(0,-164,t*.29,()=>{
+  if(!shadowOnly||id===3)at(0,-164,t*.29,()=>{
    oval(0,0,halo,halo,d+'74',c,3)
    oval(0,0,halo-7,halo-7,null,c+'96',1.7)
    for(let j=0;j<12;j++)at(0,0,j*PI/6,()=>{
@@ -270,7 +270,7 @@ function lordActor(id,x,y,s,stride=t*3,strike=0,hurt=0){
    else if(id===10||id===3)eye(-5,-45,15,gold)
    else facet(-5,-36,18,id===0?gold:c)
   })
-  for(let j=0;j<8;j++){
+  if(!shadowOnly)for(let j=0;j<8;j++){
    let k=(t*.59+j*.37)%1
    star(sin(j*27+a*.24)*(91+23*k),-20-k*216,3+sin(j+a)*2,c,null,4,.25)
   }
@@ -278,7 +278,7 @@ function lordActor(id,x,y,s,stride=t*3,strike=0,hurt=0){
 }
 
 function drawLord(g){
- const e=g.lord||g.omen,id=e.lordId,{color:c,dark:d}=monarchs[id],y=xy(e.r,0)[1]
+ const e=g.lord||g.omen,id=e.lordId,{color:c,dark:d}=g.lord?monarchs[id]:{color:'#df8bff'},y=xy(e.r,0)[1]
  if(!g.lord){
   const x=1446,cy=y-65
   shine(x,cy,104,c,.32)
@@ -302,14 +302,14 @@ function drawLord(g){
    }
   })
  }
- if(id===8&&e.column>=0&&!e.silence){
-  const u=xy(0,e.column)[0],v=g.plants.some(p=>p.c===e.column&&p.clean)?mint:c
+ if(id===8)for(const column of e.columns){
+  const u=xy(0,column)[0],v=g.plants.some(p=>p.c===column&&p.clean)?mint:c
   rect(u-71,258,142,569,17,v+'25',v,4)
   for(let j=0;j<5;j++){
    const yy=xy(j,0)[1]-48+sin(t*6)*6
    poly([[u+40,yy],[u+52,yy+11],[u+64,yy],[u+52,yy+23]],v,K,2)
   }
-  txt(v===mint?'净化保护':'下移 '+ceil(e.pulse)+'s',u,278,20,v,5)
+  txt(v===mint?'净化保护':'↓2路 '+ceil(e.pulse)+'s',u,278,20,v,5)
  }
  if(id===2&&g.law(2))for(let z of g.mobs)if(g.royalGuard(z)){
   const h=xy(z.r,0)[1]
@@ -318,10 +318,10 @@ function drawLord(g){
  if(id===0||id===7)for(let p of g.plants)if(p.suppressed||p.edict&&p.edict!==1){
   const good=p.edict>1
   rect(p.x-34,p.y-105,68,26,10,K,good?gold:'#ff8296',2)
-  txt(p.suppressed?'停摆':good?'×1.6':'×0.4',p.x,p.y-91,19,good?gold:'#ff9daa')
+  txt(p.suppressed?'停摆':good?'×2':'×0.2',p.x,p.y-91,19,good?gold:'#ff9daa')
  }
- if(e.aim){
-  const [u,v]=xy(e.aim.r,e.aim.c),h=v-48
+ if(e.aim)for(const cell of e.aim.cells){
+  const [u,v]=xy(cell.r,cell.c),h=v-48
   rect(u-69,h-54,138,108,20,'#ff315949','#ff5369',4)
   oval(u,h,41,41,null,cream,3)
   for(let j=0;j<4;j++){
@@ -330,7 +330,7 @@ function drawLord(g){
   }
   txt(e.aim.t.toFixed(1),u,h,27,cream,6)
  }
- const strike=max(sin(PI*clamp(e.cast/.54)),sin(PI*clamp((e.bite-.48)/.4)))
+ const strike=max(sin(PI*clamp(e.cast/.54)),sin(PI*clamp((e.bite-.16)/.4)))
  const s=e.r===0?.54:.704
  oval(x,y,83,18,d+'b0',c,3)
  for(let i=0;i<7;i++)star(x+sin(t*2+i)*81,y+cos(t*2+i)*16,6,c,null,4,.4)
@@ -338,27 +338,28 @@ function drawLord(g){
  lordActor(id,x,y+(e.r===0?11:0),s,e.walk,strike,e.hit*9)
  if(e.hit)shine(x,y-89,80,'#fff6d1',e.hit*5)
  if(e.shield>0)oval(x,y-131*s,80,147*s,'#6afaff29','#97fbff',4)
- if(e.silence||e.stun||e.slow)txt(e.silence?'封技':e.stun?'眩晕':'迟缓',x,y-28,19,'#a8ffff',5)
+ const types=lordTypes(e,g.time)
+ const text=g.time-e.cappedAt<.22?'限伤':e.stun?'眩晕':types<3?'王甲 96%':'合击 ×'+Math.min(3,types-2)*8
+ txt(text,x,y-27,19,types<3?c:gold,5)
  meter(x-58,y-3,116,13,e.hp/e.max,c)
 }
 function lordState(e){
- if(e.silence)return '封技 '+e.silence.toFixed(1)+'s'
- if(e.lordId===1)return '吞噬 '+e.feast+'/8'
+ if(e.lordId===1)return '吞噬 '+e.feast+'/10'
  if(e.lordId===3)return e.rewinds?'回溯 ×'+e.rewinds+'   '+ceil(e.pulse)+'s':'回溯耗尽'
- if(e.lordId===4&&e.mirror>=0)return '抵抗 '+allies[e.mirror][0]
+ if(e.lordId===4&&e.mirror>=0)return '免疫 '+allies[e.mirror][0]
  if(e.lordId===5)return '盾 '+ceil(e.shield)
  if(e.lordId===11)return '征怒 '+ceil(e.pulse)+'s'
  if(e.pulse>0)return '生效 '+ceil(e.pulse)+'s'
  return '第 '+(e.r+1)+' 路'
 }
 function lordHud(g){
- const e=g.lord||g.omen,m=monarchs[e.lordId],c=m.color
+ const e=g.lord||g.omen,m=g.lord?monarchs[e.lordId]:null,c=m?.color||'#efa3ff'
  const over=zone('law',497,179,781,56,()=>openLords(g))
- rect(497,179,781,56,16,over?m.dark:'#20132ff7',c,3)
+ rect(497,179,781,56,16,over?m?.dark||'#643a83':'#20132ff7',c,3)
  star(527,206,18,c,null,6,.48)
  txt('魔',527,207,18,K)
- txt(m.name,551,207,25,c,0,K,'left')
- txt(m.law,729,207,23,cream)
+ txt(m?.name||'未知魔王',551,207,25,c,0,K,'left')
+ txt(m?.law||'权柄未知',729,207,23,cream)
  if(g.lord){
   meter(796,193,246,28,e.hp/e.max,m.dark)
   txt(ceil(e.hp)+' / '+ceil(e.max),919,207,19,cream,4)
@@ -366,48 +367,67 @@ function lordHud(g){
  }else txt('第 '+(e.r+1)+' 路   ·   '+ceil(e.at-g.waveTime)+' 秒后降临',986,207,24,gold)
  oval(1244,206,19,19,c);txt('?',1244,207,25,K)
 }
-let lordPage=-1
-function openLords(g){
- const known=monarchs.find(m=>save.lords&(1<<m.id))
- lordPage=(g.lord||g.omen)?.lordId??known?.id??-1
- modal='lords'
-}
-function lordPanel(g){
- const current=(g.lord||g.omen)?.lordId,m=monarchs[lordPage],count=monarchs.filter(m=>save.lords&(1<<m.id)).length
- panel(103,54,1394,786)
- txt('无尽  /  魔王图录',171,116,36,gold,4,K,'left')
- txt('已遭遇   '+count+' / 12',570,118,24,mint)
- tile('returnLaw','返回战场',1238,86,194,53,dismiss,true,gold,24)
- const c=m?.color||'#a694d9'
- rect(159,169,1282,452,24,'#130f2c',K,4)
- rect(162,172,1276,446,23,null,c+'75',2)
- shine(407,382,223,c,.32)
- oval(407,555,164,22,'#140c27',c,3);oval(407,555,146,16,null,c+'80',2)
- if(m)lordActor(lordPage,407,547,1.15)
- else txt('?',407,391,153,c,9)
- txt(!m?'尚未遭遇':current===m.id?g.omen?'即将降临':'正在交战':'已收录',407,591,21,c)
- line(644,214,644,579,'#4c4167',2)
- if(m){
-  txt(m.name,694,232,43,c,0,K,'left')
-  txt('法则   /   '+m.law,1386,233,29,cream,0,K,'right')
-  lines(m.rule,695,302,24,684,cream,37)
-  txt('应对方法',695,456,23,mint,0,K,'left')
-  lines(m.tip,695,504,24,681,'#e2f9ff',36)
- }else{
-  txt('十二位魔王',698,267,43,c,0,K,'left')
-  lines('每轮有一位魔王降临。预兆出现时，点击战场上方的法则就能暂停查看。魔王进场后，图录会永久记录它的身份。',698,350,26,667,cream,45)
+const lordShadows=new Map()
+function lordSilhouette(id,x,y,s){
+ if(!lordShadows.has(id)){
+  const base=ctx,frame=document.createElement('canvas')
+  frame.width=420;frame.height=352
+  ctx=frame.getContext('2d')
+  try{
+   lordActor(id,210,324,1,0,0,0,true)
+   ctx.globalCompositeOperation='source-in'
+   ctx.fillStyle='#000';ctx.fillRect(0,0,420,352)
+  }finally{ctx=base}
+  lordShadows.set(id,frame)
  }
- txt('魔王会锁定本路前排施法，贴身后连续攻击。即使还有星或处于保护期，魔王越线也会立刻结束本局。',800,658,22,'#ffbbac')
+ ctx.drawImage(lordShadows.get(id),x-210*s,y-324*s,420*s,352*s)
+}
+let lordPage=0
+function openLords(g=null){
+ lordPage=g?.lord?.lordId??monarchs.find(m=>save.lords&(1<<m.id))?.id??0
+ if(g)modal='lords'
+ else{page='lordBook';searchBox.blur();toastT=0}
+}
+function lordPanel(g=null){
+ if(!g){skyGarden();rect(0,0,1600,900,0,'#08122bcc')}
+ const active=g?.lord?.lordId===lordPage
+ const m=save.lords&(1<<lordPage)?monarchs[lordPage]:null
+ const count=monarchs.filter(m=>save.lords&(1<<m.id)).length
+ panel(103,42,1394,802)
+ txt('魔王图录',166,104,38,gold,4,K,'left')
+ txt('无尽专属   ·   已遭遇 '+count+' / 12',542,106,24,mint)
+ tile('returnLaw',g?'返回战场':'返回图鉴',1238,75,194,53,g?dismiss:()=>{page='draft'},true,gold,24)
+ const c=m?.color||'#c2bdd8'
+ rect(159,153,1282,428,24,'#130f2c',K,4)
+ rect(162,156,1276,422,23,null,c+'75',2)
+ shine(407,353,221,c,m?.32:.73)
+ oval(407,517,164,22,'#140c27',c,3);oval(407,517,146,16,null,c+'80',2)
+ if(m)lordActor(lordPage,407,511,1.12)
+ else lordSilhouette(lordPage,407,511,1.12)
+ txt(!m?'尚未遭遇':active?'正在交战':'已收录',407,551,21,c)
+ line(645,190,645,548,'#4c4167',2)
+ txt(m?.name||'未知',694,210,43,c,0,K,'left')
+ txt('权柄   /   '+(m?.law||'未知'),1386,211,29,cream,0,K,'right')
+ if(m){
+  const w=g?g.wave+(g.running||g.result?0:1):1
+  const stats=lordStats(m.id,w)
+  txt((g?'本轮':'首轮')+'生命 '+stats.hp+'   ·   近战 '+(active?Math.round(enemyBite(g.lord)*g.scaling.attack):stats.atk)+'   ·   常驻减伤 96%',694,268,22,c,0,K,'left',800,680)
+  lines(m.rule,695,320,24,683,cream,34)
+  txt('应对方法',695,459,23,mint,0,K,'left')
+  lines(m.tip,695,507,23,683,'#e2f9ff',33)
+ }else{
+  txt('描述    /    未知',695,296,27,cream,0,K,'left')
+  txt('应对方法    /    未知',695,357,27,mint,0,K,'left')
+  lines('在无尽模式中亲眼见到这位魔王降临，即可揭开它的身份。无需击败它。',695,456,24,656,'#ccc5e4',39)
+ }
+ txt('每击最多损失 2% 生命，每秒最多 6%。5 秒内用 3 / 4 / 5 种植物命中，追加 8 / 16 / 24 倍穿甲伤害。',800,613,22,gold)
+ txt('五路远程可集火。封技能打断齐射，随后 10 秒免疫打断，权柄始终有效。魔王越线立即战败。',800,649,21,'#ffbba4')
  monarchs.forEach((u,i)=>{
-  const known=save.lords&(1<<i)||current===i,x=165+i*106,on=i===lordPage
-  if(known){
-   const over=zone('lord'+i,x,700,95,99,()=>lordPage=i)
-   rect(x,700,95,99,14,on?u.dark:over?'#495771':'#171732',on?gold:u.color,3)
-   txt(String(i+1).padStart(2,'0'),x+47,730,26,u.color,3)
-   txt(u.name,x+47,772,19,cream,0,K,'center',900,89)
-  }else{
-   rect(x,700,95,99,14,'#1a2740','#495777',2)
-   txt('?',x+47,749,32,'#677891')
-  }
+  const known=save.lords&(1<<i),x=165+i*106,on=i===lordPage
+  const over=zone('lord'+i,x,688,95,122,()=>lordPage=i)
+  rect(x,688,95,122,14,known?on?u.dark:over?'#495771':'#171732':on?'#a4a3c9':over?'#93a7bc':'#617696',on?gold:known?u.color:'#344563',3)
+  if(known)lordActor(i,x+47,774,.266)
+  else lordSilhouette(i,x+47,774,.266)
+  txt(known?u.name:'未知',x+47,791,19,cream,known?0:3,K,'center',900,88)
  })
 }

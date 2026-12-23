@@ -1,4 +1,5 @@
 bulletins OK navigation, read marker, map and union shortcuts
+music OK five playable tracks, saved volume, 12 hidden silhouettes
 deck [
   'battle',
   [
@@ -17,14 +18,14 @@ practice [
     53, 3,  5
   ]
 ]
-audio [ 'running', false, 3, 3, 66, true, true, true ]
+audio [ 'running', false, 3, 2, 65, true, true, true ]
 linked [ 74, false ]
 sold [ 500, 2 ]
 fusion [ [ 107 ], [ 107 ], [ 107 ], '' ]
 plant audio [ true, true, 'running' ]
 data [ 45, 45, 117, [ 107 ], 117, 45 ]
 unlocked [ true, [ 107 ] ]
-intermission [ 'between', 3, 0, true ]
+intermission [ 'between', 1, 3, true ]
 same plant [
   true,
   2,

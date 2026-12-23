@@ -118,18 +118,19 @@ for(const w of [1,5,6,21,50,100]){
 }
 // A real run without extra resources, wave skips or unlocked unions.
 {
- const deck=[0,2,3,6,23,53,19],rows=[2,1,3,0,4],cols=[1,0,2,3,4,5,6,7]
+ const deck=[4,7,18,10,8,2,53],rows=[2,1,3,0,4],cols=[1,0,2,3,4,5,6,7]
  let seed=234
- let crownSeed=21
+ let crownSeed=7
  const g=new Battle(30,()=>{},false,deck,[],()=>((seed=Math.imul(seed,1664525)+1013904223>>>0)/4294967296),()=>((crownSeed=Math.imul(crownSeed,1664525)+1013904223>>>0)/4294967296))
  g.sim=true
  function invest(){
   for(let lv=1;lv<=3;lv++)for(let j=0;j<8;j++){
-   const c=cols[j],k=deck[j]??deck[2]
+   const c=cols[j]
    for(const r of rows){
+    const k=g.wave>=5?g.deck[(j===1?5:(r+j)%5)]:j===1?2:j===7?53:deck[(r+j)%5]
     const p=g.plantAt(r,c)
     if(!p){
-     if(g.cd[k]>.001)break
+     if(g.cd[k]>.001)continue
      return g.place(k,r,c)
     }
     if(p.lv<lv)return g.upgrade(p)
@@ -139,15 +140,15 @@ for(const w of [1,5,6,21,50,100]){
  }
  let multi=false,march=false
  for(let i=0;i<3000&&!g.result;i++){
-  if(!g.running){while(invest()){}g.launch()}
-  if(g.mobs.length>4||g.boss&&!g.boss.ward)g.ult()
+  if(!g.running){if(g.wave>=5)g.changeDeck([3,6,19,23,53,2,7]);while(invest()){}g.launch()}
+  if(g.lord&&g.lord.age>1||g.mobs.length>4&&!g.omen||g.boss&&!g.boss.ward)g.ult()
   invest()
   for(let j=0;j<15&&g.running;j++)g.tick(1/30)
   if(g.bosses.length>1)multi=true
   if(g.mobs.some(e=>e.marching))march=true
  }
  assert(multi&&march&&g.wave>=29)
- report.push('Seed 234, regular deck '+deck.map(k=>allies[k][0]).join('/')+', reached '+g.round+' / '+g.waveInRound+' in '+Math.round(g.time)+' seconds, '+g.kills+' kills')
+ report.push('Seeds 234 and 7, opening deck '+deck.map(k=>allies[k][0]).join('/')+', then '+g.deck.map(k=>allies[k][0]).join('/')+', reached '+g.round+' / '+g.waveInRound+' in '+Math.round(g.time)+' seconds, '+g.kills+' kills')
 }
 report.push('OK 500 wave schedules, stats, 5-wave rounds, deck swap, independent bosses, actual run')
 fs.writeFileSync('endless.log',report.join('\n')+'\n')

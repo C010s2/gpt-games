@@ -50,8 +50,8 @@ async function run(){
  await shot('newsHome')
  await tap('news');await shot('newsLatest')
  if(!await ev("page==='news'&&bulletinIndex===0&&localStorage.getItem(bulletinKey)===bulletins[0].id"))throw Error('latest bulletin')
- await tap('nextNews');await shot('newsWaves')
- await tap('issue2');await shot('newsFusions')
+ await tap('nextNews');await tap('nextNews');await shot('newsWaves')
+ await tap('issue3');await shot('newsFusions')
  await tap('newsAction')
  if(!await ev("page==='draft'&&!packing&&picking===-2"))throw Error('union shortcut')
  await tap('closeDraft');await tap('news');await tap('newsAction')
@@ -63,6 +63,29 @@ async function run(){
  if(!await ev("bulletinIndex===bulletins.length-1"))throw Error('previous bulletin')
  await tap('newsClose')
  console.log('bulletins OK navigation, read marker, map and union shortcuts')
+ await tap('jukebox')
+ const sources=new Set()
+ for(let j=0;j<5;j++){
+  await tap('song'+j);await wait(800)
+  const state=await ev('[musicIndex,audio.paused,audio.currentTime,audio.error?.code,audio.src.length,musicPlayers.filter(p=>!p.paused).length]')
+  if(state[0]!==j||state[1]||state[2]<=0||state[3]||state[5]!==1)throw Error('track '+JSON.stringify(state))
+  sources.add(state[4])
+ }
+ await click(800,679);await shot('mapMusic')
+ if(!await ev("musicPercent()>45&&musicPercent()<52&&save.fxLevel===undefined&&Math.abs(audio.volume-musicPercent()*.0046)<.001")||sources.size!==5)throw Error('score levels')
+ await tap('closeMusic');await reloadGame()
+ if(!await ev("musicPercent()>45&&musicPercent()<52"))throw Error('score setting lost')
+ await tap('book');await tap('lordsMain');await tap('lord11');await shot('blackLords')
+ if(!await ev("!save.lords&&lordPage===11&&lordShadows.size===12&&[...lordShadows.values()].every(s=>{const data=s.getContext('2d').getImageData(0,0,420,352).data;return data.every((v,i)=>i%4===3||v===0)&&data.some(v=>v>0)})"))throw Error('not black silhouettes')
+ await tap('returnLaw');await tap('closeDraft')
+ await ev("map(0)")
+ for(let i=0;i<5;i++){
+  if(i)await tap('next')
+  await wait(180)
+  if(!await ev('musicIndex===menuPage&&musicIndex==='+i))throw Error('map music mismatch')
+ }
+ await tap('home')
+ console.log('music OK five playable tracks, saved volume, 12 hidden silhouettes')
  await click(802,516);await shot('draft')
  await tap('group0');await shot('roles');await tap('pgR')
  await tap('switchClass');await tap('group5');await tap('pick48');await shot('cause');await tap('pick48')
@@ -105,7 +128,9 @@ async function run(){
  console.log('unlocked',await ev('[draft.includes(107),JSON.parse(localStorage.getItem(saveKey)).hybrids]'))
  await ev("save.stars[5]=1;openCollection(30)");await shot('endDraft');await tap('deploy');await tap('skipEntry')
  await ev("match.place(0,2,0);match.upgrade(match.plants[0]);window.survivor=match.plants[0];match.launch();window.sweep=()=>{let g=match;const w=g.wave;g.queue=[];g.mobs=[];g.bosses=[];g.alerts=[];for(let i=0;i<120&&g.running&&g.wave===w;i++)g.tick(1/60)};for(let i=1;i<=4;i++){sweep();if(match.wave!==i+1||!match.running||modal)throw Error('wave '+i)};sweep()")
- await shot('between');console.log('intermission',await ev('[modal,match.region,match.lastRegion,wasmContacts!==null]'))
+ await shot('between')
+ if(!await ev('musicIndex===match.region&&musicIndex!==match.lastRegion'))throw Error('endless track did not follow map')
+ console.log('intermission',await ev('[modal,match.region,match.lastRegion,wasmContacts!==null]'))
  await tap('redraft');await shot('swapDeck');await tap('group0');await tap('pick7');await tap('slot0');await tap('deploy');await tap('skipEntry')
  console.log('same plant',await ev('[match.plants[0]===window.survivor,match.plants[0].lv,match.deck,match.wave,match.between,match.running]'))
  await tap('go');console.log('round2',await ev('[match.wave,match.running]'))
@@ -152,13 +177,14 @@ async function run(){
  await ev(`(()=>{
   const g=match;g.waveTime=6;g.tick(1/60)
   if(!g.lord||!(JSON.parse(localStorage.getItem(saveKey)).lords&256))throw Error('discovery not saved')
-  g.lord.x=1041;g.lord.column=2;g.lord.aim={r:2,c:3,t:1.7}
+  g.lord.x=1041;g.lord.columns=[1,2,3];g.lord.aim={cells:[0,1,2,3,4].map(r=>({r,c:3})),t:1.7}
   for(let r=0;r<5;r++)g.spawn(1+r,r,1190+r*43)
   bannerT=0;shake=0
  })()`)
  await liveFrame('lordBattle')
  await ev("modal='';speed=1")
  await tap('law');await shot('lordCodex')
+ await tap('lord0');await shot('lockedLord');await tap('lord8')
  await tap('returnLaw');await tap('info');await tap('lordBook')
  console.log('lord codex',await ev('[modal,lordPage,save.lords]'))
  async function reloadGame(){
@@ -186,9 +212,13 @@ async function run(){
   if(before!==after||!await ev("modal==="+JSON.stringify(mode)))throw Error("snapshot mismatch "+mode)
  }
  // Force a final change after the most recent periodic save and reload the actual file.
- await ev("match.energy+=7;match.lord.aim={r:2,c:2,t:1.87};match.lord.pulse=3.14;match.lord.stun=.42")
+ await ev("match.energy+=7;match.lord.aim={cells:[{r:2,c:2}],t:1.87};match.lord.pulse=3.14;match.lord.stun=.42")
  await reloadRun('pause');await shot('resumePause')
- await tap('return');await tap('map');await tap('endless')
+ await click(747,742)
+ if(!await ev("musicPercent()<40&&musicPercent()>10&&musicIndex===match.region&&save.lords===256"))throw Error('pause music or lord unlock')
+ await tap('return');await tap('book');await tap('lordsMain')
+ if(!await ev("lordPage===8&&save.lords===256"))throw Error('gallery reveal')
+ await shot('seenLord');await tap('returnLaw');await tap('closeDraft');await tap('map');await tap('endless')
  if(!await ev("match.lord===match.mobs.find(m=>m.k===LORD)&&match.lord.pulse===3.14&&match.lord.aim.t===1.87&&modal==='pause'"))throw Error('map resume')
  await tap('resume');await tap('pause')
  if(!await ev("match.lord.pulse<3.14&&modal==='pause'"))throw Error('did not resume time')
