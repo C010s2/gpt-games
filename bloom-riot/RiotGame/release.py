@@ -3,7 +3,7 @@ from zipfile import ZipFile, ZIP_DEFLATED
 from tempfile import TemporaryDirectory
 import os, subprocess, sys, wave
 os.chdir(Path(__file__).resolve().parent)
-files=['README.md','图鉴与配队.md','万象图鉴.jpg','音效试听.wav','build.py','battle.js','play.js','garden.js','collection.js','personality.js','sound.js','atlas.json','music.mp3','art.py','sprites.py','music.py','timeline.py','test.cjs','strategy.cjs','measure.cjs','mono.cjs','guide.cjs','soundcheck.cjs','cast-preview.js','verify.log','solo.log','opening.log','audio.log','release.py','contact.wat','contact.wasm','wasm.py','stage.js','foley.js','combat-art.js','audit.cjs','audit.log','before.log','after.log','bench.cjs','screen.cjs','browser3.log','defense-test.cjs','defense.log','endless-test.cjs','endless.log','lord-art.js','lord-test.cjs','lord.log','endless-save.js','resume-test.cjs','resume.log','bulletins.js','region-music.py','region0.mp3','region1.mp3','region2.mp3','region3.mp3']
+files=['README.md','图鉴与配队.md','万象图鉴.jpg','音效试听.wav','build.py','battle.js','play.js','garden.js','collection.js','personality.js','sound.js','atlas.json','music.mp3','art.py','sprites.py','music.py','timeline.py','test.cjs','strategy.cjs','measure.cjs','mono.cjs','guide.cjs','soundcheck.cjs','cast-preview.js','verify.log','solo.log','opening.log','audio.log','release.py','contact.wat','contact.wasm','wasm.py','stage.js','foley.js','combat-art.js','audit.cjs','audit.log','before.log','after.log','bench.cjs','screen.cjs','browser3.log','defense-test.cjs','defense.log','endless-test.cjs','endless.log','lord-art.js','lord-test.cjs','lord.log','endless-save.js','resume-test.cjs','resume.log','bulletins.js','region-music.py','region0.mp3','region1.mp3','region2.mp3','region3.mp3','divinity.js','divine-test.cjs','divine.log']
 dest=Path('../BloomRiot-Game-Source.zip')
 html=Path('../怒放前线.html').read_bytes()
 assert b'http://' not in html and b'https://' not in html
@@ -14,15 +14,17 @@ browser=Path('browser3.log').read_bytes()
 assert b'exceptions 0' in browser and b'concurrent bosses' in browser and b'marching bosses 2' in browser
 assert b'music OK five playable tracks' in browser
 assert b'OK 12 rolling caps' in Path('lord.log').read_bytes()
+assert b'OK divine gates, 3x3, 10000, no upgrades, five beams' in Path('divine.log').read_bytes()
+assert b'divinity OK sealed / recognition / three forms' in browser
 assert b'bulletins OK navigation' in browser
 assert b'monarchs drawn 12' in browser and b'lord breach' in browser and b'resume OK draft' in browser
-assert b'OK 12 laws, 1404' in Path('lord.log').read_bytes()
+assert b'OK 12 laws, 1416' in Path('lord.log').read_bytes()
 assert b'OK resume:' in Path('resume.log').read_bytes()
 assert b'OK 500 wave schedules' in Path('endless.log').read_bytes()
-assert b'all defenders drawn 106' in Path('browser3.log').read_bytes()
-assert b'OK 117 action profiles' in Path('defense.log').read_bytes()
+assert b'all defenders drawn 107' in Path('browser3.log').read_bytes()
+assert b'OK 118 action profiles' in Path('defense.log').read_bytes()
 audit=Path('audit.log').read_text(encoding='utf-8-sig').splitlines()
-assert len(audit)==179 and all(x.endswith(' OK') for x in audit)
+assert len(audit)==180 and all(x.endswith(' OK') for x in audit)
 lines=Path('solo.log').read_text(encoding='utf-8-sig').splitlines()
 assert len(lines)==25 and all(i.split()[1]=='-' for i in lines)
 with wave.open('音效试听.wav') as sound:

@@ -2,8 +2,8 @@ const assert=require('node:assert/strict')
 const {Battle,foes,allies,stats,family,stages,focusPlans,instant,canOpen,bossNames,unions,byRole,byThreat}=require('./battle')
 const {trial}=require('./strategy.cjs')
 function sandbox(deck,n=24){
- const g=new Battle(n,()=>{},false,deck,unions.map(u=>u.k))
- g.energy=9999;g.rocks=[];g.gold=[];g.mod='plain';g.region=-1
+ const g=new Battle(n,()=>{},false,deck,[...unions.map(u=>u.k),117])
+ g.energy=20000;g.rocks=[];g.gold=[];g.mod='plain';g.region=-1
  g.running=true;g.wave=3;g.queue=[{k:1,r:2,at:300}]
  return g
 }
@@ -13,14 +13,14 @@ function time(g,sec){
   for(let [k,v] of Object.entries(o))if(typeof v==='number'&&k!=='due')assert(Number.isFinite(v),k)
  }
 }
-assert.equal(allies.length,117)
-assert.equal(new Set(allies.map(x=>x[0])).size,117)
+assert.equal(allies.length,118)
+assert.equal(new Set(allies.map(x=>x[0])).size,118)
 assert.equal(foes.length-1,39)
 assert.equal(bossNames.length,6)
-for(let k=0;k<117;k++){
+for(let k=0;k<118;k++){
  const g=sandbox([k,1,0])
  assert.equal(g.place(92===k?91:92,1,4),false)
- g.running=false;g.place(1,1,3);g.place(0,3,2);g.running=true
+ g.running=false;g.place(1,1,k===117?0:3);g.place(0,3,k===117?0:2);g.running=true
  let foes2=[0,2,5,3,12,10,26,31,32,27,34,35,11,19]
  for(let i=0;i<foes2.length;i++){
   let e=g.spawn(foes2[i],[2,2,1,3][i%4],597+i*53)
@@ -32,12 +32,12 @@ for(let k=0;k<117;k++){
   p.timer=0
   g.fire(p);g.upgrade(p)
   g.hurt(p,77,g.mobs[0])
-  assert.equal(p.lv,2)
+  assert.equal(p.lv,k===117?1:2)
  }
  assert(!g.place(k,1,1))
  time(g,15)
 }
-console.log('117 cards dispatched, cooldowns and finite states OK')
+console.log('118 cards dispatched, cooldowns and finite states OK')
 for(let k=0;k<foes.length;k++){
  const g=sandbox([0,1,3])
  g.running=false;for(let i=0;i<5;i++)g.place(i===2?0:1,i,1);g.running=true
@@ -101,7 +101,7 @@ function probe(k,hp=4000){
 }
 console.log('Interactions: three-source armor and expiration, delayed debt, inversion, AND gate, damage sharing, poison attribution, rewind, last words, wet lightning, parity, multi-hit OK')
 
-for(let [groups,n] of [[byRole,117],[byThreat,45]]){
+for(let [groups,n] of [[byRole,118],[byThreat,45]]){
  assert.deepEqual(groups.flat().sort((a,b)=>a-b),Array.from({length:n},(_,i)=>i))
 }
 assert.equal(unions.length,10)

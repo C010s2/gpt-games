@@ -13,23 +13,30 @@
  }
  img('title',343,95,.82,.82,-.04)
  txt('万  象  图  鉴',697,88,70,cream,8,K,'left')
- txt('B L O O M   R I O T   /   117 株植物   +   45 种敌人',2161,95,34,gold,0,K,'right')
- block(192,'植物图鉴','107 株常规植物   ·   10 株联合体','战前选择 7 张卡片，战斗中按 U 联合进化',mint)
+ txt('B L O O M   R I O T   /   118 株植物   +   45 种敌人',2161,95,34,gold,0,K,'right')
+ block(192,'植物图鉴','107 株常规植物   ·   10 株联合体   ·   1 株隐藏联合体','战前选择 7 张卡片，战斗中按 U 联合进化',mint)
  function cell(k,i,z=false){
   const x=(w-10*211)/2+i%10*211+101,y=(z?3080:314)+Math.floor(i/10)*209
   let boss=z&&isBoss(k),collab=!z&&recipe(k),color=z?boss?gold:'#ff9582':kinds[k]
   rect(x-96,y,192,192,20,grad(y,188,color+'65','#122440'),collab||boss?gold:'#0e1430',collab||boss?4:3)
   oval(x,y+119,56,9,'#142133a2')
+  if(!z&&k===SLAYER){
+   rect(x-96,y,192,192,20,grad(y,188,'#93223f','#1d1630'),'#fa3b47',4)
+   sealedIris(x,y+125,.72)
+   txt('未知',x,y+145,26,cream,3)
+   txt('隐藏联合体',x,y+175,20,'#ff9c7c')
+   return
+  }
   if(z)hostile(k,x,y+122,boss?.78:.84)
   else plant(k,x,y+122,.75,2+k*.47)
   txt(z?mobName(k):allies[k][0],x,y+145,26,cream,3,K,'center',900,182)
   txt(z?enemyRole(k)+(boss?' · 阶段战':' · '+foes[k][1]+' HP'):roleOf(k)+' · '+allies[k][1],x,y+175,20,color,0,K,'center',800,179)
  }
  allies.forEach((a,i)=>cell(i,i))
- rect(1546,2620,608,182,21,'#181e35',gold,3)
- txt('联 合 进 化',1850,2670,34,gold)
- txt('同路亲本   +   波次条件   +   能量',1850,2721,24)
- txt('正式战斗首次进化后，可直接带卡出战',1850,2760,23,mint)
+ rect(1762,2620,392,182,21,'#181e35',gold,3)
+ txt('联 合 进 化',1957,2670,34,gold)
+ txt('同路亲本   +   波次条件   +   能量',1957,2721,24)
+ txt('正式进化后，可直接带卡出战',1957,2760,23,mint)
  block(2945,'僵尸图鉴','39 种普通与特殊僵尸   ·   6 位首领','图鉴中点击敌方头像，查看技能与应对方式','#ffac86')
  roster.forEach((k,i)=>cell(k,i,true))
  rect(1136,3925,1022,184,21,'#181e35','#ffac86',3)

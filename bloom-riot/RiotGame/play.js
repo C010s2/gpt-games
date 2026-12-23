@@ -46,7 +46,7 @@ function sfx(id){
 function notify(id,who,x){
  if(id==='lordEnter'){
   const id=match.lord.lordId
-  save.lords=(save.lords||0)|(1<<id);storeSave()
+  save.lords=(save.lords||0)|(1<<id);storeSave();checkRecognition()
   shake=.29;callout('魔王降临  ·  '+monarchs[id].name,1.18);return
  }
  if(id==='lordFallen'){shake=.21;callout('魔王陨落  ·  法则解除',1.32);sfx('bossDown');return}
@@ -131,6 +131,7 @@ function icon(id,x,y,s=1,c=cream){
  })
 }
 function plant(k,x,y,s=1,clock=t,hit=0,smile=false){
+ if(k===SLAYER)return slayerActor(x,y,s,'watch',clock)
  if(k>=7)return newPlant(k,x,y,s,clock,hit)
  let p=sin(clock*3.7+x*.03+y*.02),q=hit
  trans(()=>{
@@ -342,7 +343,7 @@ function titleScreen(){
  else{
  rect(647,725,306,49,24,'#132737b8')
  star(680,750,16,gold,K,5,.53,2)
- txt(totalStars()+' / 90    ·    117 株植物',813,750,22,cream,0)
+ txt(totalStars()+' / 90    ·    118 株植物',813,750,22,cream,0)
  }
  roundBtn('jukebox',1357,62,()=>{musicPreview=musicIndex;page='listening'},(x,y)=>txt('♫',x,y-1,38,gold,3))
  nav(false)
@@ -442,8 +443,9 @@ function selectCard(k){
  if(!d)return
  if(!g.deck.includes(k))return
  if(instant(k)&&!g.running){hint('开战后可使用一次性技能');return}
+ if(k===SLAYER&&g.divine){hint('弑神者只能同时存在一株');return}
  if(g.cd[k]>0){hint('冷却中，还需 '+ceil(g.cd[k])+' 秒');return}
- if(d[2]>g.energy){hint('还差 '+ceil(d[2]-g.energy)+' 能量');return}
+ if(d[2]>g.energy){hint('还差 '+ceil(d[2]-g.energy)+(k===SLAYER?' 体力':' 能量'));return}
  choose=choose===k?-1:k
 }
 function fieldCell(point=pointer){
@@ -452,12 +454,13 @@ function fieldCell(point=pointer){
 }
 function fieldClick(r,c){
  let g=match,p=g.plantAt(r,c),i=r*8+c
+ if(choose===SLAYER&&!g.divineSpace(r,c)){hint('弑神者需要完整的 3×3 空地，请点九格正中心');return}
  if(g.rocks.includes(i)){focus=i;modal='rock';return}
  if(p&&!instant(choose)){focus=p;modal='unit';return}
  if(choose<0){hint('先点上方植物卡，再点草格');return}
  if(g.elite&&!instant(choose)&&g.plants.length>=g.limit){hint('极限模式最多部署 16 株，请升阶或回收');return}
  if(g.place(choose,r,c)){
-  if(g.running||g.energy<allies[choose][2])choose=-1
+  if(choose===SLAYER||g.running||g.energy<allies[choose][2])choose=-1
  }else if(g.energy<allies[choose][2])hint('能量不足，等一等再种')
  else hint('暂时无法部署')
 }
@@ -484,6 +487,10 @@ function effects(g){
  trans(()=>{
  ctx.globalAlpha=1-q*q
  if(kind==='explode'&&f.owner?.punch>0)electric(f.owner.x,foeY(f.owner),f.x,f.y,'#ff637a')
+ if(kind==='flatten'){
+  ctx.translate(x,y+49);ctx.scale(1+q*.43,max(.035,1-q*3))
+  hostile(f.k,0,0,1);return
+ }
  if(kind==='mark'){statusArt(f,q);return}
  if(kind==='bruise'){bruiseArt(f,q);return}
  if(kind==='ritual'||kind==='snare'){ritualArt(f,q);return}
@@ -513,6 +520,7 @@ function rangePreview(k,r,c,g){
   rect(lo,xy(row,0)[1]-94,hi-lo,111,11,color,color.slice(0,7)+'8c',2)
  }
  const box=()=>{for(let n=r-1;n<=r+1;n++)band(n,x-218,x+218,ally)}
+ if(k===SLAYER)return divinePreview(g,r,c)
  if([44,79,80,108,112].includes(k))return box()
  if(k===45){for(let n of [r-1,r+1])band(n,x-71,x+71,ally);return}
  if(k===43||k===77)return band(r,181,1349,ally)
@@ -585,8 +593,8 @@ function board(g){
   }else if(choose>=0){
    rangePreview(choose,r,c,g)
   }
-  rect(x-69,y-92,138,107,14,'#fdfdd73f',ok?'#fffad7':'#ff6b4a',5)
-  if(choose>=0&&ok&&!g.plantAt(r,c))trans(()=>{ctx.globalAlpha=.62;plant(choose,x,y,.74)})
+  if(choose!==SLAYER)rect(x-69,y-92,138,107,14,'#fdfdd73f',ok?'#fffad7':'#ff6b4a',5)
+  if(choose!==SLAYER&&choose>=0&&ok&&!g.plantAt(r,c))trans(()=>{ctx.globalAlpha=.62;plant(choose,x,y,.74)})
  }
  if(g.curseCells.length){
   for(let i of g.curseCells){
@@ -600,14 +608,16 @@ function board(g){
   if(a.f===2)rect(a.x-72,252,144,578,13,'#ee234967','#ff3755',5)
   else rect(a.f===3?182:a.x-217,y-55,a.f===3?1168:434,110,13,'#ee234967','#ff3755',5)
  }
- for(let p of g.plants)shadow(p.x,p.y,.82)
- for(let e of g.mobs)shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
+ for(let p of g.plants)if(p!==g.divine)shadow(p.x,p.y,.82)
+ for(let e of g.mobs)if(!e.infall)shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
  for(let r=0;r<5;r++){
   for(let p of g.plants){
    if(p.r!==r)continue
    let {x,y,k}=p
    if(g.buff>0)shine(x,y-53,112,'#ffe851',.43)
-   plantPose(k,x,y,.706+p.lv*.039,p.c===g.freeze&&p.climate<=1?0:t+p.x*.06,p.recoil,p.hit,p.hurtDir,p.shock)
+   if(p===g.divine){giantIris(p);continue}
+   if(g.terrified)bowPlant(p,g.divine.form==='wrath')
+   else plantPose(k,x,y,.706+p.lv*.039,p.c===g.freeze&&p.climate<=1?0:t+p.x*.06,p.recoil,p.hit,p.hurtDir,p.shock)
    if(p.shield||p.insured)oval(x,y-52,55,57,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)
    if(p.muted||p.poison||p.fast||p.blockHeal){
     let mark=p.muted?'封':p.poison?'毒':p.fast?'速':'禁'
@@ -619,7 +629,7 @@ function board(g){
   if(g.safe[r]>0)feature(119,xy(r,0)[1]-52,29,'#377bd3')
   for(let e of g.mobs)if(e.r===r){
    let y=xy(r,0)[1],{x,k}=e
-   if(k===LORD)continue
+   if(k===LORD||e.infall)continue
    if(k===7){
     const small=e.marching,body=small?.173:e.group===3?.236:e.group===2?.316:.697
     const cx=x+(small?0:e.group>1?4:48),cy=(small?y-53:foeY(e)+6)+sin(t*2+e.id)*(small?4:8)
@@ -657,6 +667,7 @@ function board(g){
   }
  }
  if(g.lord||g.omen)drawLord(g)
+ if(g.divine||g.vortex||g.lord?.sentence)drawDivinity(g)
  for(let o of g.shots){
   const angle=o.k===6?Math.atan2(o.endy-o.sy-485*cos(o.t*PI),o.endx-o.sx):Math.atan2(o.y-o.sy,o.x-o.sx)
   if(!heavyScene)shine(o.x,o.y,42,materials[sigOf(o.k)[0]],.84)
@@ -678,11 +689,11 @@ function board(g){
 }
 function cards(g){
  panel(16,16,196,143,21)
- img('bolt',58,61,.94);num(Math.floor(g.energy),133,62,51,gold,5)
+ img('bolt',58,61,.94);num(Math.floor(g.energy),136,62,min(51,195/String(floor(g.energy)).length),gold,5)
  if(g.elite){heart(58,119,true);txt(g.plants.length+'/16 株',137,119,22,gold)}else for(let j=0;j<3;j++)heart(66+j*48,119,j<g.hp,1.02)
  for(let slot=0;slot<7;slot++){
   let k=g.deck[slot],x=227+slot*131,y=15,d=allies[k],sel=choose===k
-  const locked=!unlock(g.n,k,g.owned),can=g.cd[k]<=0&&g.energy>=d[2]&&(!instant(k)||g.running)
+  const locked=!unlock(g.n,k,g.owned),can=g.cd[k]<=0&&g.energy>=d[2]&&!(k===SLAYER&&g.divine)&&(!instant(k)||g.running)
   const hover=zone('card'+slot,x,y,122,153,()=>selectCard(k))
   y+=sel?-5:hover?-3:0
   rect(x,y+6,122,144,18,'#111e39',K,5)
@@ -696,9 +707,11 @@ function cards(g){
    gardenActor(k,x+62,y+88,.514,t+.28*k)
    txt(d[0],x+61,y+94,22,cream,5)
    rect(x+18,y+108,86,32,12,'#172139');img('bolt',x+39,y+124,.39)
-   num(d[2],x+73,y+125,25,can?cream:'#ff9379')
+   num(d[2],x+73,y+125,k===SLAYER?20:25,can?cream:'#ff9379')
    if(!can)rect(x+2,y+2,118,140,16,'#10102357')
-   if(g.cd[k]>0){
+   if(k===SLAYER&&g.divine){
+    rect(x+9,y+43,104,40,12,'#28102de5');txt('已降临',x+61,y+63,23,gold,3)
+   }else if(g.cd[k]>0){
     let h=clamp(g.cd[k]/d[3])*119
     rect(x+3,y+140-h,116,h,11,'#1418329e')
     num(ceil(g.cd[k]),x+61,y+63,45,'white',6)
@@ -773,6 +786,12 @@ function hud(g){
  if(prep&&g.n===30)m=habitatLine(g.region)+'   ·   第 5 波迎战 '+finalBossCount(g)+' 位首领'
  if(g.omen)m='未知魔王将至   ·   5 秒内用至少三种植物集火   ·   魔王越线即败'
  if(g.lord)m=monarchs[g.lord.lordId].brief+'   ·   近 5 秒命中 '+lordTypes(g.lord,g.time)+' 种   ·   每击上限 2%  /  每秒 6%   ·   越线即败'
+ if(!prep&&g.divine&&g.divine.form!=='watch'){
+  const p=g.divine
+  m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  全军伏地',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线即败':'')
+ }
+ if(navigator.maxTouchPoints&&m.startsWith('数字选卡'))m='轻触卡片后点草格种植，也可以拖放卡片   ·   再点卡片取消'
+ if(choose===SLAYER)m='点击 3×3 空地的中心  ·  消耗 10000 体力  ·  全场唯一，不可升阶'
  if(toastT>0)m=toast
  rect(271,839,1058,51,24,'#101e34db')
  txt(m,800,865,23,toastT>0?gold:'#fffad8',0,K,'center',700,1026)
@@ -836,19 +855,26 @@ function overlay(g){
   let p=focus,d=allies[p.k],ready=p.lv<3&&g.energy>=g.price(p)
   panel(353,199,894,493)
   roundBtn('close',1195,250,dismiss,'x',29)
-  plant(p.k,527,480,1.32,t,0,true)
-  txt(d[0]+'   '+p.lv+' 阶',710,295,39,kinds[p.k],5,K,'left')
+  if(p===g.divine)slayerActor(523,464,1.24,p.form)
+  else plant(p.k,527,480,1.32,t,0,true)
+  txt(p===g.divine?d[0]:d[0]+'   '+p.lv+' 阶',p===g.divine?955:710,p===g.divine?282:295,p===g.divine?29:39,kinds[p.k],5,K,'left')
   txt('生命   '+ceil(p.hp)+' / '+p.max,710,353,26,cream,0,K,'left')
   let stat=action(p.k).label+(passive(p.k)?'  ·  被动':p.k===73?'  ·  每波结算':'  ·  间隔 '+Math.round(100*stats[p.k][0]/cycleSpeed(p))/100+' 秒')+(p.boost>1?'   ·   金格加成':'')+'  '+siteHint(p.k,g.region)
+  if(p===g.divine)stat='神裁 · '+({watch:'待命',beam:'死线',wrath:'暴君',sleep:'沉睡'})[p.form]+(p.remaining?'  '+ceil(p.remaining)+' 秒':'')
+  else if(g.terrified)stat='恐惧中  ·  攻速为 0'
   txt(stat,710,403,24,gold,0,K,'left',800,502)
-  txt(p.lv<3?utility.has(p.k)?'升阶提高生命与施法速度':passive(p.k)?'升阶提高生命上限并回满生命':'升阶回满生命，提升基础数值':'已达到最高阶',710,455,24,mint,0,K,'left')
-  txt(d[6],800,505,22,cream,0,K,'center',700,832)
+  txt(p.lv<3?p===g.divine?'占地 3×3 格   ·   全场唯一   ·   不可升阶':utility.has(p.k)?'升阶提高生命与施法速度':passive(p.k)?'升阶提高生命上限并回满生命':'升阶回满生命，提升基础数值':'已达到最高阶',710,455,24,mint,0,K,'left')
+  if(p===g.divine){
+   tile('holdFire',p.hold?'蓄势 · 已开':'蓄势 · 已关',722,252,212,57,()=>{p.hold=!p.hold},!!p.hold,gold,24)
+   txt('蓄势时等待全场 3 名远敌、首领或魔王再发射。受击仍会降维。',800,505,22,cream,0,K,'center',700,832)
+  }else txt(d[6],800,505,22,cream,0,K,'center',700,832)
   btn('sell','回收 · 不返能量',599,577,332,89,()=>{modal='confirmSale'},'blue','',28)
-  btn('upgrade',p.lv===3?'已满阶':'升阶  '+g.price(p),996,577,332,89,()=>{if(g.upgrade(p))dismiss();else if(p.lv<3)hint('能量不足')},ready?'green':'gray',p.lv<3?'bolt':'')
+  if(p===g.divine)btn('dismissUnit','返回战场',996,577,332,89,dismiss,'green')
+  else btn('upgrade',p.lv===3?'已满阶':'升阶  '+g.price(p),996,577,332,89,()=>{if(g.upgrade(p))dismiss();else if(p.lv<3)hint('能量不足')},ready?'green':'gray',p.lv<3?'bolt':'')
  }else if(modal==='confirmSale'){
   panel(437,242,726,401);heading('确认回收',800,264)
-  txt('移除「'+allies[focus.k][0]+'」并腾出这一格？',800,380,29)
-  txt('回收不会返还任何能量，升阶费用也会损失。',800,445,24,'#ffb393')
+  txt('移除「'+allies[focus.k][0]+'」并腾出'+(focus===g.divine?'这九格':'这一格')+'？',800,380,29)
+  txt(focus===g.divine?'回收不返还 10000 体力，也不会触发黑洞。':'回收不会返还任何能量，升阶费用也会损失。',800,445,24,'#ffb393')
   btn('cancelSell','保留',644,544,242,72,dismiss,'green')
   btn('sellNow','确认移除',948,544,255,72,()=>{g.sell(focus);dismiss()},'pink')
  }else if(modal==='rock'){
@@ -878,15 +904,42 @@ function pause(){
  if(page!=='battle'||modal==='end'||modal==='between')return
  if(modal)dismiss();else modal='pause'
 }
+// A rotated surface also works in browsers without the fullscreen / orientation APIs.
+const frame=document.getElementById('frame'),surface=document.getElementById('surface')
+let turned=false
+function fitSurface(){
+ const w=frame.clientWidth,h=frame.clientHeight
+ if(w>=h)turned=false
+ const z=turned?min(h/1600,w/900):min(w/1600,h/900)
+ frame.classList.toggle('turned',turned)
+ surface.style.cssText='width:'+z*1600+'px;height:'+z*900+'px;transform:'+(turned?'rotate(90deg)':'none')
+ down=null;drag=false;pointer={x:-1,y:-1}
+}
+document.getElementById('rotate').onclick=()=>{turned=true;fitSurface();wake()}
+new ResizeObserver(fitSurface).observe(frame)
+fitSurface()
+function touchTarget(point){
+ const direct=target(point)
+ if(direct)return direct
+ const margin=min(29,7*1600/surface.clientWidth)
+ let best=margin,near=null
+ for(const a of hot){
+  if(a.id==='lawn')continue
+  const d=Math.hypot(max(0,a.x-point.x,point.x-a.x-a.w),max(0,a.y-point.y,point.y-a.y-a.h))
+  if(d<best){near=a;best=d}
+ }
+ return near
+}
 function coords(e){
  let r=canvas.getBoundingClientRect()
+ if(turned)return {x:(e.clientY-r.top)*1600/r.height,y:(r.right-e.clientX)*900/r.width}
  return {x:(e.clientX-r.left)*1600/r.width,y:(e.clientY-r.top)*900/r.height}
 }
 function press(e){
- if(e.button!==0||!inCanvas)return
+ if(e.button!==0||!inCanvas||e.isPrimary===false)return
  e.preventDefault();canvas.focus();wake()
  pointer=coords(e);drag=false
- down=target(pointer)
+ down=e.pointerType==='touch'?touchTarget(pointer):target(pointer)
  if(!down)return
  down.pos=pointer;down.view=page;down.modal=modal
  if(down.id==='musicBar')adjustScore(pointer.x,down)
@@ -894,18 +947,22 @@ function press(e){
 }
 canvas.addEventListener('pointerdown',press)
 canvas.onpointermove=e=>{
+ if(e.isPrimary===false)return
  pointer=coords(e)
  if(down?.id==='musicBar'&&down.modal===modal&&down.view===page)adjustScore(pointer.x,down)
- if(down?.id.startsWith('card')&&Math.hypot(pointer.x-down.pos.x,pointer.y-down.pos.y)>12&&!drag){
+ if(down?.id.startsWith('card')&&Math.hypot(pointer.x-down.pos.x,pointer.y-down.pos.y)>(e.pointerType==='touch'?32:12)&&!drag){
   let k=Number(down.id.slice(4));drag=true;choose=-1;selectCard(match.deck[k])
  }
 }
 canvas.onpointerup=e=>{
+ if(e.isPrimary===false)return
  pointer=coords(e)
  let a=down;down=null
  if(!a||a.view!==page||a.modal!==modal)return
  if(drag){let cell=fieldCell();if(cell&&choose>=0)fieldClick(...cell);drag=false}
- else if(inside(a.x,a.y,a.w,a.h)){
+ else if(e.pointerType==='touch'&&page==='draft'&&a.id.startsWith('pick')&&abs(pointer.x-a.pos.x)>128&&abs(pointer.x-a.pos.x)>abs(pointer.y-a.pos.y)){
+  hot.find(b=>b.id===(pointer.x<a.pos.x?'pgR':'pgL'))?.fn()
+ }else if(inside(a.x,a.y,a.w,a.h)||e.pointerType==='touch'&&touchTarget(pointer)?.id===a.id){
   if(!a.id.startsWith('listen'))sfx('tap');a.fn()
  }
  checkpoint()
@@ -913,8 +970,9 @@ canvas.onpointerup=e=>{
 }
 canvas.onpointercancel=()=>{down=null;drag=false}
 canvas.onpointerleave=()=>{pointer={x:-99,y:-99}}
-canvas.oncontextmenu=e=>{e.preventDefault();if(!modal)choose=-1;else if(modal==='intro')skipEntry();else if(modal!=='end'&&modal!=='between')dismiss()}
+canvas.oncontextmenu=e=>{e.preventDefault();if(recognition)return;if(!modal)choose=-1;else if(modal==='intro')skipEntry();else if(modal!=='end'&&modal!=='between')dismiss()}
 window.onkeydown=e=>{
+ if(recognition){if((e.key==='Enter'||e.key===' ')&&!e.repeat)acceptRecognition();return}
  if(!inCanvas||e.repeat||e.ctrlKey||e.altKey||e.metaKey)return
  wake()
  let k=e.key.toLowerCase()
@@ -978,11 +1036,11 @@ function loop(ms){
  else if(page==='book')bookScreen()
  else{
   const g=match
-  if(!modal){
+  if(!modal&&!recognition){
    shake=max(0,shake-dt);bannerT=max(0,bannerT-dt)
    if(g.running){
     carry+=dt*speed
-    while(carry>=1/60&&g.running){carry-=1/60;g.tick(1/60)}
+    while(carry>=1/60&&g.running&&!recognition){carry-=1/60;g.tick(1/60)}
     if(g.result)finish()
     else if(g.n===30&&(!g.running||t>=nextWrite||resumeSlot?.wave!==g.wave))checkpoint()
    }else g.fx=g.fx.filter(f=>(f.t+=dt)<f.life)
@@ -1004,6 +1062,7 @@ function loop(ms){
   txt('保存失败  ·  关闭页面可能丢失进度',800,869,24,cream)
  }
  if(fadeIn>0)rect(0,0,1600,900,0,'rgba(12,17,38,'+clamp(fadeIn*3)+')')
+ if(recognition)drawRecognition()
  canvas.style.cursor=target(pointer)?'pointer':'default'
  requestAnimationFrame(loop)
 }
@@ -1014,7 +1073,7 @@ Promise.all(Object.values(atlas).map(async a=>{
  mask.width=sl[4].naturalWidth;mask.height=sl[4].naturalHeight
  const m=mask.getContext('2d');m.drawImage(sl[4],0,0);m.globalCompositeOperation='source-in';m.fillStyle=K;m.fillRect(0,0,mask.width,mask.height);sl[4]=mask
  document.getElementById('loading').remove()
- inCanvas=true
+ inCanvas=true;checkRecognition()
  requestAnimationFrame(loop)
 }).catch(err=>{document.getElementById('loading').innerText='无法载入图像，请使用新版浏览器。';console.error(err)})
 

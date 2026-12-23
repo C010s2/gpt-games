@@ -1,5 +1,5 @@
 const fs=require('node:fs')
-const {endlessStats,endlessWave,allies,foes,stats,instant,action,passive,family,families,unions,recipeGoal,recipeNames,byRole,byThreat,plantRoles,enemyRoles,bossNames,bossTips,stages,startingEnergy,chapters,habitats,explosionRadii}=require('./battle.js')
+const {SLAYER,endlessStats,endlessWave,allies,foes,stats,instant,action,passive,family,families,unions,recipeGoal,recipeNames,byRole,byThreat,plantRoles,enemyRoles,bossNames,bossTips,stages,startingEnergy,chapters,habitats,explosionRadii}=require('./battle.js')
 const {bloomCast,rotCast,replies}=require('./personality.js')
 const table=(head,rows)=>['| '+head.join(' | ')+' |','|'+head.map(()=>' --- ').join('|')+'|',...rows.map(a=>'| '+a.join(' | ')+' |'),''].join('\n')
 let result=['# 怒放前线 · 联合进化与作战图鉴','游戏中的战前选卡可以按职能、流派和关键词找植物。点敌人头像，再点克制名单里的名字，即可查看对应植物。战斗中按 U 查看进化条件，点右上角问号查看敌情。',
@@ -25,7 +25,8 @@ table(['地区','无尽环境','适生植物','受限植物'],habitats.map((h,i)
 '## 爆炸与溅射',
 '爆炸作用于中心路和上下相邻路，边界处只覆盖场内路线。下表的水平范围以一格为单位。毒爆、余烬和封技引爆需要满足相应条件。地雷仅会打到地面目标。',
 table(['植物','水平半径约','触发方式'],Object.entries(explosionRadii).map(([k,r])=>[allies[k][0],(r/146).toFixed(2),allies[k][6]])),
-'## 十种联合体',
+'## 十种进化配方与隐藏联合体',
+'「联合体」页的红光卡片单独解锁。完成下表全部 10 种进化，并在无尽中见过全部 12 位魔王，即可获得认可。首次遭遇就能点亮图录，无需击杀。',
 '在选卡界面点「联合体」，选中目标后点「亲本入队」。队满时，这个按钮会替换最后几个非亲本卡位。把配方中的植物种在同一路，符合条件后按 U 选择进化。材料会被消耗，第一株所在格生成一阶联合体。若同路有相同亲本，优先消耗高阶者，同阶取最左边的那株。',
 '首次在正式战斗进化会永久解锁，后续可占用一个卡位直接带上。自由演练可以试配。所有击杀数均指本局全场累计。直接部署和进化共用该物种的部署冷却。费用单位为能量，时间单位为秒。',
 table(['联合体','同路亲本','额外条件','进化费','直种费','冷却','特性'],unions.map(u=>[allies[u.k][0],recipeNames(u),recipeGoal(u),u.fee,allies[u.k][2],allies[u.k][3],allies[u.k][6]])),
@@ -47,6 +48,7 @@ for(let [i,group] of byThreat.entries()){
 result.push('## 植物与数值','表中为一阶数值。冷却是开战后再次部署同一张卡前的等待时间。间隔是场上植物两次发动能力之间的基础时间。')
 for(let [i,group] of byRole.entries()){
  result.push('### '+plantRoles[i]+' · '+group.length+' 株',table(['植物','流派','生效方式','个性','费用','冷却','间隔','生命','能力'],group.map(k=>{
+  if(k===SLAYER)return ['未知','联合体','未知','未知','—','—','—','—','获得认可后在游戏中显现']
   let a=allies[k]
   return [a[0],families[family(k)],action(k).label,bloomCast[k][2],a[2],a[3],instant(k)?'即时':passive(k)?'被动':k===73?'每波':stats[k][0],instant(k)?'—':a[4],a[6]]
  })))

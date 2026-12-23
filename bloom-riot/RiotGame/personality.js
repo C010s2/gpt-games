@@ -13,6 +13,7 @@ const bloomCast=castRows(`
 6/dagger/脑后也长着眼睛 13/net/执着收集飞虫 5/web/爱布陷阱的小蜘蛛 9/spring/爱把客人弹出去 16/sack/憋足气堵住咒语 3/hook/倒钩从来不松手 11/mine/趴地打盹的地雷兵 10/fan/顶风而行的飞行员 14/mask/擅长挑拨的戏子 4/spear/严守阵线的长枪兵
 12/clock/只想让世界安静 2/erase/凡事都要清零 10/sign/爱搬家的路政员 1/nurse/随叫随到的急救员 9/fuse/天生的爆破狂 11/rewind/健忘的发条匠 3/out/脾气火爆的门卫 4/storm/嫉恶如仇的雷神 15/ghost/送别亡灵的引路人 14/mirror/有债必讨的镜灵
 4/storm/呼风唤雨的海王 12/thorns/带刺的慈母 15/heart/逆转生死的医圣 0/tri/精通诡辩的贤者 7/moon/爱在星河滑冰 1/sun/从不打烊的太阳 11/clock/向时间讨债的旅客 13/flask/烈性毒火的炼金师 3/harpoon/撕裂长空的龙骑士 6/chain/只认契约的冥河使者`)
+bloomCast.push(['14','sun','我只向星辰低头。'])
 const rotCast=castRows(`
 9/drum/冲在最前的鼓手 4/shield/缩在盾后的胆小鬼 10/wing/嘲笑地面守军 3/bolt/刹不住车的飙车党 13/flask/偏袒同伴的药师 4/spike/不屑躲闪的拳王 7/twins/拖家带口的捣蛋鬼 9/headset/陶醉于轰鸣的暴君
 0/pick/爱走地下捷径 1/umbrella/在空中也要撑伞 6/dagger/悄无声息的窃贼 2/helmet/只信六层钢板 5/mute/讨厌高音的乐师 12/nurse/把复活当作手术 13/flame/专偷火种的惯犯 6/scope/阴险的后排猎人 14/mirror/受不了第三次挑衅 9/box/把队友当包裹 10/sign/总找最空的舞台 13/skull/热爱毒雾的医生

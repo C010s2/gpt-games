@@ -45,9 +45,9 @@ function deploy(){
  beginEntry(match)
 }
 function selectDraft(k){
- pinned=!packing||!!recipe(k);inspecting=k
+ pinned=!packing||k>=unionStart;inspecting=k
  if(!packing)return
- if(!available(k)){replaceWith=null;hint('尚未解锁 · 可点右侧「亲本入队」备战');return}
+ if(!available(k)){replaceWith=null;hint(k===SLAYER?'尚未获得认可 · 查看右侧的两个条件':'尚未解锁 · 可点右侧「亲本入队」备战');return}
  if(replaceWith===k){replaceWith=null;return}
  if(draft.includes(k)){
   const slot=draft.indexOf(k)
@@ -78,6 +78,7 @@ function tile(id,label,x,y,w,h,action,on=false,color=gold,size=23){
 }
 function inspectMob(id){inspecting=-id-1}
 function infoBox(id){
+ if(id===SLAYER)return divineInfo()
  const mob=id<0,k=mob?-id-1:id,art=mob?'#fc9475':kinds[k]
  let title=mob?mobName(k):allies[k][0],name=mob?(isBoss(k)?'首领 · 阶段技能':'僵尸 · '+foes[k][1]+' 基础生命'):families[family(k)]+'  /  '+allies[k][1]
  if(mob)name=enemyRole(k)+'型  /  '+(isBoss(k)?'阶段技能':foes[k][1]+' 基础生命')
@@ -117,6 +118,7 @@ function cardGrid(k,x,y,mob){
  if(!pinned&&h&&replaceWith===null&&pointer.x>0)inspecting=mob?-k-1:k
  const important=mob?isBoss(k):replaceWith===k,accent=mob?(important?'#fd9167':'#bb97f4'):kinds[k]
  let y0=y+(h?-4:0)
+ if(!mob&&k===SLAYER)return divineCard(x,y0,selected?i+1:0,important,h)
  const edge=important?'#ff9360':selected?gold:h?cream:K
  rect(x,y0+6,192,215,19,'#0b142d',K,3)
  rect(x,y0,192,215,19,grad(y0,210,'#375a74','#1b304b'),edge,important||selected?5:3)
@@ -145,15 +147,21 @@ function cardGrid(k,x,y,mob){
  txt(mob?enemyRole(k)+(important?' · 阶段战':' · '+foes[k][1]+' HP'):recipe(k)&&!available(k)?'待进化 · '+roleOf(k):roleOf(k)+' · '+a[1],x+96,y0+194,19,accent,0,K,'center',800,177)
 }
 let taxonomy='role'
-const ownedList=()=>Array.isArray(save.hybrids)?save.hybrids.filter(k=>recipe(k)):[]
-const available=k=>unlock(-1,k,ownedList())
+const normalOwned=()=>unions.filter(u=>Array.isArray(save.hybrids)&&save.hybrids.includes(u.k)).map(u=>u.k)
+function recognized(){return !!save.recognized&&divineReady(normalOwned(),save.lords)}
+function ownedList(){
+ const ids=normalOwned()
+ if(save.recognized&&divineReady(ids,save.lords))ids.push(SLAYER)
+ return ids
+}
+const available=k=>k<unionStart?!!allies[k]:unlock(-1,k,ownedList())
 function categoryList(f){
  if(enemyList)return byThreat[f]||[]
  if(f===-1){
   const team=focusPlans[packing.n]
   return [...team,...[0,4,17,23,31,53,79,98,105].filter(i=>!team.includes(i)).slice(0,3)]
  }
- if(f===-2)return unions.map(u=>u.k)
+ if(f===-2)return [SLAYER,...unions.map(u=>u.k)]
  if(taxonomy==='role')return byRole[f]||[]
  return allies.map((_,i)=>i).filter(k=>family(k)===f)
 }
@@ -194,7 +202,7 @@ function categoryBar(ready,filter){
 function findCards(filter){
  const list=enemyList?roster:allies.map((_,i)=>i)
  if(!filter)return categoryList(picking)
- return list.filter(i=>(enemyList?mobName(i)+mobDesc(i)+enemyRole(i)+'型':allies[i][0]+allies[i][1]+allies[i][6]+action(i).label+({bolt:'远程弹道',melee:'近战',wall:'被动防御',counter:'被动反击',trap:'陷阱',snare:'捕捉',support:'辅助',supply:'生产',arc:'闪电',wave:'扩散',cast:'法术',sonar:'侦测',instant:'即时'})[action(i).mode]+roleOf(i)+'型'+families[family(i)]+(recipe(i)?recipeNames(recipe(i)):'')).toLowerCase().includes(filter))
+ return list.filter(i=>(i!==SLAYER||recognized())&&(enemyList?mobName(i)+mobDesc(i)+enemyRole(i)+'型':allies[i][0]+allies[i][1]+allies[i][6]+action(i).label+({bolt:'远程弹道',melee:'近战',wall:'被动防御',counter:'被动反击',trap:'陷阱',snare:'捕捉',support:'辅助',supply:'生产',arc:'闪电',wave:'扩散',cast:'法术',sonar:'侦测',instant:'即时'})[action(i).mode]+roleOf(i)+'型'+families[family(i)]+(recipe(i)?recipeNames(recipe(i)):'')).toLowerCase().includes(filter))
 }
 
 function unionDetails(k){
@@ -220,7 +228,7 @@ function planning(){
  landscape(2);rect(0,0,1600,900,0,'#0b1634cc')
  roundBtn('closeDraft',63,62,exitDraft,'left',32)
  txt(ready?(packing.practice?'自由演练':packing.elite?'极限挑战':'战前选卡'):'作战图鉴',126,48,37,cream,5,K,'left')
- txt(ready?(n===30?'第 '+roundOf(packing.run.wave+1)+' 轮 · '+chapters[packing.run.region]:('第 '+(n+1)+' 关 · '+stages[n][0])):'117 株植物  /  57 种敌人',128,92,21,gold,0,K,'left')
+ txt(ready?(n===30?'第 '+roundOf(packing.run.wave+1)+' 轮 · '+chapters[packing.run.region]:('第 '+(n+1)+' 关 · '+stages[n][0])):'118 株植物  /  57 种敌人',128,92,21,gold,0,K,'left')
  if(ready){
   txt(packing.run?.between?'持有':'初始',423,45,22,'#cceaff');img('bolt',480,44,.58)
   num(packing.run?floor(packing.run.energy):startingEnergy(n,packing.elite),542,46,36,gold,5)
@@ -246,7 +254,7 @@ function planning(){
  if(!ready){
   if(enemyList)txt('按能力筛选敌人，点推荐克制可查看对应植物',551,809,23,cream)
   else{
-   const line1='已解锁联合体  '+ownedList().length+' / 10'
+   const line1='已解锁联合体  '+ownedList().length+' / 11'
    txt(line1,243,787,25,gold)
    txt('战斗中按 U，消耗同路亲本进化',243,834,21,cream)
    if(inspecting>=0&&list.length)combatExample(inspecting)
@@ -291,15 +299,16 @@ function planning(){
   btn('deploy','完成选卡',1336,809,430,97,deploy,draft.length===7?'orange':'gray','play',40)
  }
  infoBox(inspecting)
- if(!ready)soundPanel(inspecting)
+ if(!ready&&(inspecting!==SLAYER||recognized()))soundPanel(inspecting)
 }
 let lastSearchPos=''
 function positionSearch(){
- const show=page==='draft'
+ const show=page==='draft'&&!recognition
  if(!show){lastSearchPos='';if(searchBox.style.display!=='none')searchBox.style.display='none';return}
- const r=canvas.getBoundingClientRect(),z=r.width/1600
- let key=[r.left,r.top,z].join(',');if(lastSearchPos===key&&searchBox.style.display==='block')return;lastSearchPos=key
- searchBox.style.cssText='display:block;position:fixed;left:'+(r.left+z*798)+'px;top:'+(r.top+z*32)+'px;width:'+226*z+'px;height:'+z*58+'px;font-size:'+z*22+'px; border-radius:'+z*18+'px;padding:0 '+z*16+'px'
+ const z=surface.clientWidth/1600,scale=min(1,22*z/16)
+ if(lastSearchPos===z&&searchBox.style.display==='block')return
+ lastSearchPos=z
+ searchBox.style.cssText='display:block;position:absolute;left:49.875%;top:3.556%;width:'+226*z/scale+'px;height:'+58*z/scale+'px;font-size:'+22*z/scale+'px;border-radius:'+z*18/scale+'px;padding:0 '+z*16/scale+'px;transform:scale('+scale+')'
 }
 searchBox.addEventListener('input',()=>{pinned=false;searchPage=0;let k=findCards(searchBox.value.trim().toLowerCase())[0];if(k!=null)inspecting=enemyList?-k-1:k})
 searchBox.addEventListener('keydown',e=>{e.stopPropagation();if(e.key==='Escape'||e.key==='Enter'){if(e.key==='Escape')searchBox.value='';searchBox.blur()}})
@@ -361,7 +370,7 @@ function doFusion(g,u){
  if(check.reason)return hint(check.reason)
  let unlocked=!available(u.k)
  if(!g.fuse(u.k,activeRow))return
- if(!g.practice){save.hybrids=g.owned.slice();storeSave()}
+ if(!g.practice){save.hybrids=[...new Set([...normalOwned(),...g.owned.filter(k=>recipe(k))])];storeSave();checkRecognition()}
  dismiss();choose=-1;shake=.29;sfx('super')
  callout((g.practice?'演练进化':unlocked?'永久解锁':'进化完成')+' · '+allies[u.k][0],1.72)
  hint(g.practice?'演练不保存解锁进度':dbOK?'可在后续关卡的「联合体」页直接选用':'无法写入存档，本次打开页面期间有效')
@@ -370,7 +379,7 @@ function fusionPanel(g){
  panel(85,63,1430,772)
  heading('联合进化',800,91,472)
  roundBtn('dismiss',1454,122,dismiss,'x',32)
- txt('已解锁  '+ownedList().length+' / 10',144,130,27,gold,0,K,'left')
+ txt('已解锁  '+ownedList().length+' / 11',144,130,27,gold,0,K,'left')
  img('bolt',1206,123,.68);num(floor(g.energy),1284,126,39,gold,4)
  const u=unions[activeRecipe],k=u.k,a=allies[k],rows=rowsFor(g,u),state=rows[activeRow]
  unions.forEach((v,i)=>{

@@ -26,12 +26,12 @@ async function run(){
   }
  }
  async function click(x,y){
-  let [a,b]=await ev('(()=>{let r=canvas.getBoundingClientRect();return [r.left+r.width*'+x+'/1600,r.top+r.height*'+y+'/900]})()')
+  let [a,b]=await ev('(()=>{let r=canvas.getBoundingClientRect();return turned?[r.right-r.width*'+y+'/900,r.top+r.height*'+x+'/1600]:[r.left+r.width*'+x+'/1600,r.top+r.height*'+y+'/900]})()')
   for(let type of ['mouseMoved','mousePressed','mouseReleased'])await cmd('Input.dispatchMouseEvent',{type,x:a,y:b,button:'left',clickCount:1})
   await wait(93)
  }
  async function touch(type,x,y){
-  let [a,b]=await ev('(()=>{let r=canvas.getBoundingClientRect();return [r.left+r.width*'+x+'/1600,r.top+r.height*'+y+'/900]})()')
+  let [a,b]=await ev('(()=>{let r=canvas.getBoundingClientRect();return turned?[r.right-r.width*'+y+'/900,r.top+r.height*'+x+'/1600]:[r.left+r.width*'+x+'/1600,r.top+r.height*'+y+'/900]})()')
   await cmd('Input.dispatchTouchEvent',{type,touchPoints:type==='touchEnd'?[]:[{x:a,y:b,id:1}]})
   await wait(100)
  }
@@ -46,15 +46,25 @@ async function run(){
    if(!r)throw Error('No button '+id+' '+await ev('hot.map(a=>a.id).join()'))
    await click(r.x+r.w/2,r.y+r.h/2)
  }
+ async function reloadGame(){
+  await cmd('Page.reload',{})
+  await wait(360)
+  for(let i=0;i<90;i++){
+   if(await ev("typeof inCanvas==='boolean'&&inCanvas&&page==='home'&&hot.some(a=>a.id==='news')"))return
+   await wait(100)
+  }
+  throw Error('reload timed out')
+ }
+ if(!process.argv.includes('--mobile')){
  await ev("localStorage.setItem(bulletinKey,'older');readBulletin='older'")
  await shot('newsHome')
  await tap('news');await shot('newsLatest')
  if(!await ev("page==='news'&&bulletinIndex===0&&localStorage.getItem(bulletinKey)===bulletins[0].id"))throw Error('latest bulletin')
  await tap('nextNews');await tap('nextNews');await shot('newsWaves')
- await tap('issue3');await shot('newsFusions')
+ await tap('issue0');await shot('newsRecognition')
  await tap('newsAction')
  if(!await ev("page==='draft'&&!packing&&picking===-2"))throw Error('union shortcut')
- await tap('closeDraft');await tap('news');await tap('newsAction')
+ await tap('closeDraft');await tap('news');await tap('issue1');await tap('newsAction')
  if(!await ev("page==='map'&&!resumeSlot"))throw Error('locked shortcut')
  await tap('home');await reloadGame()
  if(!await ev("readBulletin===bulletins[0].id"))throw Error('read marker after reload')
@@ -136,7 +146,7 @@ async function run(){
  await tap('go');console.log('round2',await ev('[match.wave,match.running]'))
  await ev("match.queue=[{at:999,k:0,r:2}];match.mobs=[];match.plants=[];match.deck=[7,4,48,57,23,6,3];match.energy=4000;match.running=false;for(let i=0;i<5;i++){match.place(match.deck[i],i,1);match.spawn(5,i,948)};match.fx=[];for(let p of match.plants)match.fire(p);for(let f of match.fx)f.t=f.kind==='strike'?.08:.056;bannerT=0")
  await shot('impact')
- console.log('paint',await ev('(()=>{for(let k=0;k<117;k++){flight(k,850,418,0,t);trans(()=>impactArt({x:800,y:400,k,id:k,kind:"strike"},.3));exampleId=k;for(let z of [.21,.48,.67]){exampleStart=t-2.25*z;ctx.save();combatExample(k);ctx.restore()}}return signatures.length})()'))
+ console.log('paint',await ev('(()=>{for(let k=0;k<allies.length;k++){flight(k,850,418,0,t);trans(()=>impactArt({x:800,y:400,k,id:k,kind:"strike"},.3));exampleId=k;for(let z of [.21,.48,.67]){exampleStart=t-2.25*z;ctx.save();combatExample(k);ctx.restore()}}return signatures.length})()'))
  await ev('match.running=true;for(let i=0;i<5;i++)sweep()');await tap('keepDeck');await wait(2630)
  console.log('keep',await ev('[match.wave,match.plants.length,match.deck,match.running,modal]'))
  await ev("(()=>{const g=match;g.wave=39;g.prepare();g.launch();for(let i=0;i<193;i++)g.tick(1/60);bannerT=0;modal='pausedShot';if(g.bosses.length!==3||g.alerts.length!==3)throw Error('expected three bosses')})()")
@@ -187,15 +197,6 @@ async function run(){
  await tap('lord0');await shot('lockedLord');await tap('lord8')
  await tap('returnLaw');await tap('info');await tap('lordBook')
  console.log('lord codex',await ev('[modal,lordPage,save.lords]'))
- async function reloadGame(){
-  await cmd('Page.reload',{})
-  await wait(360)
-  for(let i=0;i<90;i++){
-   if(await ev("typeof inCanvas==='boolean'&&inCanvas&&page==='home'&&hot.some(a=>a.id==='news')"))return
-   await wait(100)
-  }
-  throw Error('reload timed out')
- }
  async function reloadRun(mode){
   const before=await ev("JSON.stringify(snapshotBattle(activeRun()))")
   await reloadGame()
@@ -204,7 +205,7 @@ async function run(){
    const raw=await ev("localStorage.getItem(runKey)")
    await tap('news')
    if(raw!==await ev("localStorage.getItem(runKey)"))throw Error('bulletin changed run save')
-   await tap('newsAction')
+   await tap('issue1');await tap('newsAction')
   }else await tap('survival')
   await ev("if(!activeRun()){restoreBattle(resumeSlot.rows,notify);throw Error(page+toast)}")
   const after=await ev("JSON.stringify(snapshotBattle(activeRun()))")
@@ -275,7 +276,7 @@ async function run(){
   board(g);hud(g);return canvas.toDataURL("image/jpeg",.96)
  })()`)
  fs.writeFileSync('defense.jpg',Buffer.from(leaves.split(',')[1],'base64'))
- console.log('range overlays',await ev('(()=>{for(let k=0;k<117;k++)if(!instant(k))for(let x of [0,3,7])rangePreview(k,x%5,x,match);return true})()'))
+ console.log('range overlays',await ev('(()=>{for(let k=0;k<allies.length;k++)if(!instant(k))for(let x of [0,3,7])rangePreview(k,x%5,x,match);return true})()'))
  await ev('book();taxonomy="family";browse(4);pinned=true;inspecting=40;exampleStart=t;exampleId=40')
  await tap('demo1');await tap('listen1')
  console.log('preview bite',await ev('exampleHurt'))
@@ -287,8 +288,100 @@ async function run(){
   const demo=await ev('(()=>{const k='+id+';taxonomy="family";browse(family(k));inspecting=k;pinned=true;exampleId=k;exampleHurt="'+mode+'";exampleStart=t-2.25*'+(id===0?.31:.53)+';planning();return canvas.toDataURL("image/jpeg",.94)})()')
   fs.writeFileSync(file+'.jpg',Buffer.from(demo.split(',')[1],'base64'))
  }
- console.log('all defenders drawn',await ev('(()=>{let count=0;for(let k=0;k<117;k++){if(instant(k))continue;for(let view of ["bite","shot"]){exampleHurt=view;exampleId=k;for(let z of [.29,.52,.58]){exampleStart=t-2.25*z;trans(()=>combatExample(k))}}count++}return count})()'))
+ console.log('all defenders drawn',await ev('(()=>{let count=0;for(let k=0;k<allies.length;k++){if(instant(k))continue;for(let view of ["bite","shot"]){exampleHurt=view;exampleId=k;for(let z of [.29,.52,.58]){exampleStart=t-2.25*z;trans(()=>combatExample(k))}}count++}return count})()'))
+ }
+ if(process.argv.includes('--atlas')){
+  const n=await ev('window.sheetData=('+fs.readFileSync('cast-preview.js','utf8')+').split(",")[1];sheetData.length')
+  let sheet=''
+  for(let i=0;i<n;i+=320000)sheet+=await ev('sheetData.slice('+i+','+(i+320000)+')')
+  await ev('delete window.sheetData')
+  fs.writeFileSync('万象图鉴.jpg',Buffer.from(sheet,'base64'))
+ }
+ // Existing unlock progress, both gates, the cutscene and touch play on narrow screens.
+ await ev("save.hybrids=unions.map(u=>u.k);save.lords=2047;delete save.recognized;storeSave();book();browse(-2);pinned=true")
+ await shot('sealed')
+ if(await ev("recognized()||findCards('弑神者').length||hot.some(a=>a.id==='listen1')"))throw Error('sealed card leaked')
+ await ev("save.lords=4095;save.hybrids.pop();checkRecognition()")
+ if(await ev('!!recognition'))throw Error('missing union')
+ await ev("save.hybrids=unions.map(u=>u.k);save.lords=2047;openCollection(30);deploy();skipEntry();match.launch();match.spawn(LORD,2,1310,false,{lordId:11})")
+ await wait(250)
+ const frozen=await ev('match.time')
+ if(!await ev('!!recognition&&!hot.length&&!recognized()'))throw Error('missing interruption')
+ await ev('recognition.start=t-3.3')
+ await shot('recognition')
+ if(!await ev('recognized()&&match.owned.includes(SLAYER)&&match.time==='+frozen))throw Error('time advanced')
+ await tap('recognized')
+ await ev("book();browse(-2);pinned=true")
+ await shot('slayer')
+ await tap('form1');await shot('tyrant')
+ await tap('form2');await shot('stellar')
+ await reloadGame()
+ if(!await ev('recognized()&&!recognition'))throw Error('repeat recognition')
+ await cmd('Emulation.setTouchEmulationEnabled',{enabled:true,maxTouchPoints:5})
+ async function resizePhone(width,height){
+  await cmd('Emulation.setDeviceMetricsOverride',{width,height,deviceScaleFactor:1,mobile:true,screenOrientation:width>height?{type:'landscapePrimary',angle:90}:{type:'portraitPrimary',angle:0}})
+  await wait(340)
+  if(!await ev('(()=>{const r=canvas.getBoundingClientRect();return r.left>=-1&&r.top>=-1&&r.right<=innerWidth+1&&r.bottom<=innerHeight+1})()'))throw Error('clipping')
+ }
+ async function phoneShot(name){
+  await wait(150)
+  const snap=await cmd('Page.captureScreenshot',{format:'jpeg',quality:96})
+  fs.writeFileSync(name+'.jpg',Buffer.from(snap.data,'base64'))
+ }
+ async function finger(id,to=null){
+  await wait(114)
+  const point=typeof id==='string'?await ev('(()=>{let a=hot.find(x=>x.id==='+JSON.stringify(id)+');return a&&[a.x+a.w/2,a.y+a.h/2]})()'):id
+  if(!point)throw Error('touch target '+id+' missing '+await ev('hot.map(a=>a.id).join()'))
+  await touch('touchStart',...point)
+  if(to)await touch('touchMove',...to)
+  await touch('touchEnd',...(to||point))
+ }
+ // A player who met both conditions in a previous release sees the same ceremony.
+ await ev('delete save.recognized;storeSave()')
+ await cmd('Page.reload',{})
+ for(let i=0;i<60;i++){
+  await wait(120)
+  if(await ev("typeof recognition==='object'&&!!recognition"))break
+ }
+ if(!await ev('!!recognition'))throw Error('legacy unlock')
+ await ev("recognition.start=t-3.5");await wait(200);await tap('recognized')
+ await resizePhone(390,844)
+ await phoneShot('portrait')
+ const rotate=await ev('(()=>{let a=document.getElementById("rotate").getBoundingClientRect();return {x:a.left+a.width/2,y:a.top+a.height/2}})()')
+ await cmd('Input.dispatchTouchEvent',{type:'touchStart',touchPoints:[rotate]})
+ await cmd('Input.dispatchTouchEvent',{type:'touchEnd',touchPoints:[]})
+ await wait(275)
+ if(!await ev('turned'))throw Error('portrait switch')
+ await finger('book');await finger('group-2');await finger('pick117')
+ await phoneShot('rotated')
+ if(!await ev('inspecting===SLAYER'))throw Error('rotated input')
+ await resizePhone(667,375);await phoneShot('mobileBook')
+ await finger('pick109',[161,338])
+ if(!await ev('searchPage===1'))throw Error('swipe')
+ await resizePhone(844,390)
+ await ev('openCollection(1)')
+ await finger('group-2');await finger('pick117');await finger('slot1')
+ await phoneShot('mobileDeck')
+ if(!await ev("draft[1]===SLAYER"))throw Error('select failed')
+ await finger('deploy');await finger('skipEntry')
+ await ev("match.energy=14000;match.rocks=[]")
+ await finger('card1');await finger([254,303])
+ if(!await ev("!match.divine&&match.energy===14000"))throw Error('invalid footprint charged')
+ await finger('card1',[545,507])
+ if(!await ev("match.divine?.c===2&&match.divine.r===2"))throw Error('drag failed')
+ await finger([398,394])
+ if(!await ev("match.energy===4000&&focus===match.divine&&!hot.some(a=>a.id==='upgrade')"))throw Error('giant panel')
+ await finger('holdFire');await phoneShot('holdFire')
+ if(!await ev('match.divine.hold'))throw Error('hold toggle')
+ await finger('close')
+ await ev("for(let r=0;r<5;r++){match.root([0,14,3,10,16][r],r,0);if(r===0||r===4)match.root([4,7,1,21,22][r],r,1)};match.launch();match.queue=[{k:2,r:2,at:500}];[0,1,3,2,4,5,7].forEach((k,i)=>match.spawn(k,i%5,1000+(i*127)%367));bannerT=0;choose=-1")
+ await wait(550);await shot('deathRay');await phoneShot('mobileView')
+ await ev("match.hurt(match.divine,45,match.mobs[0])");await shot('wrath')
+ await ev("match.changeForm(match.divine,'sleep');for(let r=0;r<5;r++)match.spawn(2,r,910);match.hurt(match.divine,1e7,match.mobs.at(-1))")
+ await wait(290);await shot('blackHole')
+ console.log('divinity OK sealed / recognition / three forms, mobile portrait rotation + 667x375 & 844x390 swipe, draft and drag')
  console.log('exceptions',errors.length)
+ if(errors.length)throw Error('Browser exceptions')
  await cmd('Browser.close');ws.close()
 }
 run().catch(e=>{console.error(e);chrome.kill();process.exitCode=1})

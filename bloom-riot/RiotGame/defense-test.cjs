@@ -23,7 +23,7 @@ for(const [k,[name]] of allies.entries()){
  assert(action(k).label,name)
  assert.equal(isBolt(k),attacks.has(k),name)
  assert.equal(passive(k),walls.has(k),name)
- assert.equal(canOpen(k),!instant(k)&&!walls.has(k)&&!alliesOnly.has(k)&&!utility.has(k),name)
+ assert.equal(canOpen(k),!instant(k)&&!walls.has(k)&&!alliesOnly.has(k)&&!utility.has(k)&&k!==117,name)
  if(instant(k)){
   assert.equal(action(k).mode,'instant')
   enemy();g.place(k,2,2);assert.equal(hasBolt(g),false);assert.equal(g.plants.length,0);continue
@@ -39,6 +39,7 @@ for(const [k,[name]] of allies.entries()){
  assert(shellsTint[shells[k]],name)
  for(let event of ['bite','shot','block']){
   const {g,p,enemy,log}=set(k)
+  if(k===117)g.changeForm(p,'sleep')
   const attacker=enemy(63)
   if(event==='bite')g.move(attacker,1/60)
   else if(event==='shot')g.enemyCast(enemy(550,15))
@@ -52,7 +53,7 @@ for(const [k,[name]] of allies.entries()){
  }
  tested++
 }
-assert.equal(tested,106)
+assert.equal(tested,107)
 for(const [id,r] of Object.entries(reach)){
  const k=Number(id)
  assert.equal(action(k).reach,r)
@@ -86,4 +87,4 @@ for(let k of [1,37,40,108]){
  for(let i=0;i<24;i++)g.tick(1/60)
  assert.equal(g.fx.filter(f=>f.kind==='bruise'&&f.kindHit==='poison').length,1)
 }
-console.log('OK 117 action profiles, 31 actual projectile users, 106 x 3 defender states, 8 distance boundaries, retaliation and poison')
+console.log('OK 118 action profiles, 31 actual projectile users, 107 x 3 defender states, 8 distance boundaries, retaliation and poison')

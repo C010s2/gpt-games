@@ -25,7 +25,7 @@ function step(g,n){for(let j=0;j<n;j++)g.tick(1/60)}
 function shoot(g,p){g.fire(p);for(let n=0;n<90&&g.shots.length;n++)g.shots=g.shots.filter(o=>g.updateShot(o,1/60))}
 const dmg=m=>m.max-m.hp
 for(let k=0;k<allies.length;k++)check('plant',k,allies[k][0],()=>{
- const g=unit(k),p=instant(k)?null:ally(g,k)
+ const g=unit(k),p=instant(k)?null:ally(g,k,2,k===117?1:0)
  let a=target(g),b=target(g,0,2,464),c=target(g,0,1,414),d=target(g,0,3,424)
  const f=()=>shoot(g,p),cast=()=>ok(g.place(k,2,1))
  const hp=()=>dmg(a)
@@ -147,6 +147,7 @@ for(let k=0;k<allies.length;k++)check('plant',k,allies[k][0],()=>{
  case 113:a.log=[900];f();ok(a.x===900&&a.stun&&c.stun);break
  case 114:f();ok(a.venom&&a.rust);f();ok(a.burn&&dmg(c));break
  case 115:c.k=2;f();ok(c.ground&&c.light&&c.rust);break
+ case 117:a.x=925;b.x=1145;c.x=815;d.x=825;step(g,1);ok(hp()>0&&dmg(b)>0&&dmg(c)>0&&g.terrified);g.hurt(p,1,a);ok(!c.hp&&!d.hp&&p.form==='wrath');break
  case 116:b.hp=b.max=6200;f();ok(a.debt&&b.seal&&a.share);break
  default:throw Error('Missing test')
  }

@@ -1,6 +1,15 @@
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261223-recognition',date:'2026.12.23',category:'联合体',art:'union',
+  label:'红光中的隐藏联合体',title:'谁在等你唤醒？',lead:'图鉴里，多了一张流淌着红光的卡片。',
+  notes:[
+   ['解锁十株联合体','在战斗中完成全部十种联合进化。演练模式不计入解锁。','打开「作战图鉴」的「联合体」页，可以查看两个条件的进度。'],
+   ['见证十二位魔王','在无尽挑战中遇见全部魔王，无需击杀。旧存档中的记录同样有效。','当两个条件全部满足时，战斗会暂停，直到你看完专属演出。'],
+   ['手机横屏与触控','横握手机就能放大画面。手机锁定了方向时，点「切换横屏」也能玩。','在卡片区左右滑动翻页。战斗中轻触卡片再点草格，或直接拖放。']
+  ]
+ },
+ {
   id:'20261223-lord-armor-music',date:'2026.12.23',category:'无尽挑战',art:'crown',
   label:'魔王强化与地图原声',title:'魔王权柄全面强化',lead:'五路齐射，常驻王甲。用不同物种持续合击。',
   notes:[

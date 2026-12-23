@@ -230,9 +230,9 @@ for(const m of monarchs)for(const k of allies.keys()){
  const g=game(),e=enter(g,m.id,374)
  g.spawn(0,2,490)
  if(instant(k))g.spell(k,2,1,...xy(2,1))
- else plant(g,k).timer=0
+ else plant(g,k,k===117?1:0).timer=0
  for(let i=0;i<35;i++)g.tick(1/30)
  assert([e.hp,e.x,e.shield,g.energy,...g.plants.map(p=>p.hp)].every(Number.isFinite),m.name+' + '+k)
 }
-log('OK 12 laws, 1404 plant encounter smoke tests')
+log('OK 12 laws, 1416 plant encounter smoke tests')
 fs.writeFileSync('lord.log',notes.join('\n')+'\n')

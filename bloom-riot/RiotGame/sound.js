@@ -14,6 +14,7 @@ wave/26/6 heal/32/1 drop/31/5 drum/21/3 rope/26/9 glass/22/6 sonar/25/2 swarm/26
 shear/22/9 jaw/12/4 pluck/29/3 spring/21/1 hush/28/4 rope/16/7 blast/7/0 wing/18/3 warp/17/6 thorn/11/2
 clock/26/5 void/17/8 warp/30/9 heal/26/5 hiss/13/3 reverse/31/5 wing/22/0 arc/14/4 chime/26/8 echo/22/7
 arc/21/5 thorn/19/5 heal/28/7 logic/23/6 star/28/6 honey/26/5 reverse/22/6 acid/22/5 reed/29/4 gong/20/8`)
+bloomScore.push(['divine',7,5])
 const rotScore=parseScore(`
 drum/5/2 clang/2/0 wing/18/3 motor/11/4 chant/12/5 thud/-5/2 jaw/7/9 bass/-6/3
 stone/5/3 wing/21/7 hush/12/8 clang/8/3 saw/17/8 chant/16/6 coin/18/7 slug/3/0 glass/13/2 rope/6/1 warp/12/9 acid/8/4
@@ -32,6 +33,7 @@ const motifs=[
  [[0,0,.88],[.117,-12,.82]],[[0,0,.78],[.016,7,.71]]]
 // Duration, end/start pitch ratio, resonator brightness, noise and low-frequency weight.
 const patches={
+ divine:[.54,1.005,6.4,.04,.55],
  ember:[.165,.37,2.6,.69,.22],wood:[.13,.73,2,.13,.43],honey:[.28,1.06,1.5,.025,.09],arc:[.19,.18,6,.31,.08],
  ice:[.35,.97,4.1,.1,.04],blast:[.38,.25,3.7,.91,.82],star:[.32,1.45,4.5,.09,.1],
  reed:[.14,.71,2.1,.13,.19],wing:[.23,1.42,1.9,.82,.12],slug:[.19,.22,5,.44,.8],clang:[.27,.78,5.3,.22,.35],
@@ -306,7 +308,7 @@ function soundPanel(id){
  if(!z&&!instant(k)){
   if(passive(k))options.pop()
   options.push(['受击','pHurt'])
-  for(let [i,view,title] of [[0,'','能力'],[1,'bite','撕咬'],[2,'shot','远袭']]){
+  if(k!==SLAYER)for(let [i,view,title] of [[0,'','能力'],[1,'bite','撕咬'],[2,'shot','远袭']]){
    tile('demo'+i,title,1129+i*140,824,132,45,()=>{
     exampleHurt=view;exampleStart=t;exampleId=k
    },exampleHurt===view,mint,21)

@@ -66,7 +66,7 @@ const kinds=['#ff7451','#ffcd32','#9ae84a','#45e2f5','#b8b0ff','#ff6795','#dd85f
 // The stable card IDs also identify a damage source in combat and in saved decks.
 const families=['初始','破阵','元素','时空','壁垒','因果','逻辑','生长','共生','机关','奇术','联合体']
 const palettes=['#ffae45','#ff834e','#4edbe6','#998aff','#9fdd47','#ff769d','#64cafa','#ffcf40','#5ae3a1','#dc99fa','#f5714e','#ffe272']
-const family=k=>k<7?0:1+Math.floor((k-7)/10),instant=k=>k===5||k>=97&&k<=106
+const family=k=>k<7?0:Math.min(11,1+Math.floor((k-7)/10)),instant=k=>k===5||k>=97&&k<=106
 const stats=[[1.08,39],[1.2,37],[8,32],[1.63,66],[1.69,42],[0,480],[2.53,116]]
 function card(name,tag,cost,period,power,hp,desc,cd=0){
  let id=allies.length
@@ -227,6 +227,10 @@ union('截时昙','时序断层',335,22,5.8,116,322,[27,29],3,18,110,'全场前�
 union('万毒蔷薇','焚毒爆破',385,27,2.38,98,332,[17,18,23],4,32,135,'贯穿同路四敌。无毒则叠两层毒并腐蚀，有毒则引爆毒素波及三路并点燃。')
 union('破界龙竹','破空显形',300,20,1.93,106,370,[10,8],2,10,90,'优先击落三路空军。最多揭露并碎甲三个目标，飞行者承受双倍伤害。')
 union('冥河契兰','生死公约',445,32,3.17,148,395,[48,52,53],4,48,170,'三路最强两敌共担伤害，封锁死亡技能并签下欠条。4 秒后追加期间一半伤害。')
+const SLAYER=allies.length
+card('弑神者','三相神裁',10000,20,0,1880,'占 3×3 格，全场唯一。点空地中心种植，五路死线汇聚神眼。不可升阶。',65)
+byRole[7].push(SLAYER)
+function divineReady(owned,seen){return unions.every(u=>owned.includes(u.k))&&(seen&4095)===4095}
 const recipe=k=>unions[k-unionStart]
 const recipeNames=u=>u.parents.map(i=>allies[i][0]).join(' + ')
 const recipeGoal=u=>'第 '+u.wave+' 波起  ·  '+(u.level>1?allies[u.parents[0]][0]+' 达到 2 阶':'累计击杀 '+u.kills+' 名')
@@ -246,6 +250,7 @@ defineMove('bolt','抛射爆破',[6,21])
 defineMove('bolt','蜂群出击',[84])
 defineMove('arc','雷电传导',[3,20,107])
 defineMove('wave','沿路扩散',[19,23,29,94])
+defineMove('cast','三相神裁',[SLAYER])
 defineMove('cast','空间操控',[27,28,30,33,34,113])
 defineMove('cast','范围施法',[24,31,35,36,91,95,111])
 defineMove('cast','因果术式',[47,48,49,50,51,52,53,76,116])
@@ -284,7 +289,7 @@ const noAttack=new Set(allies.map((_,i)=>i).filter(k=>passive(k)||['support','su
 // These cards apply displacement, status or a contract. The condition itself
 // resolves later via mend, death, shared damage, debt, or a hostile's own attack.
 const utility=new Set([27,28,29,30,31,35,48,49,50,52,76,89,91,94,95])
-const canOpen=k=>!instant(k)&&!noAttack.has(k)&&!utility.has(k)&&k!==113
+const canOpen=k=>!instant(k)&&!noAttack.has(k)&&!utility.has(k)&&k!==113&&k!==SLAYER
 const cycleSpeed=p=>utility.has(p.k)?(1+.15*(p.lv-1))*(p.climate??1)*(p.edict??1):1
 const tripleAim=new Set([6,8,11,20,25,31,35,49,53,76,88,89,91,107,110,111,115,116])
 const waveBoss=n=>n!==30&&n%6===5
@@ -510,6 +515,7 @@ function endlessWave(w){
 const foeY=e=>e.k===LORD?xy(e.r,0)[1]-89:mainBoss(e)?(e.group===3?342+e.r*84:e.group===2?401+(e.r-1)*114:507):xy(e.r,0)[1]-(aerial(e)?115:67)
 const distance=(a,b)=>Math.hypot(a.x-b.x,(a.r-b.r)*134)
 const totalBad=e=>['slow','burn','venom','wet','stun','silence','rust','debt','light','curse'].filter(k=>e[k]>0).length
+const occupiesRow=(p,r)=>p.r===r||p.k===SLAYER&&Math.abs(p.r-r)<=1
 const statusKeys=['slow','burn','venom','wet','stun','silence','rust','light','curse','ground','seal','haste','fuse','will','oath','share','reward','barb','weak']
 const best=(arr,fn)=>arr.reduce((a,b)=>a==null||fn(a)<fn(b)?b:a,null)
 // Biome bonuses modify the base power, not the deployment cost or attack interval.
@@ -550,6 +556,7 @@ function contactEngine(binary){
 const wasmContacts=contactEngine(new Uint8Array([/*contact-binary*/]))
 class Battle {
  constructor(n,notify=()=>{},elite=false,deck=focusPlans[n],owned=[],geoRand=Math.random,lordRand=Math.random){
+  this.divine=null;this.vortex=null
   this.contacts=wasmContacts;this.owned=owned.slice()
   this.deck=[...new Set(deck)].filter(k=>Number.isInteger(k)&&unlock(n,k,this.owned)).slice(0,7);this.lockout=0;this.rowLoss=[0,0,0,0,0];this.safe=[0,0,0,0,0];this.events=[];this.graves=[];this.sim=false;this.pulseTime=n===28?14:48;this.curseCells=[]
   this.elite=elite&&n<30;this.limit=this.elite?16:40;this.bosses=[];this.alerts=[];this.scaling=endlessStats(1)
@@ -654,10 +661,13 @@ class Battle {
   }
   if(id===8){
    for(const c of e.columns){
-    const col=this.plants.filter(p=>p.c===c&&p.hp>0)
+    // The nine occupied cells stay anchored. Rotate only the remaining rows.
+    const fixed=this.divine&&Math.abs(this.divine.c-c)<=1
+    const free=fixed?[0,1,2,3,4].filter(r=>Math.abs(r-this.divine.r)>1):null
+    const col=this.plants.filter(p=>p!==this.divine&&p.c===c&&p.hp>0)
     if(!col.some(p=>p.clean))for(const p of col){
      this.effect('pop',p.x,p.y-45,'#fc95ff')
-     p.r=(p.r+2)%5;p.y=xy(p.r,p.c)[1]
+     p.r=fixed?free[1-free.indexOf(p.r)]:(p.r+2)%5;p.y=xy(p.r,p.c)[1]
      this.effect('up',p.x,p.y-42,'#fb97ff')
     }
    }
@@ -690,10 +700,14 @@ class Battle {
   if(e.aim){
    if((e.aim.t-=dt)>0)return
    const cells=e.aim.cells
+   let struckDivine=false
    e.aim=null;e.cast=.49;e.slam=6
    for(const {r,c} of cells){
     const p=this.plantAt(r,c),[x,y]=xy(r,c)
-    if(p)this.hurt(p,enemyBite(e)*.9,e,true)
+    if(p&&(p!==this.divine||!struckDivine)){
+     if(p===this.divine)struckDivine=true
+     this.hurt(p,enemyBite(e)*.9,e,true)
+    }
     this.effect('zap',e.x,foeY(e),monarchs[e.lordId].color,.3,{ex:x,ey:y-50})
     this.effect('explode',x,y-48,monarchs[e.lordId].color,.48,{s:80})
     if(e.hp<=0)break
@@ -702,8 +716,8 @@ class Battle {
   }else if((e.slam-=dt)<=0){
    const cells=[]
    for(let r=0;r<5;r++){
-    const p=best(this.plants.filter(p=>p.hp>0&&p.r===r),p=>p.x)
-    if(p)cells.push({r,c:p.c})
+    const p=best(this.plants.filter(p=>p.hp>0&&occupiesRow(p,r)),p=>p.x)
+    if(p)cells.push({r,c:p.c+(p===this.divine?1:0)})
    }
    if(cells.length)e.aim={cells,t:1.9}
    else e.slam=.6
@@ -843,7 +857,17 @@ class Battle {
   list.sort((a,b)=>a.at-b.at)
   this.next=list;this.preview=[...new Set(list.slice(0,5).map(a=>a.r))]
  }
- plantAt(r,c){return this.plants.find(p=>p.r===r&&p.c===c)}
+ plantAt(r,c){
+  const p=this.divine
+  if(p&&Math.abs(p.r-r)<=1&&Math.abs(p.c-c)<=1)return p
+  return this.plants.find(a=>a.r===r&&a.c===c)
+ }
+ divineSpace(r,c){
+  if(this.divine||!Number.isInteger(r)||!Number.isInteger(c)||r<1||r>3||c<1||c>6)return false
+  for(let i=r-1;i<=r+1;i++)for(let j=c-1;j<=c+1;j++)
+   if(this.rocks.includes(i*8+j)||this.plantAt(i,j))return false
+  return true
+ }
  effect(kind,x,y,color,life=.48,extra={}){
   if(this.sim)return
   if(this.fx.length>=176){
@@ -877,30 +901,115 @@ class Battle {
   this.word(p.x,p.y-105,'联合进化！','#fff090')
   return true
  }
+ get terrified(){
+  const p=this.divine
+  return !!p&&(p.form==='beam'||p.form==='wrath'||p.form==='watch'&&p.age<1.5)
+ }
+ changeForm(p,form){
+  p.form=form;p.remaining=form==='watch'?0:10;p.beat=0
+  if(form==='beam'||form==='wrath')this.notice('perform',SLAYER,p.x)
+ }
+ // Divine damage goes straight to life. Only the sovereign's shared damage budget survives.
+ judgment(e,amount){
+  if(e.hp<=0)return 0
+  const paid=e.k===LORD?limitLordHit(e,amount,this.time):amount
+  if(paid<=0)return 0
+  e.hp-=paid;e.hit=.106
+  if(e.hp<=.000001){e.hp=0;e.seal=1;e.will=e.fuse=0;this.die(e,SLAYER)}
+  else this.bossThreshold(e)
+  return paid
+ }
+ flatten(p){
+  this.changeForm(p,'wrath')
+  this.notice('blastShake')
+  for(const m of this.mobs)if(m.hp>0){
+   if(m.k===LORD){
+    m.crush=10;m.sentence=m.max*.99;m.due=0
+   }else{
+    this.effect('flatten',m.x,foeY(m),'#ff5736',.74,{k:soundId(m)})
+    this.judgment(m,m.hp)
+   }
+  }
+ }
+ collapse(p){
+  this.divine=null
+  this.vortex={x:p.x,y:p.y-65,age:0}
+  this.notice('blastShake');this.notice('perform',SLAYER,p.x)
+  for(const e of this.mobs)if(e.hp>0){
+   e.infall={x:e.x,y:foeY(e)}
+   if(e.k===LORD){
+    e.crush=Math.max(e.crush||0,2)
+    e.sentence=Math.max(e.sentence||0,e.max*.18);e.due=0
+   }else if(e.alert)this.clearAlert(e.alert)
+  }
+ }
+ divineTick(dt){
+  const v=this.vortex,p=this.divine
+  if(v){
+   v.age+=dt
+   const q=Math.min(1,v.age/1.4)
+   for(const e of this.mobs)if(e.infall&&e.hp>0){
+    // Pulling a sovereign can only restore space, never drag it over the defence line.
+    const dest=e.k===LORD?Math.max(e.infall.x,v.x+92):v.x
+    e.x=e.infall.x+(dest-e.infall.x)*q*q
+    if(q===1){
+     e.infall=null
+     if(e.k!==LORD)this.judgment(e,e.hp)
+    }
+   }
+   if(v.age>=2.25)this.vortex=null
+  }
+  if(!p)return
+  if(p.form==='watch'){
+   let needed=p.hold?3:1
+   for(const e of this.mobs)if(e.hp>0&&(e.x-p.x>223||!occupiesRow(p,e.r)||mainBoss(e))){
+    if(e.k===7||e.k===LORD){needed=0;break}
+    if(--needed===0)break
+   }
+   if(needed>0)return
+   this.changeForm(p,'beam')
+  }
+  if(p.form==='beam'){
+   p.beat-=dt
+   if(p.beat<=-1e-7){
+    p.beat+=.25
+    for(const m of this.mobs)if(m.hp>0)this.judgment(m,m.max*.035)
+   }
+  }
+  p.remaining-=dt
+  if(p.remaining<1e-7)this.changeForm(p,p.form==='sleep'?'watch':'sleep')
+ }
  place(k,r,c){
+  if(k===SLAYER&&(!this.owned.includes(k)||!this.divineSpace(r,c)))return false
   if(this.result||r<0||r>4||c<0||c>7||!allies[k]||!this.deck.includes(k))return false
   const D=allies[k],bomb=instant(k)
   if(this.energy<D[2]||this.cd[k]>.001||this.rocks.includes(r*8+c)||this.plantAt(r,c)&&!bomb)return false
   if(bomb&&!this.running||!bomb&&this.plants.length>=this.limit)return false
-  this.energy-=D[2];this.cd[k]=this.running?D[3]:0
+  this.energy-=D[2];this.cd[k]=this.running||k===SLAYER?D[3]:0
   let [x,y]=xy(r,c)
   if(bomb){this.spell(k,r,c,x,y);return true}
   return this.root(k,r,c)
  }
  root(k,r,c){
+  if(k===SLAYER&&!this.divineSpace(r,c))return false
+  if(this.divine&&this.plantAt(r,c)===this.divine)return false
   const [x,y]=xy(r,c),D=allies[k]
   const boost=this.gold.includes(r*8+c)?1.5:1
   this.plants.push({k,c,r,x,y,id:this.uid++,hits:0,shield:0,muted:0,poison:0,clean:0,insured:0,fast:0,blockHeal:0,absorbed:0,charges:3,hp:D[4],max:D[4],lv:1,timer:[2,67,68,69,70,74,75,112].includes(k)?stats[k][0]*.82:.15,age:0,hit:0,recoil:0,boost,climate:affinity(this.region,k),spent:D[2]})
+  if(k===SLAYER){
+   this.divine=this.plants.at(-1);this.changeForm(this.divine,'watch')
+   this.notice('blastShake')
+  }
   this.effect('pop',x,y-26,kinds[k]);this.notice('plant',k,x);return true
  }
- price(p){return Math.round(allies[p.k][2]*(p.lv===1?.85:1.25)/5)*5}
+ price(p){if(p.k===SLAYER)return Infinity;return Math.round(allies[p.k][2]*(p.lv===1?.85:1.25)/5)*5}
  upgrade(p){
-  if(!this.plants.includes(p)||p.lv>=3||this.energy<this.price(p))return false
+  if(p.k===SLAYER||!this.plants.includes(p)||p.lv>=3||this.energy<this.price(p))return false
   let cost=this.price(p);this.energy-=cost;p.spent+=cost;p.lv++;p.max=Math.floor(p.max*1.55);p.hp=p.max;p.timer*=.6
   this.effect('up',p.x,p.y-66,'#ffeb43',.75);this.notice('up');return true
  }
  refund(){return 0}
- sell(p){if(this.plants.includes(p)){this.plants.splice(this.plants.indexOf(p),1);this.notice('plant')}}
+ sell(p){if(this.plants.includes(p)){if(p===this.divine)this.divine=null;this.plants.splice(this.plants.indexOf(p),1);this.notice('plant')}}
  clear(index){if(this.rocks.includes(index)&&this.energy>=35){this.energy-=35;this.rocks.splice(this.rocks.indexOf(index),1);this.curseCells=this.curseCells.filter(i=>i!==index);this.notice('boom');return true}return false}
  ult(){
   if(!this.running||this.rageIce>0||this.lockout>0||this.rage<100||this.result)return false
@@ -1002,7 +1111,7 @@ class Battle {
  clean(p,d){p.muted=p.poison=p.blockHeal=0;p.clean=d}
  disable(p,d){if(p&&p.clean<=0){p.muted=d;this.word(p.x,p.y-56,'封技','#e4b3ff')}}
  hit(e,d,k,echo=false,origin=this.firing,scaled=echo){
-  if(!e||e.hp<=0||d<=0)return
+  if(!e||e.hp<=0||d<=0||e.infall&&e.k!==LORD)return
   // Shared hits and settled debt already include the original plant's scaling.
   if(!scaled&&k>=0)d*=this.scaling.plant
   let before=d
@@ -1067,15 +1176,18 @@ class Battle {
     e.returned=(e.returned||0)+1;e.hp=(ferried?(e.returned===1?.9:.6):.49)*e.max;e.revive=false;this.push(e,158);this.word(e.x,foeY(e),'再生','#90ffbf');return
    }
    this.die(e,k)
-  }else if(mainBoss(e)&&e.hp<=e.max*.5&&!e.phase){
-   e.phase=1;e.ward=2.6;e.ability=.3
-   for(let i=0;i<(this.n===30?2:2+Math.floor(this.ch*.6));i++)this.spawn([0,14,12,29,26,27][e.form],(i*2+this.wave)%5)
-   this.notice('phase')
-  }
+  }else this.bossThreshold(e)
   if(!echo&&e.share>0&&e.partner?.hp>0)this.hit(e.partner,d*.45,e.shareSource??52,true)
   if(e.k===16&&e.hp>0&&!e.rust&&!e.silence&&(!((e.reflect=(e.reflect||0)+1)%3))){
    const p=origin?.k===k?(origin.hp>0&&this.plants.includes(origin)?origin:null):this.plants.find(p=>p.k===k&&p.hp>0)
    if(p)this.hurt(p,56,null,true)
+  }
+ }
+ bossThreshold(e){
+  if(mainBoss(e)&&e.hp<=e.max*.5&&!e.phase){
+   e.phase=1;e.ward=2.6;e.ability=.3
+   for(let i=0;i<(this.n===30?2:2+Math.floor(this.ch*.6));i++)this.spawn([0,14,12,29,26,27][e.form],(i*2+this.wave)%5)
+   this.notice('phase')
   }
  }
  die(e,k){
@@ -1089,10 +1201,10 @@ class Battle {
   const drop=e.k===LORD?175:this.levy(Math.round((e.tiny?4:foes[e.k][4])*(1-.103*this.ch))+(k===71?13:0)+(e.reward?21:0))
   this.energy+=drop;this.kills++;this.graves[e.r]={at:this.time,x:e.x}
   if(!this.rageIce)this.rage=clamp(this.rage+(e.tiny?2:Math.max(4,10-this.ch*1.45)),0,100)
-  this.effect(e.k===7?'explode':'fade',e.x,y,kinds[k]||'#ffcc5a',mainBoss(e)?1.16:.31,{s:mainBoss(e)?269:e.marching?102:58})
+  if(k!==SLAYER||!this.vortex&&this.divine?.form!=='wrath')this.effect(e.k===7?'explode':'fade',e.x,y,kinds[k]||'#ffcc5a',mainBoss(e)?1.16:.31,{s:mainBoss(e)?269:e.marching?102:58})
   if(e.k===LORD)this.effect('explode',e.x,y,monarchs[e.lordId].color,.69,{s:154})
-  else this.effect('dead',e.x,y,'#ffaf23',.49,{k:e.k,tiny:e.tiny})
-  this.word(e.x,y-33,'+'+drop,'#fff162')
+  else if(k!==SLAYER)this.effect('dead',e.x,y,'#ffaf23',.49,{k:e.k,tiny:e.tiny})
+  if(k!==SLAYER||!this.vortex)this.word(e.x,y-33,'+'+drop,'#fff162')
   if(!e.seal){
    if(e.k===6)for(let j=0;j<2;j++)this.spawn(0,e.r,e.x+42*j,true)
    if(e.k===20)for(let p of this.plants)if(distance(p,e)<240)this.hurt(p,174,null,true)
@@ -1109,6 +1221,10 @@ class Battle {
  }
  hurt(p,d,e=null,remote=false){
   if(!p||p.hp<=0)return
+  if(p===this.divine&&(e||remote)&&d>0){
+   if(p.form==='watch'||p.form==='beam')this.flatten(p)
+   if(p.form==='wrath')return
+  }
   d*=this.scaling.attack
   if(e&&!remote&&this.royalGuard(e))d*=3
   if(remote&&this.plants.some(q=>q.hp>0&&q.k===44&&Math.abs(q.c-p.c)<=1&&Math.abs(q.r-p.r)<=1))d*=.4
@@ -1124,13 +1240,13 @@ class Battle {
    this.effect('bruise',p.x,p.y-57,kinds[p.k],.4,{k:p.k,kindHit:p.wound,dir:p.hurtDir,force:p.shock})
    if(!poison)this.notice('pHurt',p.k,p.x)
   }
-  if(bite&&p.k===1){
+  if(bite&&!this.terrified&&p.k===1){
    this.notice('perform',1,p.x)
    this.effect('swing',p.x,p.y-52,kinds[1],.245,{k:1,dx:148})
    const powerHit=stats[1][1]*power(p)
    for(const m of this.mobs)if(m.hp>0&&m.r===p.r&&!aerial(m)&&!this.hidden(m)&&m.x>=p.x-41&&m.x<=p.x+action(1).reach)this.hit(m,powerHit,1,false,p)
   }
-  if(bite&&d>0&&(p.k===108||p.k===37)){
+  if(bite&&!this.terrified&&d>0&&(p.k===108||p.k===37)){
    this.notice('perform',p.k,p.x)
    this.hit(e,d*(p.k===108?1.44:.74)*power(p),p.k,false,p)
   }
@@ -1139,6 +1255,7 @@ class Battle {
   if(p.hp>0)return
   if(p.insured>0){p.insured=0;p.hp=p.max*.5;this.word(p.x,p.y-75,'免死');return}
   if(p.k===46&&!p.used){p.used=true;p.hp=p.max;if(e&&!remote)this.push(e,146);return}
+  if(p===this.divine)this.collapse(p)
   this.devour(p.x,p.y-50)
   this.effect('pop',p.x,p.y-52,'#fe5867');this.loss++;this.rowLoss[p.r]++;this.notice('lost')
   if(p.k===40)for(let m of this.area(p.x,p.r))this.stop(m,3.2)
@@ -1188,6 +1305,7 @@ class Battle {
  }
  hidden(e){return !e.light&&((e.k===10&&e.x>548)||(e.k===8&&e.x>739&&!e.ground))}
  fire(p){
+  if(p.k===SLAYER||this.terrified)return
   if(passive(p.k)||instant(p.k))return
   this.firing=p;this.act(p);this.firing=null
   if(p.timer<=.2){p.recoil=0;return}
@@ -1432,7 +1550,7 @@ class Battle {
  enemyCast(e){
   const {k,r,x}=e,group=this.area(x,r,266).filter(m=>m!==e&&ordinary(m))
   const plants=this.plants.filter(p=>p.hp>0)
-  const row=plants.filter(a=>a.r===r),decoy=plants.find(p=>p.k===41)
+  const row=plants.filter(a=>occupiesRow(a,r)),decoy=plants.find(p=>p.k===41)
   const attack=(p,amount)=>{if(p){this.effect('zap',x,foeY(e),'#ff6767',.26,{ex:p.x,ey:p.y-64});this.hurt(p,amount,null,true)}}
   e.ability=5.6
   if(e.oath){this.hit(e,204,56);if(e.hp<=0)return}
@@ -1456,7 +1574,7 @@ class Battle {
    case 15:attack(decoy||best(row,p=>-p.x),94);break
    case 17:{let a=group.find(m=>m.x>x&&!aerial(m));if(a){a.x=Math.max(124,x-158);this.stop(a,.41)}break}
    case 18:{let choices=[r-1,r+1].filter(i=>i>=0&&i<5)
-    e.r=best(choices,i=>-plants.filter(p=>p.r===i).length);break}
+    e.r=best(choices,i=>-plants.filter(p=>occupiesRow(p,i)).length);break}
    case 19:{const a=best(plants,p=>plants.filter(m=>distance(m,p)<205).length)
     if(a)for(let p of plants)if(distance(p,a)<205&&!p.clean){p.poison=4.7;this.effect('pop',p.x,p.y-39,'#99ff4a')}break}
    case 23:{let h=this.graves[r];if(!e.seal&&h&&this.time-h.at<14){this.spawn(0,r,Math.max(530,h.x),true);this.graves[r]=null}break}
@@ -1518,7 +1636,8 @@ class Battle {
   this.notice('zAttack',soundId(e),e.x)
   e.punch=.47
   for(let p of this.plants){
-   if(f===2?p.x!==x:p.r!==r||f!==3&&Math.abs(p.x-x)>180)continue
+   const extra=p===this.divine?146:0
+   if(f===2?Math.abs(p.x-x)>extra:!occupiesRow(p,r)||f!==3&&Math.abs(p.x-x)>180+extra)continue
    if(f===2)this.disable(p,3.5)
    if(f===3)this.disable(p,4.2)
    if(f===5&&!p.clean)p.poison=6
@@ -1531,6 +1650,14 @@ class Battle {
  }
  move(e,dt,blocker=-1){
   if(e.hp<=0)return
+  if(e.infall&&e.k!==LORD)return
+  if(e.crush>0)e.crush=e.crush<=dt+1e-7?0:e.crush-dt
+  if(e.sentence>0&&(e.due-=dt)<=0){
+   e.due+=.2
+   e.sentence-=this.judgment(e,Math.min(e.sentence,e.max*royalHitCap))
+   if(e.sentence<1e-7)e.sentence=0
+   if(e.hp<=0)return
+  }
   const oldX=e.x,oldR=e.r
   e.age+=dt;e.hit=Math.max(0,e.hit-dt);e.bite-=dt;e.punch=Math.max(0,e.punch-dt)
   for(let a of statusKeys)if(e[a])e[a]=Math.max(0,e[a]-dt)
@@ -1564,7 +1691,10 @@ class Battle {
   if(e.hp<=0)return
   let p=null
   if(!aerial(e)&&!this.hidden(e)){
-   if(blocker===-1||e.x!==oldX||e.r!==oldR)p=this.plants.find(a=>a.hp>0&&a.r===e.r&&e.x-a.x<=77&&e.x-a.x>=-32)
+   // The Wasm sweep indexes single-cell centres. Resolve the other eight cells here.
+   const giant=this.divine
+   if(giant&&occupiesRow(giant,e.r)&&e.x-giant.x<=223&&e.x-giant.x>=-178)p=giant
+   else if(blocker===-1||e.x!==oldX||e.r!==oldR)p=this.plants.find(a=>a.hp>0&&a.r===e.r&&e.x-a.x<=77&&e.x-a.x>=-32)
    else if(blocker&&this.plants[blocker-1]?.hp>0)p=this.plants[blocker-1]
   }
   if(p){
@@ -1573,6 +1703,7 @@ class Battle {
    let speed=e.v*(e.slow>0?.52:1)*(this.howling?1.43:1)*(e.haste?1.42:1)*(this.mod==='rage'&&e.hp<e.max*.5?1.4:1)
    if(e.k===LORD)speed*=(1+.08*e.feast)*(e.slow?.85/.52:1)
    if(this.royalGuard(e))speed*=1.5
+   if(e.crush>0)speed=e.v*.01
    e.x-=speed*dt;e.walk+=speed*dt*.16
    if(e.x<111){
     if(e.k===LORD){this.lordBreach(e);return}
@@ -1631,11 +1762,13 @@ class Battle {
    if(e){this.hit(e,o.d,36,false,o.source)}
   }
   if(this.lord)this.refreshLaw()
+  if(this.divine||this.vortex)this.divineTick(dt)
+  const afraid=this.terrified
   for(let p of this.plants){
    for(let a of ['hit','recoil','clean','muted','poison','insured','fast','blockHeal'])if(p[a])p[a]=Math.max(0,p[a]-dt)
    p.age+=dt
    if(p.poison)this.hurt(p,dt*17)
-   if(p.hp<=0||p.suppressed||passive(p.k)||p.muted>0||p.c===this.freeze&&this.buff<=0&&!p.clean&&!(this.region===3&&p.climate>1))continue
+   if(p===this.divine||afraid||p.hp<=0||p.suppressed||passive(p.k)||p.muted>0||p.c===this.freeze&&this.buff<=0&&!p.clean&&!(this.region===3&&p.climate>1))continue
    p.timer-=dt*cycleSpeed(p)*(this.buff>0&&!noAttack.has(p.k)?1.9:1)*(p.fast?1+p.bonus:1)
    if(p.timer<=0){this.fire(p);if(p.timer<=0)p.timer=.12}
   }
@@ -1663,10 +1796,10 @@ class Battle {
     }
     return
    }
-   if(!this.mobs.length&&this.wave===this.def[4]){this.result='win';return}
+   if(!this.mobs.length&&this.wave===this.def[4]&&!this.vortex){this.result='win';return}
    if(this.wave<this.def[4]&&!this.boss&&(this.waveTime>=this.due||(!this.mobs.length&&this.waveTime>=this.last+3)))this.startWave()
   }
  }
 }
-if(typeof module!=='undefined')module.exports={Battle,LORD,monarchs,lordStats,lordTypes,royalArmor,royalHitCap,royalSecondCap,ROUND_SIZE,roundOf,waveOf,waveLabel,endlessStats,endlessWave,stages,allies,foes,unlock,xy,stats,family,focusPlans,canOpen,instant,threats,bossNames,bossTips,power,unions,unionStart,recipe,recipeGoal,recipeNames,byRole,byThreat,roleOf,enemyRole,families,plantRoles,enemyRoles,startingEnergy,chapters,habitats,affinity,explosionRadii,contactEngine,action,isBolt,passive,utility,cycleSpeed}
+if(typeof module!=='undefined')module.exports={Battle,SLAYER,divineReady,LORD,monarchs,lordStats,lordTypes,royalArmor,royalHitCap,royalSecondCap,ROUND_SIZE,roundOf,waveOf,waveLabel,endlessStats,endlessWave,stages,allies,foes,unlock,xy,stats,family,focusPlans,canOpen,instant,threats,bossNames,bossTips,power,unions,unionStart,recipe,recipeGoal,recipeNames,byRole,byThreat,roleOf,enemyRole,families,plantRoles,enemyRoles,startingEnergy,chapters,habitats,affinity,explosionRadii,contactEngine,action,isBolt,passive,utility,cycleSpeed}
 

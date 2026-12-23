@@ -150,9 +150,10 @@ function entrance(g){
     const [x,y]=xy(j,col)
     rect(x-71,y-94,142,111,12,(j+col)%2?'#18372721':'#e6ffdd18','#ffffff66',2)
     const p=g.plantAt(j,col)
-    if(p)gardenActor(p.k,x,y,.72+p.lv*.03,t+j*.4)
+    if(p&&p!==g.divine)gardenActor(p.k,x,y,.72+p.lv*.03,t+j*.4)
    }
   }
+  if(g.divine)giantIris(g.divine)
   let bosses=g.n===30?g.roundPlan.at(-1).filter(a=>a.k===7&&!a.marching).map(soundId):e.ids.filter(isBoss).slice(0,1),ids=e.ids.filter(k=>!isBoss(k))
   if(!ids.length)ids=[0]
   trans(()=>{

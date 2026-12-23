@@ -13,6 +13,7 @@ steel/dagger/刃 fang/net/落 thorn/web/缚 wing/spring/弹 sound/sack/禁 chain
 time/clock/停 void/erase/零 wing/sign/转 light/nurse/春 flame/fuse/燃 time/rewind/新 wing/out/逐 arc/storm/罚 void/ghost/安 prism/mirror/返
 arc/storm/潮 thorn/thorns/棘 seal/heart/命 logic/tri/证 frost/moon/星 light/sun/昼 time/clock/溯 venom/flask/焚 pierce/harpoon/破 chain/chain/冥
 `).trim().split(/\s+/).map(v=>v.split('/'))
+signatures.push(['light','judgment','裁'])
 const materials={
  flame:'#ff8333',thorn:'#96df59',light:'#f6f683',arc:'#8df8ff',frost:'#88dcff',star:'#ffaeeb',pierce:'#effe91',wing:'#c7ffe2',
  steel:'#ffc266',prism:'#ffa8fc',venom:'#a1ff48',water:'#58cfff',time:'#ffe08a',void:'#bb92ff',sound:'#61fff5',fang:'#ff9771',
@@ -173,6 +174,7 @@ steel jaw thread spring pulse steel coal feather void bark
 time petal rind bark ember time bark bolt glow shard
 bolt quill petal rune shard nectar time acid bark chain
 `).trim().split(/\s+/)
+shells.push('glow')
 const shellsTint={ember:'#ff7234',quill:'#b6dc52',nectar:'#ffcf48',bolt:'#54ebff',shard:'#9befff',star:'#ffb9fa',
  bark:'#d49b61',feather:'#cdfff2',steel:'#ffc583',leaf:'#91ef67',vine:'#60cf95',acid:'#d0ff4c',splash:'#4bd0ff',
  coal:'#ff5944',time:'#ffdd83',glow:'#fff580',void:'#bb8dff',pulse:'#98ffff',bubble:'#6befff',jaw:'#ffe3aa',
@@ -321,6 +323,7 @@ if(typeof module!=='undefined')module.exports={signatures,materials,shells,shell
 
 let exampleStart=0,exampleId=-1,exampleHurt=''
 function combatExample(k){
+ if(k===SLAYER)return divineExample()
  if(exampleId!==k){exampleId=k;exampleStart=t}
  const {mode,label,reach}=action(k),kind=instant(k)?'':exampleHurt
  const receive=!!kind||passive(k),shot=kind==='shot'||(!kind&&[41,44].includes(k))
