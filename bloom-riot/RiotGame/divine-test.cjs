@@ -13,7 +13,7 @@ assert(!new Battle(30,()=>{},false,[S],fused).deck.includes(S))
 const rng=()=>.45
 const game=()=>{
  const g=new Battle(30,()=>{},false,[S,0,1,2,3,4,5],[S,...fused],rng,rng)
- g.rocks=[];g.gold=[];g.launch();g.queue=[{at:999,k:0,r:2}];g.energy=24000;g.mod='plain'
+ g.rocks=[];g.gold=[];g.launch();g.queue=[{at:999,k:0,r:2}];g.energy=15000;g.mod='plain'
  assert(g.place(S,2,2));assert.equal(g.energy,14000);assert.equal(g.cd[S],65)
  return g
 }
@@ -31,10 +31,10 @@ const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
  const h=resume(g)
  assert(h.plantAt(3,3)===h.divine&&h.plantAt(1,1)===h.divine)
  g.sell(p);g.cd[S]=0
- g.energy=9999;assert(!g.place(S,2,2));g.energy++
+ g.energy=999;assert(!g.place(S,2,2));g.energy++
  for(const [r,c] of [[0,1],[4,4],[1,7],[2,0]])assert(!g.place(S,r,c))
  g.rocks=[9];assert(!g.place(S,2,2));g.rocks=[]
- g.root(1,3,3);assert(!g.place(S,2,2));assert.equal(g.energy,10000)
+ g.root(1,3,3);assert(!g.place(S,2,2));assert.equal(g.energy,1000)
  assert(g.place(S,3,6));assert.equal(g.energy,0)
  assert.equal(g.plantAt(4,7),g.divine)
 }
@@ -135,5 +135,5 @@ const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
  assert.equal(h.divine,null);assert.equal(h.vortex,null)
  h.owned.push(S);h.deck.push(S);assert(h.place(S,1,1))
 }
-const report='OK divine gates, 3x3, 10000, no upgrades, five beams, collision, column law, one per board, fear, hold, true damage, 10s phases, flatten, royal caps, death, sale, resume and legacy save'
+const report='OK divine gates, 3x3, 1000, no upgrades, five beams, collision, column law, one per board, fear, hold, true damage, 10s phases, flatten, royal caps, death, sale, resume and legacy save'
 console.log(report);fs.writeFileSync('divine.log',report+'\n')

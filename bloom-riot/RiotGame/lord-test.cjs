@@ -21,26 +21,27 @@ assert.equal(monarchs.length,12)
 for(const key of ['name','law','color'])assert.equal(new Set(monarchs.map(m=>m[key])).size,12)
 for(let n=0;n<30;n++)for(const elite of [false,true]){
  const g=new Battle(n,()=>{},elite)
- g.launch();assert(!g.omen&&!g.lordPlan&&!enter(g,0))
+ g.launch();assert(!g.omen&&!g.lordPlans.length&&!enter(g,0))
 }
 {
  // Sweep fixed percentiles, including the exact cutoff. Starting a new round
  // or changing a deck cannot draw again for a round already prepared.
- for(const [round,pct] of [[1,0],[2,0],[3,0],[4,0],[5,0],[6,20],[7,40],[8,60],[9,80],[10,100],[11,100],[15,100],[20,100],[21,100],[101,100]]){
+ for(const [round,pct] of [[1,0],[2,0],[3,0],[4,0],[5,0],[6,20],[7,40],[8,60],[9,80],[10,100],[11,100],[15,100],[16,100],[20,100],[21,100],[101,100]]){
   assert.equal(lordChance(round),pct/100)
   let hits=0
   for(let i=0;i<100;i++){
    let draws=0
    const g=new Battle(30,()=>{},false,undefined,[],rng(1),()=>{draws++;return i/100})
    g.wave=(round-1)*5;g.prepare()
-   const plan=g.lordPlan,before=draws
+   const plans=g.lordPlans,plan=plans[0],before=draws
    assert.equal(!!plan,i<pct)
    if(plan)hits++
    else assert.equal(g.lordBag.length,0)
-   assert.equal(draws,plan?14+Number(pct<100):Number(pct>0))
+   if(round<16)assert.equal(draws,plan?14+Number(pct<100):Number(pct>0))
+   else assert.equal(plans.length,(round<=20?1:2)+Number(i>=50))
    assert(g.changeDeck([0,1,2,3,4,5,6]))
    g.prepare();g.prepare()
-   assert.equal(g.lordPlan,plan);assert.equal(draws,before)
+   assert.equal(g.lordPlans,plans);assert.equal(draws,before)
   }
   assert.equal(hits,pct)
  }
@@ -51,38 +52,101 @@ for(let n=0;n<30;n++)for(const elite of [false,true]){
  const seen=[],rows=new Set(),waves=new Set()
  let expected=0
  for(let round=1;round<=120;round++){
-  const plan=g.lordPlan
-  if(round<=5)assert.equal(plan,null)
-  if(round>=10)assert(plan)
-  if(plan)expected++
+  const plans=g.lordPlans
+  if(round<=5)assert(!plans.length)
+  if(round>=10)assert(plans.length)
+  if(round<=15)assert(plans.length<=1)
+  else if(round<=20)assert([1,2].includes(plans.length))
+  else assert([2,3].includes(plans.length))
+  assert.equal(new Set(plans.map(p=>p.lordId)).size,plans.length)
+  assert.equal(new Set(plans.map(p=>p.r)).size,plans.length)
+  expected+=plans.length
   assert(!g.omen&&!enter(g,7))
-  g.prepare();assert.equal(g.lordPlan,plan)
+  g.prepare();assert.equal(g.lordPlans,plans)
   assert(!g.roundPlan.flat().some(e=>e.k===LORD))
   g.launch()
   for(let wave=1;wave<=5;wave++){
    assert.equal(g.waveInRound,wave)
    const entries=g.queue.filter(e=>e.k===LORD)
-   assert.equal(entries.length,Number(g.wave===plan?.wave))
+   assert.deepEqual(entries,plans.filter(p=>g.wave===p.wave))
    assert.equal(g.omen,entries[0]??null)
-   g.queue=entries
-   if(entries.length){
+   g.queue=entries.slice()
+   for(const [i,plan] of entries.entries()){
     assert.equal(g.omen,plan)
     assert(wave>=2&&wave<=4)
+    if(i)assert(plan.at-entries[i-1].at>=3)
     rows.add(plan.r);waves.add(wave)
     g.waveTime=plan.at-.01;g.tick(.02)
-    const e=g.lord
-    assert(e&&e.lordId===plan.lordId&&!g.omen&&!g.boss)
+    const e=g.lords[i]
+    assert(e&&e.lordId===plan.lordId&&!g.boss)
     assert.notEqual(e.lordId,seen.at(-1))
     seen.push(e.lordId)
-    assert(!enter(g,0));kill(g,e);g.mobs=[];assert(!g.lord&&!enter(g,3))
+    if(seen.length%12===0)assert.equal(new Set(seen.slice(-12)).size,12)
+    assert(!enter(g,e.lordId))
    }
-   g.rest=1.59;g.tick(.02)
+   assert(!g.omen)
+   for(const e of [...g.lords]){
+    kill(g,e)
+    assert(!g.law(e.lordId)&&!enter(g,e.lordId))
+   }
+   assert(!g.lord)
+   g.mobs=[];g.rest=1.59;g.tick(.02)
   }
   assert(g.between&&!g.running);assert.equal(seen.length,expected)
-  if(plan&&seen.length%12===0)assert.equal(new Set(seen.slice(-12)).size,12)
  }
  assert.equal(rows.size,5);assert.equal(waves.size,3)
- log('OK 60 campaign exclusions, 120 rounds, 600 waves, shuffled by encounter, no duplicate encounters')
+ log('OK 60 campaign exclusions, 120 rounds, 600 waves, shuffled groups, no duplicate encounters')
+}
+// Exercise every unordered party. The middle lord exits first, so the
+// remaining two must keep their powers, their damage budgets and their aim.
+{
+ let groups=0
+ for(let a=0;a<10;a++)for(let b=a+1;b<11;b++)for(let c=b+1;c<12;c++){
+  const g=game();g.wave=102
+  const p=plant(g,0,0),q=plant(g,0,1)
+  const group=[a,b,c].map((id,i)=>g.spawn(LORD,2*i,1400,false,{lordId:id}))
+  const [left,mid,right]=group
+  assert(!enter(g,8)&&g.lords.length===3)
+  for(const e of group){
+   assert(g.law(e.lordId));e.slam=0;g.move(e,.01)
+   assert(e.aim)
+   near(g.judgment(e,e.max),e.max*.02)
+  }
+  const kills=g.kills,energy=g.energy
+  mid.x=110;g.move(mid,.02)
+  assert(!mid.hp&&!mid.aim&&!g.law(b)&&g.law(a)&&g.law(c))
+  assert.equal(g.hp,2);assert.equal(g.kills,kills);assert.equal(g.energy,energy)
+  assert(left.aim&&right.aim&&g.lords.length===2&&!enter(g,b))
+  assert.equal(!!q.suppressed,g.law(7));assert.equal(!!p.fate,g.law(0))
+  for(const e of [left,right]){
+   near(e.taken,e.max*.02)
+   assert.equal(g.holder(e.lordId),e)
+   e.x=110
+  }
+  g.tick(.02)
+  assert(g.hp===0&&g.invader===c&&g.invaderRow===4&&!g.lord&&g.result==='lose')
+  groups++
+ }
+ assert.equal(groups,220)
+ log('OK 220 lord trios, independent caps, aim, laws, same-frame breaches and last heart')
+}
+{
+ const g=game();g.wave=102
+ const carrier=enter(g,2),debt=enter(g,5),mother=enter(g,6)
+ const p=plant(g,2);p.hp-=50;mother.hp-=1000
+ const hp=mother.hp
+ near(g.levy(100),20);near(debt.shield,4800);near(carrier.shield,0)
+ g.heal(p,20);near(mother.hp-hp,320);near(carrier.max,carrier.hp)
+ g.lordBreach(debt);near(g.levy(100),100)
+ assert(g.law(2)&&g.law(6))
+}
+{
+ const g=game();g.wave=102
+ const first=enter(g,2),feast=enter(g,1),scale=enter(g,10)
+ g.devour(0,0);assert.equal(feast.feast,1);assert.equal(first.feast,0)
+ g.hit(first,100,0);near(first.max-first.hp,4)
+ g.hit(scale,100,0);near(scale.max-scale.hp,.2)
+ kill(g,first);assert(!g.law(2)&&g.law(1)&&g.law(10))
 }
 // Compare the entire roster against the strongest individual boss at the end of the same round.
 for(let round=1;round<=100;round++){
@@ -239,7 +303,7 @@ const scenarios=[
   g.pulseLaw(e);near(e.x,954);near(p.timer,2.15)
   e.silence=3;g.pulseLaw(e);near(e.x,808)
   e.x=245;e.pulse=.01;g.safe[2]=10;g.tick(.02)
-  assert.equal(g.invader,11);assert.equal(g.hp,3);assert.equal(g.result,'lose')
+  assert.equal(g.invader,null);assert.equal(g.hp,2);assert(!g.result&&!g.lord&&!g.law(11))
  }
 ]
 for(const m of monarchs){
@@ -251,8 +315,13 @@ for(const m of monarchs){
  g.move(e,1.91);assert(g.plants.every(p=>p.hp<1e5)&&!e.aim)
  const p=g.plants[2],hp=p.hp;e.x=p.x+60;g.move(e,.02);assert(p.hp<hp)
  e.x=111;g.safe[2]=10;g.move(e,.1)
- assert.equal(g.result,'lose');assert.equal(g.invader,m.id);assert(!g.running&&g.hp===3)
- log('OK '+m.name+' / '+m.law+', five-lane cast, contact, fatal breach')
+ assert(!g.result&&!g.lord&&g.running&&g.hp===2&&e.hp===0)
+ g.move(e,.1);assert.equal(g.hp,2)
+ const last=game();last.hp=1
+ const final=enter(last,m.id,110);last.tick(.02)
+ assert.equal(last.result,'lose');assert.equal(last.invader,m.id)
+ assert.equal(last.invaderRow,final.r);assert(!last.running&&!last.hp)
+ log('OK '+m.name+' / '+m.law+', five-lane cast, contact, one-heart breach and final defeat')
 }
 for(const m of monarchs)for(const k of allies.keys()){
  const g=game(),e=enter(g,m.id,374)

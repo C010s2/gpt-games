@@ -85,6 +85,19 @@ for(const k of [0,1,7,11,26,LORD]){
  g.root(0,1,0);const plant=g.plants[0]
  g.hurt(plant,100,e);near(plant.max-plant.hp,10*g.scaling.attack)
 }
+{
+ // A released Slayer erases every live authority, even those at their damage cap.
+ const g=start();g.wave=102
+ const kings=[5,9,10].map((lordId,i)=>g.spawn(LORD,2*i,1220,false,{lordId}))
+ for(const e of kings)g.judgment(e,e.max)
+ free(g);step(g,85)
+ const h=restore(g)
+ assert.equal(h.lords.length,3)
+ step(h,330)
+ assert(!h.lord&&!h.mobs.length&&h.terminus&&h.hp===3)
+ near(h.levy(50),50)
+ assert(!h.spawn(LORD,0,1200,false,{lordId:1}))
+}
 // Pair each enemy with its ordinary spawn on the same wave and with the same RNG.
 for(const [k,lordId] of [...foes.map((_,k)=>[k]),...monarchs.map((_,i)=>[LORD,i])]){
  const g=start(),base=start()

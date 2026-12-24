@@ -38,21 +38,21 @@ function compare(g,h,frames){
  const g=start(5)
  g.root(0,2,0);g.launch();g.queue=[];g.tick(1/60)
  const h=roundTrip(g)
- assert(h.between&&!h.running&&!g.lordPlan&&!h.lordPlan)
+ assert(h.between&&!h.running&&!g.lordPlans.length&&!h.lordPlans.length)
  g.launch();h.launch();compare(g,h,70)
 }
 // Reload a hit and a miss with a different RNG. Neither may be rerolled.
 for(const wave of [26,31,36,41,46,51]){
  const g=start(wave),saved=encode(g)
  const h=restoreBattle(JSON.parse(saved),()=>{},fixed,()=>{throw Error('rerolled on resume')})
- assert.equal(!!h.lordPlan,wave>=31)
+ assert.equal(!!h.lordPlans.length,wave>=31)
  h.prepare();h.launch()
- assert.equal(h.lordPlan?.wave,g.lordPlan?.wave)
+ assert.equal(h.lordPlans[0]?.wave,g.lordPlans[0]?.wave)
 }
 for(const [wave,expect] of [[23,false],[28,false],[33,true],[48,true]]){
  const g=start(wave)
  const plan={k:LORD,lordId:5,r:2,at:5,wave}
- g.lordPlan=plan;g.lordBag=[8,2,6]
+ g.lordPlans=[plan];g.lordBag=[8,2,6]
  g.launch();g.queue=[plan,{k:0,r:0,at:99}]
  delete g.lastLordId
  const h=restoreBattle(JSON.parse(encode(g)),()=>{},fixed,fixed)
@@ -64,7 +64,7 @@ for(const [wave,expect] of [[23,false],[28,false],[33,true],[48,true]]){
 }
 for(const m of monarchs){
  const g=start(48)
- g.lordPlan={k:LORD,lordId:m.id,r:2,at:5,wave:48}
+ g.lordPlans=[{k:LORD,lordId:m.id,r:2,at:5,wave:48}]
  for(const k of [0,36,52,23,2,1])g.root(k,2,g.plants.length)
  g.launch();g.queue=[g.omen];g.waveTime=4.95
  const pending=roundTrip(g)
@@ -116,5 +116,39 @@ for(const m of monarchs){
  assert(live.aim.cells[0].c===3&&live.aim.t===1.65&&live.wounds.length===0)
  compare(migrated,roundTrip(migrated),150)
 }
-const note='OK resume: preparation, wave gap, intermission, 12 omens, stable odds and old queue migration, active laws, links, shots, delayed hits, simultaneous alerts, rolling damage cap, legacy migration, deterministic continuation'
+{
+ const g=start(102)
+ g.lordPlans=[0,7,8].map((lordId,i)=>({k:LORD,lordId,r:2*i,wave:102,at:5+3*i}))
+ g.launch();g.queue=g.lordPlans.slice()
+ g.waveTime=5;g.tick(.01)
+ const single=roundTrip(g)
+ assert(single.law(0)&&single.omen===single.queue[0])
+ single.waveTime=8;single.tick(.01)
+ const pair=roundTrip(single)
+ assert(pair.law(0)&&pair.law(7)&&pair.omen===pair.queue[0])
+ pair.lordBreach(pair.lord);pair.tick(.01)
+ const after=roundTrip(pair)
+ assert(!after.law(0)&&after.law(7)&&after.hp===2&&after.omen===after.queue[0])
+ after.waveTime=11;after.tick(.01)
+ assert(after.law(7)&&after.law(8)&&!after.omen)
+ assert(!after.spawn(LORD,0,1520,false,{lordId:0}))
+ compare(after,roundTrip(after),120)
+}
+{
+ // Single-lord saves had direct references instead of lists.
+ const g=start(48)
+ g.lordPlans=[{k:LORD,lordId:8,r:2,at:5,wave:48}];g.launch();g.queue=[g.omen]
+ for(const live of [false,true]){
+  if(live){g.waveTime=5;g.tick(.01)}
+  const rows=JSON.parse(encode(g)),root=rows[0]
+  root.lord=live?rows[root.lords[0]][0]:null
+  root.lordPlan=rows[root.lordPlans[0]][0]
+  for(const k of ['lordPlans','lords','roundLords','invaderRow'])delete root[k]
+  const h=restoreBattle(rows,()=>{},fixed,fixed)
+  if(live)assert(h.lord===h.mobs[0]&&h.law(8)&&!h.omen)
+  else assert(!h.lord&&h.omen===h.queue[0])
+  compare(h,roundTrip(h),60)
+ }
+}
+const note='OK resume: group arrivals, heart loss, single-lord migration, preparation, wave gap, intermission, 12 omens, stable odds and old queue migration, active laws, links, shots, delayed hits, simultaneous alerts, rolling damage cap, legacy migration, deterministic continuation'
 console.log(note);fs.writeFileSync('resume.log',note+'\n')

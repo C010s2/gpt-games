@@ -35,11 +35,22 @@ function restoreBattle(rows,notify,geoRand,lordRand){
   }
  }
  const state=refs[0]
+ // Older builds saved a single scheduled and a single live sovereign. Keep
+ // their references to the spawn queue and mob list, even mid-attack.
+ if(!Object.hasOwn(state,'lordPlans')){
+  state.lordPlans=state.lordPlan?[state.lordPlan]:[]
+  state.lords=state.lord?[state.lord]:[]
+  const id=state.lord?.lordId??state.lastLordId??state.lordPlan?.lordId
+  state.roundLords=state.lastLordRound===roundOf(state.roundStart)&&id!=null?[id]:[]
+  delete state.lord;delete state.lordPlan
+ }
  if(state.n!==30||state.result||state.hp<=0||state.practice||state.sim||
     !Number.isInteger(state.wave)||state.wave<0||!habitats[state.region]||
     state.roundPlan.length!==ROUND_SIZE||!state.deck.every(k=>allies[k])||
     !state.mobs.every(e=>e.mark instanceof Map&&(foes[e.k]||e.k===LORD&&monarchs[e.lordId]))||
-    !state.plants.every(p=>allies[p.k])||state.lord&&!state.mobs.includes(state.lord)||
+    !state.plants.every(p=>allies[p.k])||!Array.isArray(state.roundLords)||
+    !state.lords.every(e=>e.k===LORD&&state.mobs.includes(e))||
+    !state.lordPlans.every(p=>p.k===LORD&&monarchs[p.lordId])||
     !state.alerts.every(a=>a.owner.alert===a))throw Error('Invalid endless save')
  const g=new Battle(30,notify,false,state.deck,state.owned,geoRand,lordRand)
  for(const k of Object.keys(state)){
@@ -50,20 +61,20 @@ function restoreBattle(rows,notify,geoRand,lordRand){
  // Older runs had one guaranteed plan every round. Keep fights already in
  // progress, but apply the new odds once to any encounter that is still pending.
  if(!Object.hasOwn(state,'lastLordId')){
-  const plan=g.lordPlan
+  const plan=g.lordPlans[0]
   const round=roundOf(g.roundStart)
   if(g.lastLordRound===round)g.lastLordId=g.lord?.lordId??plan?.lordId??null
   else if(plan&&!rollEncounter(g,round)){
    g.lordBag.push(plan.lordId)
-   g.lordPlan=null
+   g.lordPlans=[]
    g.queue=g.queue.filter(entry=>entry.k!==LORD)
   }
  }
  while(g.cd.length<allies.length)g.cd.push(0)
  if(g.divine&&!g.divine.chains)g.divine.chains=Array(4).fill(CHAIN_HP)
- if(g.lord&&!g.lord.wounds){
-  empowerLord(g.lord,g.wave)
-  if(g.lord.lordId===0)for(const p of g.plants)if(p.fate)p.fate=p.fate>1?2:.2
+ for(const e of g.lords)if(!e.wounds){
+  empowerLord(e,g.wave)
+  if(e.lordId===0)for(const p of g.plants)if(p.fate)p.fate=p.fate>1?2:.2
   g.refreshLaw()
  }
  return g
@@ -116,7 +127,7 @@ function continueRun(){
  if(!snap)return false
  try{
   if(snap.version!==1)throw Error('Unknown save version')
-  const migrated=!Object.hasOwn(snap.rows[0],'lastLordId')
+  const migrated=!Object.hasOwn(snap.rows[0],'lordPlans')
   const g=restoreBattle(snap.rows,notify)
   g.owned=[...new Set([...g.owned,...ownedList()])]
   shake=carry=0;drag=pausedAuto=false

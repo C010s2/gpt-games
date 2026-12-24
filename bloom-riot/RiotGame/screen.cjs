@@ -178,7 +178,7 @@ async function run(){
  fs.writeFileSync('魔王图录.jpg',Buffer.from(gallery.split(',')[1],'base64'))
  await ev(`(()=>{
   const g=match;g.mobs=[];g.bosses=[];g.alerts=[];g.plants=[];g.fx=[];g.shots=[]
-  g.running=false;g.wave=52;g.prepare();g.lordPlan={k:LORD,lordId:8,wave:53,r:2,at:6}
+  g.running=false;g.wave=52;g.prepare();g.lordPlans=[{k:LORD,lordId:8,wave:53,r:2,at:6}]
   for(let r=0;r<5;r++)for(let c of [0,1,2,3])g.root([0,2,3,1][c],r,c)
   g.launch();g.hp=3;g.waveTime=2;g.queue=[g.omen];bannerT=0;choose=-1
   if(save.lords||!g.omen)throw Error('unseen lord leaked')
@@ -230,11 +230,38 @@ async function run(){
    e.lordId=m.id;e.r=m.id%5;e.x=849;e.pulse=3;e.bite=.68;g.refreshLaw()
    board(g);hud(g);openLords(g);lordPanel(g)
   }
-  e.lordId=8;e.r=2;e.x=110;e.aim=null;g.safe[2]=7;g.hp=3;modal='';g.shots=[]
+  e.lordId=8;e.r=2;e.x=110;e.aim=null;e.stun=0;g.safe[2]=7;g.hp=3;g.shots=[]
+  g.tick(1/60);modal='pause'
+  if(g.hp!==2||g.result||g.lord||g.invader!==null)throw Error('nonfatal breach')
   return monarchs.length
  })()`))
+ await reloadRun('pause')
+ if(!await ev("match.hp===2&&!match.lord&&match.running"))throw Error('breach resume')
+ await ev(`(()=>{
+  const g=match
+  g.running=false;g.wave=101;g.prepare()
+  g.lordPlans=[2,8,11].map((lordId,i)=>({k:LORD,lordId,r:i*2,wave:102,at:5+3*i}))
+  g.mobs=[];g.plants=[];g.shots=[];g.alerts=[];g.fx=[];g.launch()
+  for(let r=0;r<5;r++)for(let c=0;c<4;c++)g.root([0,2,3,1][c],r,c)
+  g.queue=g.lordPlans.slice();g.waveTime=5;g.tick(1/60);g.lord.x=972
+  bannerT=0;shake=0;modal='pausedShot'
+ })()`)
+ await liveFrame('lordGroupIncoming')
+ await ev("match.waveTime=11;match.tick(1/60);match.lords[1].x=1111;match.lords[2].x=1273;bannerT=0;shake=0")
+ await liveFrame('lordGroup')
+ if(!await ev("match.lords.length===3&&[2,8,11].every(id=>match.law(id)&&(save.lords&(1<<id)))"))throw Error('group discovery')
+ await ev("modal=''");await tap('law2')
+ if(!await ev("modal==='lords'&&lordPage===11"))throw Error('wrong law selected')
+ await shot('thirdLord')
+ await reloadRun('pause')
+ if(!await ev("match.lords.length===3&&match.lords.every(e=>match.mobs.includes(e))"))throw Error('group reload')
+ await ev("match.lords[0].x=110;match.tick(1/60);modal=''")
+ await shot('lordOneHeart')
+ if(!await ev("match.hp===1&&match.lords.length===2&&!match.law(2)&&match.law(8)&&match.law(11)&&!match.result"))throw Error('survivor laws')
+ await ev("match.lords[0].x=110")
  await shot('lordDefeat')
- console.log('lord breach',await ev(`(()=>{if(modal!=='end'||match.invader!==8||match.hp!==3)throw Error('lord did not end the run');return [modal,match.hp,match.invader]})()`))
+ console.log('lord breach',await ev(`(()=>{if(modal!=='end'||match.invader!==8||match.hp!==0)throw Error('final heart still alive');return [modal,match.hp,match.invader]})()`))
+ console.log('group OK three lords, individual law panels, discovery, reload and one heart per breach')
  if(!await ev("!resumeSlot&&!localStorage.getItem(runKey)&&save.lords&&save.best>=53"))throw Error('breach did not end save')
  await tap('quit');await tap('endless')
  await tap('clear');await tap('group0');await tap('pick7')
@@ -401,13 +428,13 @@ async function run(){
  await phoneShot('mobileDeck')
  if(!await ev("draft[1]===SLAYER"))throw Error('select failed')
  await finger('deploy');await finger('skipEntry')
- await ev("match.energy=14000;match.rocks=[]")
+ await ev("match.energy=1000;match.rocks=[]")
  await finger('card1');await finger([254,303])
- if(!await ev("!match.divine&&match.energy===14000"))throw Error('invalid footprint charged')
+ if(!await ev("!match.divine&&match.energy===1000"))throw Error('invalid footprint charged')
  await finger('card1',[545,507])
  if(!await ev("match.divine?.c===2&&match.divine.r===2"))throw Error('drag failed')
  await shot('chains');await finger([398,394])
- if(!await ev("match.energy===4000&&focus===match.divine&&!hot.some(a=>a.id==='upgrade')"))throw Error('giant panel')
+ if(!await ev("match.energy===0&&focus===match.divine&&!hot.some(a=>a.id==='upgrade')"))throw Error('giant panel')
  await finger('holdFire');await phoneShot('holdFire')
  if(!await ev('match.divine.hold'))throw Error('hold toggle')
  await finger('close')

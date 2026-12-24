@@ -13,9 +13,11 @@ assert b'WebAssembly.Module' in html
 browser=Path('browser3.log').read_bytes()
 assert b'exceptions 0' in browser and b'concurrent bosses' in browser and b'marching bosses 2' in browser
 assert b'music OK five playable tracks' in browser
+assert b'group OK three lords' in browser
+assert b'OK 220 lord trios' in Path('lord.log').read_bytes()
 assert b'OK lord odds:' in Path('lord.log').read_bytes()
 assert b'OK 12 rolling caps' in Path('lord.log').read_bytes()
-assert b'OK divine gates, 3x3, 10000, no upgrades, five beams' in Path('divine.log').read_bytes()
+assert b'OK divine gates, 3x3, 1000, no upgrades, five beams' in Path('divine.log').read_bytes()
 assert b'divinity OK sealed / recognition / three forms' in browser
 assert b'iris OK four chains, five animated beams' in browser
 assert b'OK four damageable chains' in Path('terminus.log').read_bytes()

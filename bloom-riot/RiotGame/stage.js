@@ -90,7 +90,7 @@ function affinityTag(k){
  return [prefer.length?'适生 '+prefer.join('、')+' +25%':'',avoid.length?'受限 '+avoid.join('、')+' −15%':''].filter(Boolean).join('  /  ')
 }
 const pressureText=s=>'敌方生命 ×'+s.hp.toFixed(2)+'    攻击 ×'+s.attack.toFixed(2)+'    植物伤害 ×'+s.plant.toFixed(2)
-const lordOddsLabel=round=>'魔王降临概率 '+Math.round(lordChance(round)*100)+'%'
+const lordOddsLabel=round=>lordLimit(round)>1?'魔王 '+(lordLimit(round)-1)+'～'+lordLimit(round)+' 位':'魔王降临概率 '+Math.round(lordChance(round)*100)+'%'
 const finalBossCount=g=>g.roundPlan.at(-1).filter(a=>a.k===7&&!a.marching).length
 function interlude(g){
  panel(141,88,1318,717)

@@ -145,7 +145,7 @@ function divineInfo(){
  else slayerActor(1186,short?259:287,short?.68:.84,short?'watch':mode)
  txt('弑神者',1269,short?185:193,35,gold,4,K,'left')
  txt('联合体   /   全场唯一',1269,short?226:244,22,cream,0,K,'left')
- txt('10000 体力  ·  3×3 格  ·  不可升阶',x,short?282:317,22,'#ffcf97')
+ txt(allies[SLAYER][2]+' 体力  ·  3×3 格  ·  不可升阶',x,short?282:317,22,'#ffcf97')
  if(mode==='released'&&!short){
   const rows=['弑神者·解    /    四条锁链全部破坏','上下路先攻击锁链，每条 400 生命。','开启引击，可让锁链替本体承受攻击。','爆炸抹杀敌我双方，包括魔王。','九格化为深坑，终焉地图持续至关底。','无尽持续 25 波，含引爆当波。','敌方移速与攻速 30%，攻击 10%，','生命 50%，护甲归零。魔王同样生效。']
   rows.forEach((a,i)=>txt(a,1133,357+i*38,21,i%3===0?gold:cream,0,K,'left',800,408))
@@ -627,7 +627,7 @@ function bowPlant(p,flat){
  for(let i=0;i<3;i++)line(u+i*6-14,v-19,u+i*6-13,v-12,'#534ca6',2)
 }
 function drawDivinity(g){
- const p=g.divine,v=g.vortex,l=g.lord
+ const p=g.divine,v=g.vortex
  if(p){
   const {x,y,form}=p
   if(form==='beam'){
@@ -657,7 +657,7 @@ function drawDivinity(g){
    txt(({sleep:'沉睡',beam:'死线',wrath:'降维'})[form]+' '+ceil(p.remaining)+'s',x,y+102,19,col)
   }
  }
- if(l?.sentence>0){
+ for(const l of g.lords)if(l.sentence>0){
   const y=foeY(l)+29
   rect(l.x-69,y,138,32,12,'#240c26ee','#ff775a',2)
   txt(l.crush>0?'移速 1% · '+ceil(l.crush)+'s':'神裁结算中',l.x,y+16,18,'#ffd18c')

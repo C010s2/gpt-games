@@ -57,12 +57,12 @@ function notify(id,who,x){
   glassFrame=null;callout(id==='endMap'?'终焉降临':'终焉消散',1.32);return
  }
  if(id==='lordEnter'){
-  const id=match.lord.lordId
+  const id=who
   save.lords=(save.lords||0)|(1<<id);storeSave();checkRecognition()
   shake=.29;callout('魔王降临  ·  '+monarchs[id].name,1.18);return
  }
- if(id==='lordFallen'){shake=.21;callout('魔王陨落  ·  法则解除',1.32);sfx('bossDown');return}
- if(id==='lordBreach'){shake=.3;sfx('lost');return}
+ if(id==='lordFallen'){shake=.21;callout(monarchs[who].name+'陨落  ·  '+monarchs[who].law+'解除',1.32);sfx('bossDown');return}
+ if(id==='lordBreach'){shake=.3;sfx('breach');callout(monarchs[who].name+'突破  ·  −1 颗心',1.2);return}
  if(id==='blastShake'){shake=.18;return}
  if(id==='between'){modal='between';bannerT=toastT=0;choose=-1;carry=0;focus=null;packing.enemies=upcoming(match);sfx('up');return}
  if(who!==undefined){cue(id,who,x);return}
@@ -414,7 +414,7 @@ function bookScreen(){
  ['04  进化','点植物升阶或回收，回收不返能量。同路部署指定亲本，开战后按 U 进化。'],
  ['05  怒放','消灭敌人积攒怒气。充满后按右下角按钮或空格，全体加速、治疗并震伤敌人。'],
  ['06  记录','普通关按剩余生命评星。关卡地图可直接演练锁定关，演练不记星。第 6 关后解锁无尽。'],
- ['07  无尽','每轮 5 波，轮末可换卡。魔王从第 6 轮起有 20% 概率登场，每轮增加 20 个百分点。'],
+ ['07  无尽','每轮 5 波，轮末可换卡。第 6 轮起可能出现魔王，第 16 轮起可多位同场。'],
  ['08  操作','数字 1–7 选卡，回车开战，右键取消，P 暂停，F 全屏，M 切换音效与音乐。']]
  data.forEach(([a,b],i)=>{txt(a,221,287+i*65,27,gold,0,K,'left');txt(b,406,288+i*65,24,cream,0,K,'left',700,973)})
  return
@@ -683,7 +683,7 @@ function board(g){
   }
  }
  if(g.lord||g.omen)drawLord(g)
- if(!g.release&&(g.divine||g.vortex||g.lord?.sentence))drawDivinity(g)
+ if(!g.release&&(g.divine||g.vortex||g.lords.some(e=>e.sentence>0)))drawDivinity(g)
  for(let o of g.shots){
   const angle=o.k===6?Math.atan2(o.endy-o.sy-485*cos(o.t*PI),o.endx-o.sx):Math.atan2(o.y-o.sy,o.x-o.sx)
   if(!heavyScene)shine(o.x,o.y,42,materials[sigOf(o.k)[0]],.84)
@@ -800,16 +800,17 @@ function hud(g){
  if(g.alert)m=(g.alerts.length>1?g.alerts.length+' 处预警   ·   ':'')+['横向重击','吞金冲击','整列封技','冻结整路','裁决重击','孢子寄生'][g.alert.f]+'   ·   '+(g.alert.t/g.attackTempo).toFixed(1)+' 秒后命中红色区域'
  if(g.rageIce)m='怒放冻结 '+g.rageIce.toFixed(1)+' 秒   ·   回春笋立刻解冻，怒芽椒周期解冻'
  if(prep&&g.n===30)m=habitatLine(g.region)+'   ·   第 5 波迎战 '+finalBossCount(g)+' 位首领'
- if(g.omen)m='未知魔王将至   ·   5 秒内用至少三种植物集火   ·   魔王越线即败'
- if(g.lord)m=monarchs[g.lord.lordId].brief+'   ·   近 5 秒命中 '+lordTypes(g.lord,g.time)+' 种   ·   每击上限 2%  /  每秒 6%   ·   越线即败'
+ if(g.omen)m='未知魔王将至   ·   5 秒内用至少三种植物集火   ·   魔王越线扣一颗心'
+ if(g.lord)m=monarchs[g.lord.lordId].brief+'   ·   近 5 秒命中 '+lordTypes(g.lord,g.time)+' 种   ·   每击上限 2%  /  每秒 6%   ·   越线扣一颗心'
+ if(g.lords.length>1)m=g.lords.length+' 位魔王同场  ·  点击各自血条查看权柄  ·  每位越线扣一颗心'
  if(!prep&&g.divine&&!g.release&&g.divine.form!=='watch'){
   const p=g.divine
-  m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  全军伏地',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线即败':'')
+  m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  全军伏地',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线扣一颗心':'')
  }
  if(navigator.maxTouchPoints&&m.startsWith('数字选卡'))m='轻触卡片后点草格种植，也可以拖放卡片   ·   再点卡片取消'
  if(g.release)m='弑神者·解  ·  四链尽断'
- if(g.terminus)m=endDuration(g)+'    /    '+(g.lord?'魔王护甲归零，限伤仍有效，越线即败':rules.terminus)
- if(choose===SLAYER)m='点击 3×3 空地的中心  ·  消耗 10000 体力  ·  全场唯一，不可升阶'
+ if(g.terminus)m=endDuration(g)+'    /    '+(g.lord?'魔王护甲归零，限伤仍有效，越线扣一颗心':rules.terminus)
+ if(choose===SLAYER)m='点击 3×3 空地的中心  ·  消耗 '+allies[SLAYER][2]+' 体力  ·  全场唯一，不可升阶'
  if(toastT>0)m=toast
  rect(271,839,1058,51,24,'#101e34db')
  txt(m,800,865,23,toastT>0?gold:'#fffad8',0,K,'center',700,1026)
@@ -853,8 +854,8 @@ function overlay(g){
   else if(g.invader!==null){
    const m=monarchs[g.invader]
    lordActor(m.id,554,409,.66)
-   txt(m.name+' 突破第 '+(g.lord.r+1)+' 路',893,301,39,m.color,5)
-   txt(waveLabel(g.wave)+'   ·   剩余星数无法抵挡魔王',893,372,25,cream)
+   txt(m.name+' 突破第 '+(g.invaderRow+1)+' 路',893,301,39,m.color,5)
+   txt(waveLabel(g.wave)+'   ·   失去最后一颗心',893,372,25,cream)
   }
   else txt(waveLabel(g.wave),800,317,60,gold,6,K,'center',900,710)
   txt(g.def[0]+'   ·   击破 '+g.kills+'   ·   '+Math.round(g.time)+' 秒',800,447,32)
@@ -894,7 +895,7 @@ function overlay(g){
  }else if(modal==='confirmSale'){
   panel(437,242,726,401);heading('确认回收',800,264)
   txt('移除「'+allies[focus.k][0]+'」并腾出'+(focus===g.divine?'这九格':'这一格')+'？',800,380,29)
-  txt(focus===g.divine?'回收不返还 10000 体力，也不会触发黑洞。':'回收不会返还任何能量，升阶费用也会损失。',800,445,24,'#ffb393')
+  txt(focus===g.divine?'回收不返还体力，也不会触发黑洞。':'回收不会返还任何能量，升阶费用也会损失。',800,445,24,'#ffb393')
   btn('cancelSell','保留',644,544,242,72,dismiss,'green')
   btn('sellNow','确认移除',948,544,255,72,()=>{g.sell(focus);dismiss()},'pink')
  }else if(modal==='rock'){
@@ -904,7 +905,7 @@ function overlay(g){
   btn('clear','清理  35',942,513,257,70,()=>{if(g.clear(focus))dismiss();else hint('能量不足')},'orange','bolt')
  }else if(modal==='guide'){
   panel(199,106,1202,683);heading('战术手册',800,136)
-  let a=[['本关','「'+g.def[0]+'」  '+rules[g.mod]],['防守',g.n===30?'前 5 轮无魔王。第 6 轮起概率依次为 20%、40%、60%、80%、100%。越线即败。':'敌人从右侧进攻，漏过一个扣一颗心。三相哨卫需 6 秒内用三种植物命中。'],['部署','点卡再点地面，或拖放植物。开战后每秒回复能量，击败敌人也有奖励。'],['强化','点场上植物可升阶并回满生命。回收不返能量，同路亲本可按 U 进化。'],['怒放','击杀积攒怒气。按空格发动全屏伤害，瞬间恢复生命，加速 3 秒。冰巫可打断。'],['操作','1–7 选卡，右键取消，回车开战，P 暂停，F 全屏，M 静音。']]
+  let a=[['本关','「'+g.def[0]+'」  '+rules[g.mod]],['防守',g.n===30?'魔王越线扣一颗心，安魂萤无法拦截。第 16 轮起可同时出现多位魔王。':'敌人从右侧进攻，漏过一个扣一颗心。三相哨卫需 6 秒内用三种植物命中。'],['部署','点卡再点地面，或拖放植物。开战后每秒回复能量，击败敌人也有奖励。'],['强化','点场上植物可升阶并回满生命。回收不返能量，同路亲本可按 U 进化。'],['怒放','击杀积攒怒气。按空格发动全屏伤害，瞬间恢复生命，加速 3 秒。冰巫可打断。'],['操作','1–7 选卡，右键取消，回车开战，P 暂停，F 全屏，M 静音。']]
   a.forEach(([title,v],j)=>{txt(title,307,230+j*70,27,gold);txt(v,386,230+j*70,25,cream,0,K,'left',700,944)})
   btn('back','返回战场',800,693,320,77,dismiss,'green','play')
  }else{
@@ -913,7 +914,7 @@ function overlay(g){
   btn('resume','继续战斗',800,357,390,79,dismiss,'orange','play')
   if(g.n===30){
    txt(runStored?'进度已自动保存，退出后可从首页继续':'浏览器存储不可用，关闭页面会丢失进度',800,459,25,runStored?mint:'#ff9d85')
-   txt('魔王越线即败，战败后本局存档清除',800,500,20,cream)
+   txt('魔王越线扣一颗心，战败后本局存档清除',800,500,20,cream)
   }else btn('retry','本关重来',800,464,390,74,retry)
   btn('quit','关卡地图',800,566,390,74,exit,'blue','map')
   btn('return',g.n===30&&runStored?'保存并返回首页':'返回首页',800,664,390,70,home,'blue','home')

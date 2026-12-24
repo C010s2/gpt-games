@@ -278,8 +278,12 @@ function lordActor(id,x,y,s,stride=t*3,strike=0,hurt=0,shadowOnly=false){
 }
 
 function drawLord(g){
- const e=g.lord||g.omen,id=e.lordId,{color:c,dark:d}=g.lord?monarchs[id]:{color:'#df8bff'},y=xy(e.r,0)[1]
- if(!g.lord){
+ for(const p of g.lordPlans)if(g.isOmen(p))drawMonarch(g,p,true)
+ for(const e of g.lords)drawMonarch(g,e,false)
+}
+function drawMonarch(g,e,waiting){
+ const id=e.lordId,{color:c,dark:d}=waiting?{color:'#df8bff'}:monarchs[id],y=xy(e.r,0)[1]
+ if(waiting){
   const x=1446,cy=y-65
   shine(x,cy,104,c,.32)
   oval(x,cy,43+sin(t*6)*5,62,K,c,4)
@@ -315,7 +319,7 @@ function drawLord(g){
   const h=xy(z.r,0)[1]
   poly([[z.x-13,h-8],[z.x,h-21],[z.x+13,h-8],[z.x,h-12]],c,K,2)
  }
- if(id===0||id===7)for(let p of g.plants)if(p.suppressed||p.edict&&p.edict!==1){
+ if(id===0||id===7&&!g.law(0))for(let p of g.plants)if(p.suppressed||p.edict&&p.edict!==1){
   const good=p.edict>1
   rect(p.x-34,p.y-105,68,26,10,K,good?gold:'#ff8296',2)
   txt(p.suppressed?'停摆':good?'×2':'×0.2',p.x,p.y-91,19,good?gold:'#ff9daa')
@@ -352,7 +356,32 @@ function lordState(e,g){
  if(e.pulse>0)return '生效 '+ceil(e.pulse/g.attackTempo)+'s'
  return '第 '+(e.r+1)+' 路'
 }
+// Keep each health bar and its codex target together as new lords arrive.
+function groupLordHud(g,slots){
+ const width=786/slots.length-6
+ slots.forEach((e,i)=>{
+  const x=497+i*(width+6),live=i<g.lords.length
+  const m=live?monarchs[e.lordId]:null,c=m?.color||'#d2a4ff'
+  const over=live&&zone(i?'law'+i:'law',x,178,width,58,()=>openLords(g,e.lordId))
+  rect(x,178,width,58,13,over?m.dark:'#19132ff7',c,2.5)
+  rect(x+8,184,36,45,9,live?m.dark:'#4d3976')
+  txt((e.r+1)+'路',x+26,207,18,cream,0,K,'center',800,34)
+  if(live){
+   txt(m.name,x+51,196,21,c,0,K,'left',900,91)
+   txt(m.law,x+width-11,196,19,cream,0,K,'right',700,width-153)
+   meter(x+51,214,width-118,13,e.hp/e.max,c)
+   txt(ceil(e.hp/e.max*100)+'%',x+width-11,220,18,cream,0,K,'right',800,52)
+  }else{
+   txt('未知魔王',x+53,207,21,c,0,K,'left')
+   txt(ceil(e.at-g.waveTime)+' 秒后',x+width-14,207,20,gold,0,K,'right')
+  }
+ })
+}
 function lordHud(g){
+ if(g.lordPlans.length>1||g.lords.length>1){
+  const slots=g.lords.concat(g.lordPlans.filter(p=>g.isOmen(p)))
+  if(slots.length>1)return groupLordHud(g,slots)
+ }
  const e=g.lord||g.omen,m=g.lord?monarchs[e.lordId]:null,c=m?.color||'#efa3ff'
  const over=zone('law',497,179,781,56,()=>openLords(g))
  rect(497,179,781,56,16,over?m?.dark||'#643a83':'#20132ff7',c,3)
@@ -383,21 +412,21 @@ function lordSilhouette(id,x,y,s){
  ctx.drawImage(lordShadows.get(id),x-210*s,y-324*s,420*s,352*s)
 }
 let lordPage=0
-function openLords(g=null){
- lordPage=g?.lord?.lordId??monarchs.find(m=>save.lords&(1<<m.id))?.id??0
+function openLords(g=null,selected=null){
+ lordPage=selected??g?.lord?.lordId??monarchs.find(m=>save.lords&(1<<m.id))?.id??0
  if(g)modal='lords'
  else{page='lordBook';searchBox.blur();toastT=0}
 }
 function lordPanel(g=null){
  if(!g){skyGarden();rect(0,0,1600,900,0,'#08122bcc')}
- const active=g?.lord?.lordId===lordPage
+ const active=g?.holder(lordPage)
  const m=save.lords&(1<<lordPage)?monarchs[lordPage]:null
  const count=monarchs.filter(m=>save.lords&(1<<m.id)).length
  const firstWave=(FIRST_LORD_ROUND-1)*ROUND_SIZE+2
  panel(103,42,1394,802)
  txt('魔王图录',166,104,38,gold,4,K,'left')
  txt('无尽专属   ·   已遭遇 '+count+' / 12',521,106,24,mint)
- txt('第 6 轮起 20%   ·   第 10 轮起每轮必出',936,106,22,cream,0,K,'center',700,517)
+ txt('第 6 轮起登场   ·   第 16 轮起可多位同场',936,106,22,cream,0,K,'center',700,517)
  tile('returnLaw',g?'返回战场':'返回图鉴',1238,75,194,53,g?dismiss:()=>{page='draft'},true,gold,24)
  const c=m?.color||'#c2bdd8'
  rect(159,153,1282,428,24,'#130f2c',K,4)
@@ -413,7 +442,7 @@ function lordPanel(g=null){
  if(m){
   const w=g?g.wave+(g.running||g.result?0:1):firstWave
   const stats=lordStats(m.id,active?w:Math.max(firstWave,w))
-  txt((active||w>=firstWave&&g?'本轮':'第 6 轮')+'生命 '+(g?.terminus?stats.hp*.5:stats.hp)+'   ·   近战 '+(active?Math.round(enemyBite(g.lord)*g.attackScale):Math.round(stats.atk*(g?.terminus?.1:1)))+(g?.terminus?'   ·   王甲 0%':'   ·   常驻减伤 96%'),694,268,22,c,0,K,'left',800,680)
+  txt((active||w>=firstWave&&g?'本轮':'第 6 轮')+'生命 '+(g?.terminus?stats.hp*.5:stats.hp)+'   ·   近战 '+(active?Math.round(enemyBite(active)*g.attackScale):Math.round(stats.atk*(g?.terminus?.1:1)))+(g?.terminus?'   ·   王甲 0%':'   ·   常驻减伤 96%'),694,268,22,c,0,K,'left',800,680)
   lines(m.rule,695,320,24,683,cream,34)
   txt('应对方法',695,459,23,mint,0,K,'left')
   lines(m.tip,695,507,23,683,'#e2f9ff',33)
@@ -423,7 +452,7 @@ function lordPanel(g=null){
   lines('无尽前 5 轮不会出现魔王。第 6 至 9 轮的概率依次为 20%、40%、60%、80%。遇到即可揭开身份，无需击败。',695,456,24,656,'#ccc5e4',39)
  }
  txt('每击最多损失 2% 生命，每秒最多 6%。5 秒内用 3 / 4 / 5 种植物命中，追加 8 / 16 / 24 倍穿甲伤害。',800,613,22,gold)
- txt('五路远程可集火。封技能打断齐射，随后 10 秒免疫打断，权柄始终有效。魔王越线立即战败。',800,649,21,'#ffbba4')
+ txt('五路远程可集火。封技能打断齐射，随后 10 秒免疫打断，权柄始终有效。每位魔王越线扣一颗心。',800,649,21,'#ffbba4')
  monarchs.forEach((u,i)=>{
   const known=save.lords&(1<<i),x=165+i*106,on=i===lordPage
   const over=zone('lord'+i,x,688,95,122,()=>lordPage=i)

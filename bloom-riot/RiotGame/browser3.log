@@ -18,14 +18,14 @@ practice [
     53, 3,  5
   ]
 ]
-audio [ 'running', false, 3, 2, 64, true, true, true ]
+audio [ 'running', false, 3, 2, 69, true, true, true ]
 linked [ 74, false ]
 sold [ 500, 2 ]
 fusion [ [ 107 ], [ 107 ], [ 107 ], '' ]
 plant audio [ true, true, 'running' ]
 data [ 45, 45, 118, [ 107 ], 118, 45 ]
 unlocked [ true, [ 107 ] ]
-intermission [ 'between', 3, 2, true ]
+intermission [ 'between', 4, 0, true ]
 same plant [
   true,
   2,
@@ -54,7 +54,8 @@ marching bosses 2
 lord codex [ 'lords', 8, 256 ]
 reloaded live lord and resumed from map
 monarchs drawn 12
-lord breach [ 'end', 3, 8 ]
+lord breach [ 'end', 0, 8 ]
+group OK three lords, individual law panels, discovery, reload and one heart per breach
 resume OK draft, prep, active, multiple alerts, round end, redraft, both defeat paths
 range overlays true
 preview bite bite

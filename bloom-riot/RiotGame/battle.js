@@ -230,7 +230,7 @@ union('万毒蔷薇','焚毒爆破',385,27,2.38,98,332,[17,18,23],4,32,135,'贯�
 union('破界龙竹','破空显形',300,20,1.93,106,370,[10,8],2,10,90,'优先击落三路空军。最多揭露并碎甲三个目标，飞行者承受双倍伤害。')
 union('冥河契兰','生死公约',445,32,3.17,148,395,[48,52,53],4,48,170,'三路最强两敌共担伤害，封锁死亡技能并签下欠条。4 秒后追加期间一半伤害。')
 const SLAYER=allies.length
-card('弑神者','三相神裁',10000,20,0,1880,'占 3×3 格，全场唯一。点空地中心种植，五路死线汇聚神眼。不可升阶。',65)
+card('弑神者','三相神裁',1000,20,0,1880,'占 3×3 格，全场唯一。点空地中心种植，五路死线汇聚神眼。不可升阶。',65)
 byRole[7].push(SLAYER)
 function divineReady(owned,seen){return unions.every(u=>owned.includes(u.k))&&(seen&4095)===4095}
 const recipe=k=>unions[k-unionStart]
@@ -457,18 +457,31 @@ function rollEncounter(g,round){
  const chance=lordChance(round)
  return chance===1||chance>0&&g.lordRand()<chance
 }
-function drawMonarch(g,round){
- // A round without a lord must not consume a name from the shuffled roster.
- if(!rollEncounter(g,round))return null
+const lordLimit=round=>round>=21?3:round>=16?2:1
+function drawMonarchs(g,round){
+ // The whole group is fixed before the player sees the new round.
+ if(!rollEncounter(g,round))return []
  const roll=n=>Math.floor(g.lordRand()*n)
- if(!g.lordBag.length){
-  const bag=monarchs.map(m=>m.id)
-  for(let i=bag.length-1;i>0;i--){const j=roll(i+1);[bag[j],bag[i]]=[bag[i],bag[j]]}
-  if(bag.at(-1)===g.lastLordId)[bag[0],bag[bag.length-1]]=[bag.at(-1),bag[0]]
-  g.lordBag=bag
+ const limit=lordLimit(round),count=limit===1?1:limit-1+roll(2)
+ const wave=(round-1)*ROUND_SIZE+2+roll(3)
+ const plans=[]
+ const lanes=count===3?[0,2,4]:[0,1,2,3,4]
+ const first=5+roll(3)
+ for(let i=0;i<count;i++){
+  if(!g.lordBag.length){
+   const bag=monarchs.map(m=>m.id)
+   for(let j=bag.length-1;j>0;j--){const k=roll(j+1);[bag[k],bag[j]]=[bag[j],bag[k]]}
+   g.lordBag=bag
+  }
+  // When a party spans two shuffles, skip a repeat without discarding it.
+  let index=g.lordBag.length-1
+  while(plans.some(p=>p.lordId===g.lordBag[index])||(!i&&g.lordBag[index]===g.lastLordId))index--
+  const lordId=g.lordBag.splice(index,1)[0]
+  const r=lanes.splice(roll(lanes.length),1)[0]
+  if(count===2&&!i)for(let j=lanes.length-1;j>=0;j--)if(Math.abs(lanes[j]-r)<2)lanes.splice(j,1)
+  plans.push({k:LORD,lordId,wave,r,at:first+3*i})
  }
- const part=2+roll(3)
- return {k:LORD,lordId:g.lordBag.pop(),wave:(round-1)*ROUND_SIZE+part,r:roll(5),at:5+roll(3)}
+ return plans
 }
 
 // Wave numbers stay cumulative for saves, evolution requirements and per-wave skills.
@@ -579,26 +592,38 @@ class Battle {
   this.rest=0;this.last=0;this.due=0;this.queue=[];this.loss=0;this.waveTime=0;this.roundTime=0
   if(this.mod==='rock'||n===29)for(let r=0;r<5;r++)this.rocks.push(8*r+Math.floor(this.rand()*4)+(n===28?3:1))
   if(this.mod==='gold'||n===29)for(let r=0;r<5;r++)this.gold.push(8*r+(r*3+n)%4)
-  this.lordRand=lordRand;this.lordBag=[];this.lord=null;this.lastLordRound=0;this.lastLordId=null;this.invader=null
+  this.lordRand=lordRand;this.lordBag=[];this.lordPlans=[];this.lords=[];this.roundLords=[]
+  this.lastLordRound=0;this.lastLordId=null;this.invader=null;this.invaderRow=null
   this.region=this.ch;this.between=false;this.regionBag=[];this.geoRand=geoRand
   if(n===30){this.region=-1;this.rotateRegion()}
   this.prepare()
  }
 
- get omen(){
-  return this.n===30&&this.running&&this.lordPlan?.wave===this.wave&&lordChance(this.round)>0&&this.lastLordRound!==this.round?this.lordPlan:null
+ get lord(){return this.lords[0]??null}
+ isOmen(plan){
+  return this.running&&plan.wave===this.wave&&lordChance(this.round)>0&&
+   (this.lastLordRound!==this.round||!this.roundLords.includes(plan.lordId))
  }
- law(id){return this.lord?.lordId===id&&this.lord.hp>0}
+ get omen(){return this.lordPlans.find(p=>this.isOmen(p))??null}
+ holder(id){
+  for(let i=0;i<this.lords.length;i++){
+   const e=this.lords[i]
+   if(e.lordId===id&&e.hp>0)return e
+  }
+  return null
+ }
+ law(id){return !!this.holder(id)}
  enthrone(e,id){
+  if(this.lastLordRound!==this.round)this.roundLords=[]
   this.lastLordRound=this.round;this.lastLordId=id
-  this.lord=e
+  this.roundLords.push(id);this.lords.push(e)
   Object.assign(e,{lordId:id,feast:0,rewinds:3,anchor:e.hp,pulse:lawPeriod[id],mirror:-1,column:-1,cast:0,slam:6,aim:null})
   empowerLord(e,this.wave)
   if(id===0)this.rollFate(e)
   if(id===8)this.markColumn(e)
   if(id===10)this.summonVassals(e)
   this.refreshLaw()
-  this.notice('lordEnter')
+  this.notice('lordEnter',id)
  }
  summonVassals(e){
   for(const offset of [1,4])this.spawn(11,(e.r+offset)%5,Math.min(1556,e.x+100))
@@ -617,37 +642,45 @@ class Battle {
   }
  }
  refreshLaw(){
-  const e=this.lord
-  if(!e||e.lordId!==7&&e.lordId!==0)return
-  if(e.lordId===0){
-   for(const p of this.plants)p.edict=p.clean?1:p.fate||1
-   return
-  }
+  if(this.law(0))for(const p of this.plants)p.edict=p.clean?1:p.fate||1
+  if(!this.law(7))return
   const first=new Map()
   for(const p of this.plants)if(p.hp>0&&!passive(p.k)){
    if(!first.has(p.k)||first.get(p.k).x>p.x)first.set(p.k,p)
   }
   for(const p of this.plants)p.suppressed=!p.clean&&first.has(p.k)&&first.get(p.k)!==p
  }
- endLaw(){
-  for(const p of this.plants){p.edict=1;p.fate=0;p.suppressed=false}
-  this.lord=null
-  this.notice('lordFallen')
+ endLaw(e){
+  const index=this.lords.indexOf(e)
+  if(index<0)return
+  this.lords.splice(index,1)
+  e.aim=null
+  if(e.lordId===0)for(const p of this.plants){p.edict=1;p.fate=0}
+  if(e.lordId===7)for(const p of this.plants)p.suppressed=false
+  if(e.lordId===4)for(const m of this.mobs)m.mirror=-1
  }
  lordBreach(e){
-  this.invader=e.lordId
-  this.result='lose';this.running=false
-  this.notice('lordBreach')
+  if(e.hp<=0||this.result)return
+  // Crossing spends one heart. No kill, drops, death effects or extra attack.
+  e.hp=0
+  this.endLaw(e)
+  this.hp=Math.max(0,this.hp-1)
+  if(this.hp===0){
+   this.invader=e.lordId;this.invaderRow=e.r
+   this.result='lose';this.running=false
+  }
+  this.effect('explode',121,xy(e.r,0)[1]-65,monarchs[e.lordId].color,.63,{s:132})
+  this.notice('lordBreach',e.lordId)
  }
  devour(x,y){
-  if(!this.law(1)||this.lord.feast>=10)return
-  const e=this.lord
+  const e=this.holder(1)
+  if(!e||e.feast>=10)return
   e.feast++;this.mend(e,e.max*.05)
   this.effect('zap',x,y,'#ff6d58',.33,{ex:e.x,ey:foeY(e)})
  }
  levy(amount,continuous=false){
-  const e=this.lord
-  if(!this.law(5)||e.rust)return amount
+  const e=this.holder(5)
+  if(!e||e.rust)return amount
   const fee=continuous?amount*.8:Math.floor(amount*.8)
   if(!this.terminus)e.shield=Math.min(e.max*.75,e.shield+fee*60)
   return amount-fee
@@ -770,7 +803,7 @@ class Battle {
   if(n===30){
    const first=w-waveOf(w)+1
    if(this.roundStart!==first){
-    this.lordPlan=drawMonarch(this,roundOf(first))
+    this.lordPlans=drawMonarchs(this,roundOf(first))
     this.roundStart=first
     this.roundPlan=Array.from({length:ROUND_SIZE},(_,j)=>endlessWave(first+j))
    }
@@ -948,7 +981,7 @@ class Battle {
    for(const p of this.plants)if(p.hp>0){p.hp=0;this.loss++;this.rowLoss[p.r]++}
    // Erasure skips revives, splits, reflected damage, armour and all death casts.
    for(const key of ['plants','mobs','shots','fx','alerts','bosses','graves','events','rocks','gold','curseCells'])this[key]=[]
-   this.safe.fill(0);this.divine=this.lord=this.vortex=this.firing=null
+   this.safe.fill(0);this.lords=[];this.divine=this.vortex=this.firing=null
    this.rageIce=this.buff=0;this.howling=false;this.freeze=-1
    const holes=this.terminus?.holes||[]
    holes.push({r:scene.r,c:scene.c})
@@ -1091,7 +1124,7 @@ class Battle {
  startWave(){
   this.expireEndMap(this.wave+1)
   this.wave++;this.queue=this.next;this.waveTime=0
-  if(this.omen)this.queue=[...this.queue,this.omen].sort((a,b)=>a.at-b.at)
+  if(this.omen)this.queue=this.queue.concat(this.lordPlans.filter(p=>this.isOmen(p))).sort((a,b)=>a.at-b.at)
   this.last=this.queue.at(-1).at
   this.due=this.last+(this.wave<=2&&this.n>=16?3:0)+(this.mod==='rush'?5:8)
   if(this.n===30){
@@ -1107,7 +1140,10 @@ class Battle {
  spawn(k,r,x=1556,tiny=false,entry={}){
   const wave=this.wave,n=this.n,level=n===30?Math.min(55,wave*1.24):n
   const royal=k===LORD
-  if(royal&&(n!==30||!this.running||this.lastLordRound===this.round||this.lord||!monarchs[entry.lordId]))return null
+  if(royal){
+   if(n!==30||!this.running||!monarchs[entry.lordId]||this.law(entry.lordId))return null
+   if(this.lastLordRound===this.round&&(this.roundLords.length>=lordLimit(this.round)||this.roundLords.includes(entry.lordId)))return null
+  }
   const marching=k===7&&!!entry.marching
   let hp
   if(n===30){
@@ -1149,9 +1185,10 @@ class Battle {
  }
  heal(p,amt){
   if(!p||p.hp<=0||p.blockHeal>0)return
-  if(this.law(6)&&!p.clean){
+  const mother=this.holder(6)
+  if(mother&&!p.clean){
    const loss=Math.min(2*Math.min(amt,p.max-p.hp),p.hp*.8)
-   if(loss>0){p.hp-=loss;this.mend(this.lord,loss*8);this.word(p.x,p.y-60,'逆愈','#ff8fb6')}
+   if(loss>0){p.hp-=loss;this.mend(mother,loss*8);this.word(p.x,p.y-60,'逆愈','#ff8fb6')}
    return
   }
   p.hp=Math.min(p.max,p.hp+amt)
@@ -1203,7 +1240,7 @@ class Battle {
    if(e.form===4&&e.phase&&k===e.immune)d=0
   }
   if(!this.terminus&&this.royalGuard(e)&&!e.rust)d*=.25
-  if(e===this.lord&&!echo&&this.law(10)&&!e.rust){
+  if(e.lordId===10&&!echo&&!e.rust){
    const other=best(this.mobs.filter(m=>legion(m)&&m.hp>0),m=>m.hp)
    if(other){
     this.effect('zap',e.x,foeY(e),'#a6c3ff',.21,{ex:other.x,ey:foeY(other)})
@@ -1266,7 +1303,7 @@ class Battle {
  }
  die(e,k){
   let y=foeY(e)
-  if(e===this.lord)this.endLaw()
+  if(e.k===LORD){this.endLaw(e);this.notice('lordFallen',e.lordId)}
   if(legion(e)&&!e.seal)this.devour(e.x,y)
   if(e.k===7){
    this.removeBoss(e)
@@ -1856,7 +1893,7 @@ class Battle {
   this.shots=this.shots.filter(o=>this.updateShot(o,dt))
   if(this.release)return
   // A column rotation during enemy movement invalidates this frame's cached lane contacts.
-  const shifting=this.lord?.lordId===8&&this.lord.pulse<=dt
+  const shifting=this.holder(8)?.pulse<=dt
   const count=this.mobs.length,ids=!shifting&&count>=6&&this.contacts?this.contacts(this.plants,this.mobs):null
   for(let j=0;j<this.mobs.length;j++){
    this.move(this.mobs[j],dt,ids&&j<count?ids[j]:-1)
@@ -1884,5 +1921,5 @@ class Battle {
   }
  }
 }
-if(typeof module!=='undefined')module.exports={Battle,CHAIN_HP,BLAST_AT,RELEASE_TIME,SLAYER,divineReady,LORD,monarchs,lordStats,lordTypes,royalArmor,royalHitCap,royalSecondCap,ROUND_SIZE,FIRST_LORD_ROUND,lordChance,roundOf,waveOf,waveLabel,endlessStats,endlessWave,stages,allies,foes,unlock,xy,stats,family,focusPlans,canOpen,instant,threats,bossNames,bossTips,power,unions,unionStart,recipe,recipeGoal,recipeNames,byRole,byThreat,roleOf,enemyRole,families,plantRoles,enemyRoles,startingEnergy,chapters,habitats,affinity,explosionRadii,contactEngine,action,isBolt,passive,utility,cycleSpeed}
+if(typeof module!=='undefined')module.exports={Battle,CHAIN_HP,BLAST_AT,RELEASE_TIME,SLAYER,divineReady,LORD,monarchs,lordStats,lordTypes,royalArmor,royalHitCap,royalSecondCap,ROUND_SIZE,FIRST_LORD_ROUND,lordChance,lordLimit,roundOf,waveOf,waveLabel,endlessStats,endlessWave,stages,allies,foes,unlock,xy,stats,family,focusPlans,canOpen,instant,threats,bossNames,bossTips,power,unions,unionStart,recipe,recipeGoal,recipeNames,byRole,byThreat,roleOf,enemyRole,families,plantRoles,enemyRoles,startingEnergy,chapters,habitats,affinity,explosionRadii,contactEngine,action,isBolt,passive,utility,cycleSpeed}
 
