@@ -30,6 +30,7 @@ assert b'codex OK starfall, release, shards, crater, independent save, replay, m
 assert b'terminus OK release' in browser
 assert b'Slayer seal' in Path('terminus.log').read_bytes()
 assert b'Slayer seal OK' in browser
+assert b'fog OK 150 hidden enemies, three opaque columns, empty launch, support deck and late placement' in browser
 assert b'bulletins OK navigation' in browser
 assert b'monarchs drawn 12' in browser and b'lord breach' in browser and b'resume OK draft' in browser
 assert b'OK 12 laws, 1416' in Path('lord.log').read_bytes()

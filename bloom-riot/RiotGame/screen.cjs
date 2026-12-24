@@ -46,6 +46,16 @@ async function run(){
    if(!r)throw Error('No button '+id+' '+await ev('hot.map(a=>a.id).join()'))
    await click(r.x+r.w/2,r.y+r.h/2)
  }
+ async function selectIssue(art){
+  const index=await ev("bulletins.findIndex(b=>b.art==="+JSON.stringify(art)+")")
+  if(index<0)throw Error('Missing bulletin '+art)
+  const current=await ev("bulletinIndex")
+  if(Math.floor(current/4)!==Math.floor(index/4)){
+   for(let i=current;i<index;i++)await tap('nextNews')
+   for(let i=current;i>index;i--)await tap('prevNews')
+  }
+  await tap('issue'+index)
+ }
  async function reloadGame(){
   await cmd('Page.reload',{})
   await wait(360)
@@ -61,10 +71,11 @@ async function run(){
  await tap('news');await shot('newsLatest')
  if(!await ev("page==='news'&&bulletinIndex===0&&localStorage.getItem(bulletinKey)===bulletins[0].id"))throw Error('latest bulletin')
  await tap('nextNews');await tap('nextNews');await shot('newsWaves')
- await tap('issue'+await ev("bulletins.findIndex(b=>b.art==='union')"));await shot('newsChains')
+ await selectIssue('union');await shot('newsChains')
  await tap('newsAction')
  if(!await ev("page==='draft'&&!packing&&picking===-2"))throw Error('union shortcut')
- await tap('closeDraft');await tap('news');await tap('issue'+await ev("bulletins.findIndex(b=>b.art==='crown')"));await tap('newsAction')
+ await tap('closeDraft');await tap('news')
+ await selectIssue('crown');await tap('newsAction')
  if(!await ev("page==='map'&&!resumeSlot"))throw Error('locked shortcut')
  await tap('home');await reloadGame()
  if(!await ev("readBulletin===bulletins[0].id"))throw Error('read marker after reload')
@@ -205,7 +216,7 @@ async function run(){
    const raw=await ev("localStorage.getItem(runKey)")
    await tap('news')
    if(raw!==await ev("localStorage.getItem(runKey)"))throw Error('bulletin changed run save')
-   await tap('issue'+await ev("bulletins.findIndex(b=>b.art==='crown')"));await tap('newsAction')
+   await selectIssue('crown');await tap('newsAction')
   }else await tap('survival')
   await ev("if(!activeRun()){restoreBattle(resumeSlot.rows,notify);throw Error(page+toast)}")
   const after=await ev("JSON.stringify(snapshotBattle(activeRun()))")
@@ -545,6 +556,45 @@ async function run(){
  await finger('card1',[692,540])
  if(!await ev("!match.terminus&&match.divine?.c===3&&match.divine.r===2&&match.energy<1500"))throw Error('Slayer still locked after expiry')
  console.log('Slayer seal OK after reload, tap, drag, keyboard and replant after expiry')
+ // The real deploy and launch controls accept an empty lawn and a support-only deck.
+ await ev("openCollection(7,false,true);draft=[1,2,38,41,43,44,45]")
+ await finger('deploy');await finger('skipEntry');await finger('go')
+ if(!await ev("match.running&&!match.plants.length&&!match.deck.some(canOpen)"))throw Error('empty lawn launch')
+ await ev("match.queue=[{k:0,r:1,at:500}];match.mobs=[];bannerT=0")
+ await finger('card1');await finger([1130,542])
+ if(!await ev("match.plantAt(2,6)?.k===2"))throw Error('fog placement')
+ await ev("for(let r=0;r<5;r++)for(let c=4;c<=7;c++){let e=match.spawn([3,1,11,4,5][r],r,xy(r,c)[0]);e.v=0}")
+ await phoneShot('fogMobile');await shot('fogColumns')
+ const fogCheck=await ev(`(()=>{
+  const prev=ctx,now=t,im=document.createElement('canvas')
+  im.width=1600;im.height=900;ctx=im.getContext('2d',{willReadFrequently:true})
+  let count=0
+  try{
+   for(const seconds of [0,2.4,7.1]){
+    t=seconds;ctx.clearRect(0,0,1600,900);drawFog()
+    const alpha=ctx.getImageData(911,258,689,574).data
+    for(let i=3;i<alpha.length;i+=4)if(alpha[i]!==255)throw Error('fog leak '+alpha[i])
+   }
+   for(const n of [7,13,26])for(const elite of [false,true]){
+    const g=new Battle(n,()=>{},elite)
+    g.launch();g.queue=[{k:1,r:2,at:500}]
+    const pixels=()=>{board(g);return ctx.getImageData(712,190,888,671).data}
+    const clear=pixels()
+    for(let r=0;r<5;r++)for(const x of [911,984,1130,1276,1556]){
+     const e=g.spawn([3,1,11,4,5][r],r,x);e.hp*=.5;e.elite=true;e.slow=2
+    }
+    if(pixels().some((v,i)=>v!==clear[i]))throw Error('visible under fog '+n)
+    count+=g.mobs.length
+    g.mobs[0].x=xy(0,4)[0]
+    if(!pixels().some((v,i)=>v!==clear[i]))throw Error('enemy not revealed '+n)
+   }
+  }finally{ctx=prev;t=now}
+  return count
+ })()`)
+ if(fogCheck!==150)throw Error('fog cases')
+ await ev("openCollection(0,false,true);draft=[110,1,2,38,41,43,44];deploy();skipEntry();match.place(2,1,0);launch()")
+ if(!await ev("match.running&&match.plants.length===1&&match.plants[0].k===2"))throw Error('support-only deployment')
+ console.log('fog OK 150 hidden enemies, three opaque columns, empty launch, support deck and late placement')
  console.log('exceptions',errors.length)
  if(errors.length)throw Error('Browser exceptions')
  await cmd('Browser.close');ws.close()

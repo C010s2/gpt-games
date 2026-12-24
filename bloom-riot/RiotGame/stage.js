@@ -49,6 +49,76 @@ function mobActor(e,x,y,s){
  const jump=(e.k===30?5:2.4)*abs(sin(e.walk))
  spritePose(key,()=>monster(e.k,0,0,.55,T*phase/8,0,0,shield),x+shove-11*jaw,y-jump,w*poseW*(1+.053*jaw+.04*hit),w*poseH*(1-.045*jaw-.06*hit))
 }
+// Fog starts at the left edge of column six. Only the wispy fringe
+// reaches farther left. Bake tileable noise and the feathered mask once.
+const FOG_COL=5,FOG_EDGE=xy(0,FOG_COL)[0]-73
+const inFog=(g,e)=>g.mod==='fog'&&e.x>=FOG_EDGE
+let fogArt=null
+function buildFog(){
+ const layer=(w,h)=>{
+  const c=document.createElement('canvas')
+  c.width=w;c.height=h
+  return c.getContext('2d')
+ }
+ const tile=layer(256,256),bank=layer(424,348),mask=layer(424,348)
+ const noise=new Float32Array(256*256)
+ const smooth=u=>u*u*(3-2*u)
+ let seed=347
+ for(let n=4;n<=128;n*=2){
+  const grid=Float32Array.from({length:n*n},()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)-.5)
+  const weight=.67*(4/n)**.78
+  for(let y=0;y<256;y++){
+   const v=y*n/256,y0=floor(v)*n,y1=(floor(v)+1)%n*n,b=smooth(v%1)
+   for(let x=0;x<256;x++){
+    const u=x*n/256,x0=floor(u),x1=(x0+1)%n,a=smooth(u%1)
+    const upper=grid[y0+x0]*(1-a)+grid[y0+x1]*a,lower=grid[y1+x0]*(1-a)+grid[y1+x1]*a
+    noise[y*256+x]+=weight*(upper*(1-b)+lower*b)
+   }
+  }
+ }
+ const cloud=tile.createImageData(256,256)
+ for(let i=0;i<noise.length;i++){
+  const q=clamp(.56+noise[i]*1.72),k=i*4
+  cloud.data[k]=73+164*q;cloud.data[k+1]=101+148*q;cloud.data[k+2]=142+113*q;cloud.data[k+3]=255
+ }
+ tile.putImageData(cloud,0,0)
+ const alpha=mask.createImageData(bank.canvas.width,bank.canvas.height)
+ for(let y=0;y<alpha.height;y++){
+  const edge=12*sin(y*.062)+7*cos(y*.147)+5*sin(y*.41)
+  const vertical=smooth(clamp(min(y/23,(alpha.height-y)/22)))
+  for(let x=0;x<alpha.width;x++){
+   // Only the fringe in column five is translucent, even at maximum drift.
+   const dx=x*2-144,fringe=smooth(clamp((dx+87-edge)/51))
+   alpha.data[(y*alpha.width+x)*4+3]=255*fringe*vertical
+  }
+ }
+ mask.putImageData(alpha,0,0)
+ return {bank,mask:mask.canvas,tile:tile.canvas,frame:-1}
+}
+function drawFog(pan=0){
+ const art=fogArt??=buildFog(),{bank,mask,tile}=art,frame=floor(t*24)
+ // Two drifting layers at half resolution. No per-pixel work in the frame loop.
+ if(art.frame!==frame){
+  art.frame=frame
+  const drift=(w,h,dx,dy,alpha)=>{
+   bank.globalAlpha=alpha
+   for(let x=-(dx%w);x<mask.width;x+=w)for(let y=-(dy%h);y<mask.height;y+=h)
+    bank.drawImage(tile,x,y,w,h)
+  }
+  bank.save()
+  drift(352,205,floor(frame*.48),floor(frame*.13),1)
+  drift(213,106,floor(frame*.95),floor(frame*.20),.38)
+  bank.globalAlpha=1;bank.globalCompositeOperation='destination-in'
+  bank.drawImage(mask,0,0)
+  bank.restore()
+ }
+ const scale=1+pan*.33
+ ctx.drawImage(bank.canvas,FOG_EDGE-144*scale+5*sin(t*.66),194,mask.width*2*scale,mask.height*2)
+ for(let r=0;r<5;r++)for(let c=FOG_COL;c<8;c++){
+  const [x,y]=xy(r,c)
+  rect(x-71,y-94,142,111,13,'#f0faff0c','#effaff65',2)
+ }
+}
 function sceneEffects(ch){
  if(ch===2){
   path(()=>{for(let i=0;i<(heavyScene?38:91);i++){let y=(i*171+t*732)%984-60,x=(i*327-t*132+30000)%1750;ctx.moveTo(x,y);ctx.lineTo(x-7,y+31)}},null,'#e1ffff60',2)
@@ -162,7 +232,8 @@ function entrance(g){
   if(g.divine)giantIris(g.divine)
   let bosses=g.n===30?g.roundPlan.at(-1).filter(a=>a.k===7&&!a.marching).map(soundId):e.ids.filter(isBoss).slice(0,1),ids=e.ids.filter(k=>!isBoss(k))
   if(!ids.length)ids=[0]
-  trans(()=>{
+  if(g.mod==='fog')drawFog(pan)
+  else trans(()=>{
    ctx.globalAlpha=pan
    for(let r=0;r<5;r++)for(let c=2;c>=0;c--){
     const k=ids[(r+5*c)%ids.length]

@@ -1,5 +1,5 @@
 const assert=require('node:assert/strict')
-const {Battle,LORD,endlessStats,endlessWave,roundOf,waveOf,foes,allies}=require('./battle')
+const {Battle,LORD,canOpen,endlessStats,endlessWave,roundOf,waveOf,foes,allies}=require('./battle')
 const fs=require('node:fs')
 const eq=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
 function at(w){
@@ -10,6 +10,17 @@ function at(w){
 function add(g,k,r=2,c=0){
  g.root(k,r,c)
  return g.plants.at(-1)
+}
+{
+ const g=new Battle(30),support=[1,2,38,41,43,44,45]
+ assert(!support.some(canOpen))
+ assert(!g.changeDeck(support.slice(1))&&!g.changeDeck([1,1,2,3,4,5,6]))
+ assert(!g.changeDeck([1,2,38,41,43,44,117]))
+ assert(g.changeDeck(support));g.launch()
+ assert(g.running&&!g.plants.length&&!g.changeDeck(support))
+ g.wave=5;g.intermission()
+ assert(g.changeDeck([...support].reverse()));g.launch()
+ assert(g.running&&g.wave===6&&!g.plants.length)
 }
 const report=[]
 let lastShare=0,prev=null

@@ -776,7 +776,7 @@ function drawDivinity(g){
   const {x,y,form}=p
   if(form==='beam'){
    giantIris(p,true)
-   for(const e of g.mobs)if(e.hit&&e.hp>0)sparkle(e.x,foeY(e),19)
+   for(const e of g.mobs)if(e.hit&&e.hp>0&&!inFog(g,e))sparkle(e.x,foeY(e),19)
   }
   if(form==='wrath'){
    const q=clamp((10-p.remaining)*1.7)
@@ -1018,7 +1018,7 @@ function drawStarfall(g,v){
  // Nearby attackers start in front of the horizon and visibly shrink into it.
  for(const front of [false,true]){
   if(front)abyss(v.x,v.y,size,v.age+STARFALL_INTRO)
-  for(const e of g.mobs)if(e.infall?.front===front&&e.hp>0){
+  for(const e of g.mobs)if(e.infall?.front===front&&e.hp>0&&!inFog(g,e)){
    const a=e.infall,q=clamp((v.age-a.start)/max(MIN_FALL,a.span))
    fallingActor(v,a,e,q)
   }

@@ -51,7 +51,7 @@ function gravitySpeed(e){
 const CHAIN_HP=10000,BLAST_AT=3.55,RELEASE_TIME=6.65
 const rules={
  terminus:'移速与攻速 30%  ·  攻击 10%  ·  生命 50%  ·  护甲 0',
- plain:'守住左侧庭院',rich:'能量回复加快',rush:'密集短波次',fog:'暮雾隐藏远处的敌人',gold:'金格提升攻击和产能 50%',rock:'清理石块需要 35 能量',
+ plain:'守住左侧庭院',rich:'能量回复加快',rush:'密集短波次',fog:'浓雾遮住右侧三列和入场的敌人',gold:'金格提升攻击和产能 50%',rock:'清理石块需要 35 能量',
  wind:'强风周期性加速敌人',ice:'冰风周期性冻结一列',storm:'每 12 秒雷击前排敌人',dry:'能量回复减慢 30%',air:'飞行敌人集群来袭',
  split:'双线突袭',rage:'半血敌人加速 40%',boss:'最后一波有首领',end:'每轮 5 波，第 5 波迎战首领，轮末换图换卡'
 }
@@ -831,7 +831,6 @@ class Battle {
  changeDeck(d){
   if(this.n!==30||this.running||!Array.isArray(d)||d.length!==7||new Set(d).size!==7||
     d.some(k=>!Number.isInteger(k)||!unlock(30,k,this.owned)))return false
-  if(!this.plants.some(p=>canOpen(p.k))&&!d.some(canOpen))return false
   this.deck=d.slice()
   return true
  }
@@ -2984,6 +2983,76 @@ function mobActor(e,x,y,s){
  const jump=(e.k===30?5:2.4)*abs(sin(e.walk))
  spritePose(key,()=>monster(e.k,0,0,.55,T*phase/8,0,0,shield),x+shove-11*jaw,y-jump,w*poseW*(1+.053*jaw+.04*hit),w*poseH*(1-.045*jaw-.06*hit))
 }
+// Fog starts at the left edge of column six. Only the wispy fringe
+// reaches farther left. Bake tileable noise and the feathered mask once.
+const FOG_COL=5,FOG_EDGE=xy(0,FOG_COL)[0]-73
+const inFog=(g,e)=>g.mod==='fog'&&e.x>=FOG_EDGE
+let fogArt=null
+function buildFog(){
+ const layer=(w,h)=>{
+  const c=document.createElement('canvas')
+  c.width=w;c.height=h
+  return c.getContext('2d')
+ }
+ const tile=layer(256,256),bank=layer(424,348),mask=layer(424,348)
+ const noise=new Float32Array(256*256)
+ const smooth=u=>u*u*(3-2*u)
+ let seed=347
+ for(let n=4;n<=128;n*=2){
+  const grid=Float32Array.from({length:n*n},()=>((seed=Math.imul(1664525,seed)+1013904223>>>0)/4294967296)-.5)
+  const weight=.67*(4/n)**.78
+  for(let y=0;y<256;y++){
+   const v=y*n/256,y0=floor(v)*n,y1=(floor(v)+1)%n*n,b=smooth(v%1)
+   for(let x=0;x<256;x++){
+    const u=x*n/256,x0=floor(u),x1=(x0+1)%n,a=smooth(u%1)
+    const upper=grid[y0+x0]*(1-a)+grid[y0+x1]*a,lower=grid[y1+x0]*(1-a)+grid[y1+x1]*a
+    noise[y*256+x]+=weight*(upper*(1-b)+lower*b)
+   }
+  }
+ }
+ const cloud=tile.createImageData(256,256)
+ for(let i=0;i<noise.length;i++){
+  const q=clamp(.56+noise[i]*1.72),k=i*4
+  cloud.data[k]=73+164*q;cloud.data[k+1]=101+148*q;cloud.data[k+2]=142+113*q;cloud.data[k+3]=255
+ }
+ tile.putImageData(cloud,0,0)
+ const alpha=mask.createImageData(bank.canvas.width,bank.canvas.height)
+ for(let y=0;y<alpha.height;y++){
+  const edge=12*sin(y*.062)+7*cos(y*.147)+5*sin(y*.41)
+  const vertical=smooth(clamp(min(y/23,(alpha.height-y)/22)))
+  for(let x=0;x<alpha.width;x++){
+   // Only the fringe in column five is translucent, even at maximum drift.
+   const dx=x*2-144,fringe=smooth(clamp((dx+87-edge)/51))
+   alpha.data[(y*alpha.width+x)*4+3]=255*fringe*vertical
+  }
+ }
+ mask.putImageData(alpha,0,0)
+ return {bank,mask:mask.canvas,tile:tile.canvas,frame:-1}
+}
+function drawFog(pan=0){
+ const art=fogArt??=buildFog(),{bank,mask,tile}=art,frame=floor(t*24)
+ // Two drifting layers at half resolution. No per-pixel work in the frame loop.
+ if(art.frame!==frame){
+  art.frame=frame
+  const drift=(w,h,dx,dy,alpha)=>{
+   bank.globalAlpha=alpha
+   for(let x=-(dx%w);x<mask.width;x+=w)for(let y=-(dy%h);y<mask.height;y+=h)
+    bank.drawImage(tile,x,y,w,h)
+  }
+  bank.save()
+  drift(352,205,floor(frame*.48),floor(frame*.13),1)
+  drift(213,106,floor(frame*.95),floor(frame*.20),.38)
+  bank.globalAlpha=1;bank.globalCompositeOperation='destination-in'
+  bank.drawImage(mask,0,0)
+  bank.restore()
+ }
+ const scale=1+pan*.33
+ ctx.drawImage(bank.canvas,FOG_EDGE-144*scale+5*sin(t*.66),194,mask.width*2*scale,mask.height*2)
+ for(let r=0;r<5;r++)for(let c=FOG_COL;c<8;c++){
+  const [x,y]=xy(r,c)
+  rect(x-71,y-94,142,111,13,'#f0faff0c','#effaff65',2)
+ }
+}
 function sceneEffects(ch){
  if(ch===2){
   path(()=>{for(let i=0;i<(heavyScene?38:91);i++){let y=(i*171+t*732)%984-60,x=(i*327-t*132+30000)%1750;ctx.moveTo(x,y);ctx.lineTo(x-7,y+31)}},null,'#e1ffff60',2)
@@ -3097,7 +3166,8 @@ function entrance(g){
   if(g.divine)giantIris(g.divine)
   let bosses=g.n===30?g.roundPlan.at(-1).filter(a=>a.k===7&&!a.marching).map(soundId):e.ids.filter(isBoss).slice(0,1),ids=e.ids.filter(k=>!isBoss(k))
   if(!ids.length)ids=[0]
-  trans(()=>{
+  if(g.mod==='fog')drawFog(pan)
+  else trans(()=>{
    ctx.globalAlpha=pan
    for(let r=0;r<5;r++)for(let c=2;c>=0;c--){
     const k=ids[(r+5*c)%ids.length]
@@ -3710,11 +3780,7 @@ function openCollection(n=-1,elite=false,practice=false,cards=null,run=null){
 function deploy(){
  if(draft.length!==7){hint('还需选择 '+(7-draft.length)+' 株植物');return}
  if(!deckValid(draft))return hint("请先解锁联合体或更换卡片")
- const run=packing.run,hasGuard=run?.plants.some(p=>canOpen(p.k))
- if(!hasGuard&&!draft.some(canOpen)){hint('至少带一株可主动攻击的常驻植物');return}
- if(!hasGuard&&!run?.between&&!draft.some(k=>canOpen(k)&&allies[k][2]<=startingEnergy(packing.n,packing.elite))){hint('初始能量不足，请带上便宜的攻击植物');return}
- if(replaceWith!==null){hint('先点击下方卡位完成替换，或再次点选取消');return}
- const {n,elite,practice}=packing
+ const {n,elite,practice,run}=packing
  if(!practice){
   if(!save.lineups)save.lineups={}
   save.lineups[n+(elite?'e':'')]=draft.slice();storeSave()
@@ -3975,7 +4041,7 @@ function planning(){
    oval(x,y,33,33,'#16233b',h?gold:isBoss(id)?'#ff7856':id===26?'#ec97ff':'#7690a6',3)
    hostile(id,x,y+27,.405)
   })
-  let warning=packing.run?.terminus?endDuration(packing.run)+' · 九格深坑禁种':packing.run?pressureText(endlessStats(packing.run.wave+1)):n>=5&&draft.filter(canOpen).length<3?'注意 · 建议至少携带三种攻击植物':n>=5?'三相甲 · 6 秒内三种攻击破防':'点头像查能力 · 左边是本关推荐组合'
+  let warning=packing.run?.terminus?endDuration(packing.run)+' · 九格深坑禁种':packing.run?pressureText(endlessStats(packing.run.wave+1)):rule(n)==='fog'?rules.fog:n>=5?'三相甲 · 6 秒内三种攻击破防':'可直接开战，也可先布阵'
   txt(warning,1337,698,21,n>=5?gold:cream,0,K,'center',800,423)
   btn('deploy','完成选卡',1336,809,430,97,deploy,draft.length===7?'orange':'gray','play',40)
  }
@@ -4738,6 +4804,15 @@ if(typeof window!=='undefined'){
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261224-fog',date:'2026.12.24',category:'战场调整',art:'fog',
+  label:'自由开战与浓雾',title:'空场也能开战',lead:'选好七张卡，即可直接开战，随时部署。',
+  notes:[
+   ['自由布阵','普通、极限和无尽都可以空场开战，也可以只种防御、治疗或生产植物。','开战后仍会恢复能量，可以等敌人靠近再布阵。'],
+   ['卡组不再限制攻击类型','七张卡可以全选辅助植物，也可以带上开局能量暂时买不起的植物。','无尽模式每轮换卡时也适用。'],
+   ['浓雾覆盖右侧三列','第 8、14、27 关的浓雾遮住敌人、影子和血条。敌人走出雾区才会现身。','雾中的己方植物和格线依然可见。植物能够照常攻击雾里的敌人。']
+  ]
+ },
+ {
   id:'20261224-starfall',date:'2026.12.24',category:'联合体',art:'union',chains:true,starfall:true,
   label:'星坠与红色黑洞',title:'星坠吞没全场',lead:'锁链卷入神眼，花冠坍缩成持续 5 秒的红色黑洞。',
   notes:[
@@ -4901,7 +4976,10 @@ function bulletinCover(b){
     poly([[0,0],[350,-24],[350,21]],'#ffefa419')
    }
   })
-  if(b.starfall)abyss(u,v-10,1.03,t)
+  if(b.art==='fog'){
+   trans(()=>{ctx.translate(750,89);ctx.scale(.5,.5);drawFog()})
+   plant(2,u-84,v+80,.88);plant(1,u+14,v+79,1.04)
+  }else if(b.starfall)abyss(u,v-10,1.03,t)
   else if(b.chains){
    trans(()=>{
     ctx.translate(u,v-10);ctx.scale(.57,.57)
@@ -4990,6 +5068,11 @@ function bulletinScreen(){
   if(extra)txt(extra,572,y+65,23,'#f1f8ff',0,K,'left',700,865)
  })
  line(528,715,1453,715,'#53728d',2)
+ if(b.art==='fog'){
+  txt('浓雾关卡   ·   暮色来客、雾中法阵、血色迷雾',535,768,22,mint,0,K,'left',700,567)
+  btn('newsAction','关卡地图',1291,767,302,65,()=>map(1),'orange','map',27)
+  return
+ }
  const guide=b.art==='union',ready=!!(resumeSlot||save.stars[5])
  const sub=guide?'在图鉴中选择「联合体」，查看全部配方。':resumeSlot?'当前进度    '+waveLabel(resumeSlot.wave):ready?'无尽挑战已解锁':'通关普通第 6 关后解锁无尽挑战'
  txt(sub,535,768,22,mint,0,K,'left',700,567)
@@ -5774,7 +5857,7 @@ function drawDivinity(g){
   const {x,y,form}=p
   if(form==='beam'){
    giantIris(p,true)
-   for(const e of g.mobs)if(e.hit&&e.hp>0)sparkle(e.x,foeY(e),19)
+   for(const e of g.mobs)if(e.hit&&e.hp>0&&!inFog(g,e))sparkle(e.x,foeY(e),19)
   }
   if(form==='wrath'){
    const q=clamp((10-p.remaining)*1.7)
@@ -6016,7 +6099,7 @@ function drawStarfall(g,v){
  // Nearby attackers start in front of the horizon and visibly shrink into it.
  for(const front of [false,true]){
   if(front)abyss(v.x,v.y,size,v.age+STARFALL_INTRO)
-  for(const e of g.mobs)if(e.infall?.front===front&&e.hp>0){
+  for(const e of g.mobs)if(e.infall?.front===front&&e.hp>0&&!inFog(g,e)){
    const a=e.infall,q=clamp((v.age-a.start)/max(MIN_FALL,a.span))
    fallingActor(v,a,e,q)
   }
@@ -6790,7 +6873,7 @@ function bookScreen(){
   if(bookPage===2){
  panel(162,244,1276,576)
  const data=[
- ['01  布防','点植物卡，再点草格。也可拖动放置。准备时没有冷却，点「开战」开始。'],
+ ['01  布防','点植物卡，再点草格。也可拖动放置。可以先布阵，也可以直接点「开战」。'],
  ['02  守线','敌人从右边进攻，每漏过一个就失去一颗心。消灭最后一波即可通关。'],
  ['03  能量','战斗中自动回复能量，击败敌人也会获得能量。蜜铃花能持续补给。'],
  ['04  进化','点植物升阶或回收，回收不返能量。同路部署指定亲本，开战后按 U 进化。'],
@@ -6827,10 +6910,8 @@ function finish(){
  storeSave()
 }
 function launch(){
- if(!match.running){
- if(!match.between&&!match.plants.some(p=>canOpen(p.k))){hint('先部署一株能攻击的植物');return}
+ if(match.running)return
  match.launch();choose=-1;callout(match.n===30?waveLabel(match.wave):'第 '+match.wave+' 波',.8)
- }
 }
 function selectCard(k){
  let g=match,d=allies[k]
@@ -6947,7 +7028,48 @@ function rangePreview(k,r,c,g){
 function mobSize(e){
  return ([.565,.62,.472,.53,.552,.78,.598][e.k]??(aerial(e)?.468:.56))*(e.tiny?.68:1)
 }
+function waveMarker(g,row){
+ let y=xy(row,0)[1]-41
+ if(!g.running||!g.queue.length&&g.due-g.waveTime<4){
+  if(g.preview.includes(row)){
+   let xx=1431+sin(t*5)*9
+   oval(xx,y,41,41,'#80263fd6',K,4);img('bad',xx,y,.53)
+   for(let p=0;p<2;p++)icon('left',xx-57-p*17,y,.71,gold)
+  }
+ }
+}
+function placementPreview(g){
+ let spot=g===match?fieldCell():null
+ if(!modal&&spot){
+  let [r,c]=spot,[x,y]=xy(r,c)
+  let ok=!g.rocks.includes(r*8+c)&&!g.crater(r,c)
+  if(instant(choose)){
+   let full=[101,104].includes(choose),one=[99,103,105].includes(choose),small=[5,102].includes(choose)
+   let u=small?max(181,x-216):181,v=full?256:max(256,y-(one?96:207))
+   rect(u,v,small?min(1349,x+216)-u:1168,full?575:min(831,y+(one?16:130))-v,15,'#ff596f4a','#fff47a',5)
+  }else if(choose>=0){
+   rangePreview(choose,r,c,g)
+  }
+  if(choose!==SLAYER)rect(x-69,y-92,138,107,14,'#fdfdd73f',ok?'#fffad7':'#ff6b4a',5)
+  if(choose!==SLAYER&&choose>=0&&ok&&!g.plantAt(r,c))trans(()=>{ctx.globalAlpha=.62;plant(choose,x,y,.74)})
+ }
+}
+function boardPlant(g,p){
+ let {x,y,k}=p
+ if(g.buff>0)shine(x,y-53,112,'#ffe851',.43)
+ if(p===g.divine){if(!g.release&&p.form!=='beam')giantIris(p);return}
+ if(g.terrified)bowPlant(p,g.divine.form==='wrath')
+ else plantPose(k,x,y,.706+p.lv*.039,p.c===g.freeze&&p.climate<=1?0:t+p.x*.06,p.recoil,p.hit,p.hurtDir,p.shock)
+ if(p.shield||p.insured)oval(x,y-52,55,57,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)
+ if(p.muted||p.poison||p.fast||p.blockHeal){
+  let mark=p.muted?'封':p.poison?'毒':p.fast?'速':'禁'
+  oval(x+37,y-89,16,16,K);txt(mark,x+37,y-89,19,p.muted?'#f2a1ff':mint)
+ }
+ if(p.hp<p.max)hpbar(x,y+5,p.hp/p.max)
+ if(p.lv>1)for(let j=1;j<p.lv;j++)star(x-45+19*(j-1),y-14,12,gold,K,5,.55,2)
+}
 function board(g){
+ const fog=g.mod==='fog'
  paintBudget=8;heavyScene=g.mobs.length+g.plants.length>40||g.fx.length>77;if(g.terminus)endBackdrop(g);else landscape(g.region)
  for(let row=0;row<5;row++){
   for(let col=0;col<8;col++){
@@ -6967,14 +7089,7 @@ function board(g){
     txt('35',x,y-24,25,cream,5)
    }
   }
-  let y=xy(row,0)[1]-41
-  if(!g.running||!g.queue.length&&g.due-g.waveTime<4){
-   if(g.preview.includes(row)){
-    let xx=1431+sin(t*5)*9
-    oval(xx,y,41,41,'#80263fd6',K,4);img('bad',xx,y,.53)
-    for(let p=0;p<2;p++)icon('left',xx-57-p*17,y,.71,gold)
-   }
-  }
+  if(!fog)waveMarker(g,row)
  }
  if(!g.running&&g.n===0&&choose===0&&g.energy>=80){
   for(let r=1;r<4;r++){
@@ -6985,20 +7100,7 @@ function board(g){
    line(x-15,u,x+15,u,'#fffbd2',7);line(x,u-15,x,u+15,'#fffbd2',7)
   }
  }
- let spot=g===match?fieldCell():null
- if(!modal&&spot){
-  let [r,c]=spot,[x,y]=xy(r,c)
-  let ok=!g.rocks.includes(r*8+c)&&!g.crater(r,c)
-  if(instant(choose)){
-   let full=[101,104].includes(choose),one=[99,103,105].includes(choose),small=[5,102].includes(choose)
-   let u=small?max(181,x-216):181,v=full?256:max(256,y-(one?96:207))
-   rect(u,v,small?min(1349,x+216)-u:1168,full?575:min(831,y+(one?16:130))-v,15,'#ff596f4a','#fff47a',5)
-  }else if(choose>=0){
-   rangePreview(choose,r,c,g)
-  }
-  if(choose!==SLAYER)rect(x-69,y-92,138,107,14,'#fdfdd73f',ok?'#fffad7':'#ff6b4a',5)
-  if(choose!==SLAYER&&choose>=0&&ok&&!g.plantAt(r,c))trans(()=>{ctx.globalAlpha=.62;plant(choose,x,y,.74)})
- }
+ if(!fog)placementPreview(g)
  if(g.curseCells.length){
   for(let i of g.curseCells){
    let [x,y]=xy(floor(i/8),i%8),w=g.n===28?363:69,u=max(181,x-w)
@@ -7011,28 +7113,14 @@ function board(g){
   if(a.f===2)rect(a.x-72,252,144,578,13,'#ee234967','#ff3755',5)
   else rect(a.f===3?182:a.x-217,y-55,a.f===3?1168:434,110,13,'#ee234967','#ff3755',5)
  }
- for(let p of g.plants)if(p!==g.divine)shadow(p.x,p.y,.82)
- for(let e of g.mobs)if(!e.infall||g.forming)shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
+ for(let p of g.plants)if(p!==g.divine&&(!fog||p.c<FOG_COL))shadow(p.x,p.y,.82)
+ for(let e of g.mobs)if(!inFog(g,e)&&(!e.infall||g.forming))shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
  for(let r=0;r<5;r++){
-  for(let p of g.plants){
-   if(p.r!==r)continue
-   let {x,y,k}=p
-   if(g.buff>0)shine(x,y-53,112,'#ffe851',.43)
-   if(p===g.divine){if(!g.release&&p.form!=='beam')giantIris(p);continue}
-   if(g.terrified)bowPlant(p,g.divine.form==='wrath')
-   else plantPose(k,x,y,.706+p.lv*.039,p.c===g.freeze&&p.climate<=1?0:t+p.x*.06,p.recoil,p.hit,p.hurtDir,p.shock)
-   if(p.shield||p.insured)oval(x,y-52,55,57,'#4eeeff17',p.insured?'#fde856':'#87f6ff',3)
-   if(p.muted||p.poison||p.fast||p.blockHeal){
-    let mark=p.muted?'封':p.poison?'毒':p.fast?'速':'禁'
-    oval(x+37,y-89,16,16,K);txt(mark,x+37,y-89,19,p.muted?'#f2a1ff':mint)
-   }
-   if(p.hp<p.max)hpbar(x,y+5,p.hp/p.max)
-   if(p.lv>1)for(let j=1;j<p.lv;j++)star(x-45+19*(j-1),y-14,12,gold,K,5,.55,2)
-  }
+  for(let p of g.plants)if(p.r===r&&(!fog||p.c<FOG_COL))boardPlant(g,p)
   if(g.safe[r]>0)feature(119,xy(r,0)[1]-52,29,'#377bd3')
   for(let e of g.mobs)if(e.r===r){
    let y=xy(r,0)[1],{x,k}=e
-   if(k===LORD||e.infall&&!g.forming)continue
+   if(k===LORD||inFog(g,e)||e.infall&&!g.forming)continue
    if(k===7){
     const small=e.marching,body=small?.173:e.group===3?.236:e.group===2?.316:.697
     const cx=x+(small?0:e.group>1?4:48),cy=(small?y-53:foeY(e)+6)+sin(t*2+e.id)*(small?4:8)
@@ -7069,7 +7157,7 @@ function board(g){
    if(e.elite)poly([[x+32,y-58],[x+41,y-48],[x+32,y-38],[x+23,y-48]],gold,K,2.5)
   }
  }
- if(!g.vortex){
+ if(!g.vortex&&!fog){
   if(g.lord||g.omen)drawLord(g)
   if(!g.release&&(g.divine||g.lords.some(e=>e.sentence>0)))drawDivinity(g)
  }
@@ -7079,8 +7167,16 @@ function board(g){
   flight(o.k,o.x,o.y,angle,t*3+o.x/144)
  }
  if(!g.release)effects(g)
- if(g.mod==='fog'){
-  let bg=ctx.createLinearGradient(994,0,1600,0);bg.addColorStop(0,'#dfeaff00');bg.addColorStop(.73,'#d0cff8cf');bg.addColorStop(1,'#c2dafbed');rect(994,244,606,596,18,bg)
+ if(fog){
+  // Keep targeting and the player's pieces legible on top of the enemy veil.
+  drawFog()
+  for(let row=0;row<5;row++)waveMarker(g,row)
+  placementPreview(g)
+  for(const p of g.plants)if(p.c>=FOG_COL){
+   if(p!==g.divine)shadow(p.x,p.y,.82)
+   boardPlant(g,p)
+  }
+  if(!g.release&&!g.vortex&&g.divine)drawDivinity(g)
  }
  if(g.vortex){
   drawStarfall(g,g.vortex)
@@ -7182,12 +7278,11 @@ function hud(g){
   rect(497,179,782,55,18,'#171a32df')
   txt(g.terminus?'九格深坑无法种植  ·  '+(g.n===30?'剩余 '+g.endWaves+' 波':'终焉持续至本关结束'):g.n===30?pressureText(prep?endlessStats(g.wave+1):g.scaling):rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24,cream,0,K,'center',800,749)
  }
- let m=prep?(g.n===0?'点击中间三排各放一株火百合，再点右上角「开战」':'选择植物布阵，回收植物不会返还能量'):(g.buff>0?'全线怒放中  ·  '+ceil(g.buff)+' 秒':g.mod==='ice'&&g.freeze>=0?'冰风来袭！第 '+(g.freeze+1)+' 列已被冻结':g.howling?'强风来袭！敌人正在加速':g.alert?'重拳警报！红色区域即将遭到轰炸':(g.rage>=100&&g.lockout<=0?'怒气已满！点击怒放或按空格发动':'数字选卡   ·   右键取消   ·   点击植物升阶   ·   空格怒放'))
- if(g.n===0&&prep&&choose!==0)m='用攻击植物守住中间三排，再点右上角「开战」'
- if(g.n===0&&prep&&g.plants.some(p=>p.k===0)&&g.energy<80)m='点「开战」抵御进攻   ·   点场上的植物可以调整阵容'
+ let m=prep?(g.n===0?'可直接开战，也可先在中间三路种火百合':'可直接开战，也可先布阵  ·  回收植物不返还能量'):(g.buff>0?'全线怒放中  ·  '+ceil(g.buff)+' 秒':g.mod==='ice'&&g.freeze>=0?'冰风来袭！第 '+(g.freeze+1)+' 列已被冻结':g.howling?'强风来袭！敌人正在加速':g.alert?'重拳警报！红色区域即将遭到轰炸':(g.rage>=100&&g.lockout<=0?'怒气已满！点击怒放或按空格发动':'数字选卡   ·   右键取消   ·   点击植物升阶   ·   空格怒放'))
+ if(g.n===0&&prep&&choose!==0)m='点右上角「开战」即可开始  ·  红色骷髅标出首批来敌'
  if(g.n!==0&&prep&&choose>=0)m=rules[g.mod]+(g.n>=5?'   ·   用三种植物在 6 秒内交叉命中三相甲':'    ·    回收植物不返还能量')
  if(g.elite&&prep)m='极限挑战   ·   敌人强化，最多同时部署 16 株，不能漏过任何敌人'
- if(!prep&&g.mod!=='end'&&g.mobs.some(e=>e.k===26&&(e.types||0)<3)){
+ if(!prep&&g.mod!=='end'&&g.mobs.some(e=>!inFog(g,e)&&e.k===26&&(e.types||0)<3)){
    m='三相甲记忆 6 秒  ·  单一攻击无效，两种造成 35%，三种完全破甲'
  }
  for(const boss of g.bosses)if(boss.immune!==undefined)m='万相裁决者当前免疫「'+allies[boss.immune][0]+'」   ·   轮换火力'

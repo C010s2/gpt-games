@@ -29,11 +29,7 @@ function openCollection(n=-1,elite=false,practice=false,cards=null,run=null){
 function deploy(){
  if(draft.length!==7){hint('还需选择 '+(7-draft.length)+' 株植物');return}
  if(!deckValid(draft))return hint("请先解锁联合体或更换卡片")
- const run=packing.run,hasGuard=run?.plants.some(p=>canOpen(p.k))
- if(!hasGuard&&!draft.some(canOpen)){hint('至少带一株可主动攻击的常驻植物');return}
- if(!hasGuard&&!run?.between&&!draft.some(k=>canOpen(k)&&allies[k][2]<=startingEnergy(packing.n,packing.elite))){hint('初始能量不足，请带上便宜的攻击植物');return}
- if(replaceWith!==null){hint('先点击下方卡位完成替换，或再次点选取消');return}
- const {n,elite,practice}=packing
+ const {n,elite,practice,run}=packing
  if(!practice){
   if(!save.lineups)save.lineups={}
   save.lineups[n+(elite?'e':'')]=draft.slice();storeSave()
@@ -294,7 +290,7 @@ function planning(){
    oval(x,y,33,33,'#16233b',h?gold:isBoss(id)?'#ff7856':id===26?'#ec97ff':'#7690a6',3)
    hostile(id,x,y+27,.405)
   })
-  let warning=packing.run?.terminus?endDuration(packing.run)+' · 九格深坑禁种':packing.run?pressureText(endlessStats(packing.run.wave+1)):n>=5&&draft.filter(canOpen).length<3?'注意 · 建议至少携带三种攻击植物':n>=5?'三相甲 · 6 秒内三种攻击破防':'点头像查能力 · 左边是本关推荐组合'
+  let warning=packing.run?.terminus?endDuration(packing.run)+' · 九格深坑禁种':packing.run?pressureText(endlessStats(packing.run.wave+1)):rule(n)==='fog'?rules.fog:n>=5?'三相甲 · 6 秒内三种攻击破防':'可直接开战，也可先布阵'
   txt(warning,1337,698,21,n>=5?gold:cream,0,K,'center',800,423)
   btn('deploy','完成选卡',1336,809,430,97,deploy,draft.length===7?'orange':'gray','play',40)
  }

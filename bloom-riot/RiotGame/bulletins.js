@@ -1,6 +1,15 @@
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261224-fog',date:'2026.12.24',category:'战场调整',art:'fog',
+  label:'自由开战与浓雾',title:'空场也能开战',lead:'选好七张卡，即可直接开战，随时部署。',
+  notes:[
+   ['自由布阵','普通、极限和无尽都可以空场开战，也可以只种防御、治疗或生产植物。','开战后仍会恢复能量，可以等敌人靠近再布阵。'],
+   ['卡组不再限制攻击类型','七张卡可以全选辅助植物，也可以带上开局能量暂时买不起的植物。','无尽模式每轮换卡时也适用。'],
+   ['浓雾覆盖右侧三列','第 8、14、27 关的浓雾遮住敌人、影子和血条。敌人走出雾区才会现身。','雾中的己方植物和格线依然可见。植物能够照常攻击雾里的敌人。']
+  ]
+ },
+ {
   id:'20261224-starfall',date:'2026.12.24',category:'联合体',art:'union',chains:true,starfall:true,
   label:'星坠与红色黑洞',title:'星坠吞没全场',lead:'锁链卷入神眼，花冠坍缩成持续 5 秒的红色黑洞。',
   notes:[
@@ -164,7 +173,10 @@ function bulletinCover(b){
     poly([[0,0],[350,-24],[350,21]],'#ffefa419')
    }
   })
-  if(b.starfall)abyss(u,v-10,1.03,t)
+  if(b.art==='fog'){
+   trans(()=>{ctx.translate(750,89);ctx.scale(.5,.5);drawFog()})
+   plant(2,u-84,v+80,.88);plant(1,u+14,v+79,1.04)
+  }else if(b.starfall)abyss(u,v-10,1.03,t)
   else if(b.chains){
    trans(()=>{
     ctx.translate(u,v-10);ctx.scale(.57,.57)
@@ -253,6 +265,11 @@ function bulletinScreen(){
   if(extra)txt(extra,572,y+65,23,'#f1f8ff',0,K,'left',700,865)
  })
  line(528,715,1453,715,'#53728d',2)
+ if(b.art==='fog'){
+  txt('浓雾关卡   ·   暮色来客、雾中法阵、血色迷雾',535,768,22,mint,0,K,'left',700,567)
+  btn('newsAction','关卡地图',1291,767,302,65,()=>map(1),'orange','map',27)
+  return
+ }
  const guide=b.art==='union',ready=!!(resumeSlot||save.stars[5])
  const sub=guide?'在图鉴中选择「联合体」，查看全部配方。':resumeSlot?'当前进度    '+waveLabel(resumeSlot.wave):ready?'无尽挑战已解锁':'通关普通第 6 关后解锁无尽挑战'
  txt(sub,535,768,22,mint,0,K,'left',700,567)
