@@ -1,3 +1,4 @@
+loading OK partial, failed image and successful retry 55
 bulletins OK navigation, read marker, map and union shortcuts
 music OK five playable tracks, saved volume, 12 hidden silhouettes
 deck [
@@ -18,14 +19,14 @@ practice [
     53, 3,  5
   ]
 ]
-audio [ 'running', false, 3, 2, 64, true, true, true ]
+audio [ 'running', false, 3, 2, 70, true, true, true ]
 linked [ 74, false ]
 sold [ 500, 2 ]
 fusion [ [ 107 ], [ 107 ], [ 107 ], '' ]
 plant audio [ true, true, 'running' ]
 data [ 45, 45, 118, [ 107 ], 118, 45 ]
 unlocked [ true, [ 107 ] ]
-intermission [ 'between', 1, 4, true ]
+intermission [ 'between', 3, 4, true ]
 same plant [
   true,
   2,
@@ -64,7 +65,7 @@ all defenders drawn 107
 iris OK four chains, five animated beams { minWidth: 32, changed: 16192, anchors: 4 }
 codex OK starfall, release, shards, crater, independent save, replay, mobile seek
 wrath OK late arrivals and 10000 HP per chain
-starfall OK 2.4s intro, 5s gravity, 80% drain, 1% speed, 3s recovery { red: 24117, dark: 14457, kills: 65 }
+starfall OK 2.4s intro, 5s gravity, 80% drain, 1% speed, 3s recovery { red: 24314, dark: 15064, kills: 65 }
 divinity OK sealed / recognition / three forms, mobile portrait rotation + 667x375 & 844x390 swipe, draft and drag
 terminus OK release, lord erased, ruins, sixth score and reload
 Slayer seal OK after reload, tap, drag, keyboard and replant after expiry

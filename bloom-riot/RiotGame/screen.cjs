@@ -36,9 +36,34 @@ async function run(){
   await wait(100)
  }
  await cmd('Runtime.enable')
+ // Hold half the image decodes, then fail one. No changes to the actual game file.
+ await cmd('Page.enable')
+ const bootProbe=await cmd('Page.addScriptToEvaluateOnNewDocument',{source:`(()=>{
+  const decode=Image.prototype.decode
+  let n=0
+  window.failLoad=null
+  Image.prototype.decode=function(){
+   if(++n<=25)return decode.call(this)
+   return new Promise((_,reject)=>{window.failLoad=()=>reject(new Error('test image'))})
+  }
+ })()`})
  await cmd('Page.navigate',{url:pathToFileURL(path.resolve('../怒放前线.html')).href})
+ for(let i=0;i<90;i++){
+  await wait(80)
+  if(await ev("window.failLoad&&document.querySelector('#bootStep')?.textContent.includes('25 /')"))break
+ }
+ const partial=await ev("Number(document.querySelector('#bootMeter')?.getAttribute('aria-valuenow'))")
+ if(!(partial>0&&partial<100))throw Error('no partial loading progress '+partial)
+ const snap=await cmd('Page.captureScreenshot',{format:'jpeg',quality:94})
+ fs.writeFileSync('loading.jpg',Buffer.from(snap.data,'base64'))
+ await ev('window.failLoad()');await wait(140)
+ if(!await ev("!document.getElementById('bootHelp').hidden&&document.getElementById('bootTitle').textContent.includes('失败')"))throw Error('decode failure not reported')
+ await cmd('Page.removeScriptToEvaluateOnNewDocument',{identifier:bootProbe.identifier})
+ await ev("document.querySelector('#bootHelp button').click()")
  for(let i=0;i<60;i++){await wait(125);if(await ev('document.getElementById("loading")===null && document.getElementById("game")!==null'))break}
  await wait(641)
+ if(!await ev("inCanvas&&!document.getElementById('loading')&&Object.values(atlas).every(a=>a[4].width>0)"))throw Error('retry did not finish')
+ console.log('loading OK partial, failed image and successful retry',partial)
  await ev("localStorage.removeItem(saveKey);localStorage.removeItem(runKey);readRun();save={stars:Array(30).fill(0),best:0,sound:true,crowns:Array(30).fill(0)};home()")
  async function tap(id){
    await wait(114)

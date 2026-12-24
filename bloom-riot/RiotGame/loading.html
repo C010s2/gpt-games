@@ -1,0 +1,81 @@
+<style>
+#loading{position:fixed;inset:0;z-index:10;display:grid;align-content:center;justify-items:center;background:radial-gradient(ellipse at 50% 39%,#29496a 0%,#162744 46%,#0c142c 94%);font-weight:800;transition:opacity .16s;overflow:hidden}
+#loading.done{opacity:0;pointer-events:none}
+#loading svg{height:clamp(78px,23vh,164px);width:auto;filter:drop-shadow(0 7px 0 #0c16386b)}
+#loading .sun{transform-origin:105px 79px;animation:grow 2.6s ease-in-out infinite}
+@keyframes grow{50%{transform:translateY(-4px) rotate(7deg)}}
+#loading h1{margin:12px 0 22px;font-size:clamp(21px,4.1vh,34px);text-shadow:0 3px #0c172e;letter-spacing:.08em}
+#bootMeter{width:min(75vw,422px);height:21px;background:#0a1633;border:2px solid #7394b4;border-radius:99px;box-shadow:0 5px #0a152d;overflow:hidden;padding:3px;box-sizing:content-box}
+#bootMeter span{display:block;height:100%;width:0;border-radius:inherit;background:repeating-linear-gradient(-55deg,transparent 0 13px,#fff3 13px 21px),linear-gradient(#c0ff7e,#64ed9d 55%,#18c8ab);box-shadow:inset 0 2px 1px #fff9}
+#bootStatus{width:min(75vw,422px);display:flex;align-items:center;justify-content:space-between;margin-top:13px;letter-spacing:.03em;color:#cfedff;font-size:clamp(14px,2.8vh,18px)}
+#bootPercent{color:#ffe16b;font-size:1.2em;font-variant-numeric:tabular-nums}
+#bootHelp{margin:12px 16px 0;text-align:center;font-size:14px;color:#ffdc97}
+#bootHelp button{margin-left:9px;padding:6px 16px;border:2px solid #fff4a1;border-radius:12px;background:#ffd442;color:#1e1930;font:inherit;cursor:pointer}
+@media(prefers-reduced-motion:reduce){#loading .sun{animation:none}#loading{transition:none}}
+</style>
+<div id="loading">
+ <svg viewBox="0 0 210 178" aria-hidden="true" fill="#72d948" stroke="#111936" stroke-width="6" stroke-linejoin="round">
+  <ellipse cx="105" cy="159" rx="67" ry="9" fill="#0a1935" opacity=".6" stroke="none"/>
+  <path d="M104 156Q49 159 35 111Q86 108 104 146Q119 102 179 108Q164 156 104 156Z"/>
+  <path d="M60 125L96 149M148 123L112 150" fill="none" stroke="#208457" stroke-width="5" stroke-linecap="round"/>
+  <g class="sun">
+   <path d="M105 5Q125 8 130 31Q162 20 166 44Q168 58 154 71Q185 86 166 107Q157 119 134 113Q131 148 105 132Q79 150 75 115Q42 126 36 100Q34 83 55 72Q33 44 54 31Q65 23 82 32Q87 5 105 5" fill="#ff9426"/>
+   <circle cx="105" cy="77" r="45" fill="#ffdf50"/>
+   <path d="M77 57Q91 39 110 42" stroke="#fff9ab" fill="none" stroke-linecap="round"/>
+   <path d="M87 71v10m36-10v10" stroke-width="9" stroke-linecap="round"/>
+   <path d="M97 86Q105 99 113 86" stroke-linecap="round" fill="none" stroke-width="5"/>
+   <path d="M73 88h9m46 0h9" stroke="#ff9061" stroke-linecap="round" stroke-width="7"/>
+  </g>
+  <path fill="#ffdf50" stroke="none" d="M25 48l4 14 13 4-13 4-4 14-4-14-13-4 13-4Zm160-36 4 13 12 4-12 4-4 14-4-14-12-4 12-4Z"/>
+ </svg>
+ <h1 id="bootTitle">花园集结中…</h1>
+ <div id="bootMeter" role="progressbar" aria-labelledby="bootTitle" aria-valuemin="0" aria-valuemax="100" aria-valuenow="0"><span></span></div>
+ <div id="bootStatus"><span id="bootStep">正在读取游戏资源</span><span id="bootPercent">0%</span></div>
+ <div id="bootHelp" role="status" hidden><span></span><button type="button">重新加载</button></div>
+ <noscript>请允许浏览器运行 JavaScript，然后重新打开游戏。</noscript>
+</div>
+<script>
+const gardenBoot=(()=>{
+ const el=id=>document.getElementById(id)
+ const root=el('loading'),meter=el('bootMeter'),help=el('bootHelp')
+ const total=/*boot-total*/0
+ let count=0,stopped=false,timer
+ help.lastElementChild.onclick=()=>location.reload()
+ function message(text){
+  help.firstElementChild.textContent=text
+  help.hidden=false
+ }
+ function watch(){
+  clearTimeout(timer)
+  timer=setTimeout(()=>message('载入时间较长，仍在等待资源。'),10000)
+ }
+ function stop(){
+  clearTimeout(timer)
+  stopped=true
+  window.removeEventListener('error',fail)
+ }
+ function fail(){
+  if(stopped)return
+  stop()
+  el('bootTitle').textContent='花园集结失败'
+  message('请重试，或检查 HTML 文件是否完整。')
+ }
+ function advance(text){
+  if(stopped)return
+  const percent=Math.floor(++count*100/total)
+  el('bootStep').textContent=text
+  el('bootPercent').textContent=percent+'%'
+  meter.firstElementChild.style.width=percent+'%'
+  meter.setAttribute('aria-valuenow',percent)
+  help.hidden=true
+  if(count===total){
+   stop()
+   root.classList.add('done')
+   setTimeout(()=>root.remove(),180)
+  }else watch()
+ }
+ window.addEventListener('error',fail)
+ watch()
+ return {advance,fail}
+})()
+</script>

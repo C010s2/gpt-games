@@ -1122,14 +1122,22 @@ function loop(ms){
  canvas.style.cursor=target(pointer)?'pointer':'default'
  requestAnimationFrame(loop)
 }
-Promise.all(Object.values(atlas).map(async a=>{
- let im=new Image();im.src='data:image/webp;base64,'+a[4];await im.decode();a[4]=im
-})).then(()=>{
+async function loadGarden(){
+ const sprites=Object.values(atlas)
+ let ready=0
+ gardenBoot.advance('正在准备图像  0 / '+sprites.length)
+ await Promise.all(sprites.map(async a=>{
+  const im=new Image()
+  im.src='data:image/webp;base64,'+a[4]
+  await im.decode()
+  a[4]=im
+  gardenBoot.advance('正在准备图像  '+(++ready)+' / '+sprites.length)
+ }))
  const sl=atlas.slash,mask=document.createElement('canvas')
  mask.width=sl[4].naturalWidth;mask.height=sl[4].naturalHeight
  const m=mask.getContext('2d');m.drawImage(sl[4],0,0);m.globalCompositeOperation='source-in';m.fillStyle=K;m.fillRect(0,0,mask.width,mask.height);sl[4]=mask
- document.getElementById('loading').remove()
  inCanvas=true;checkRecognition()
  requestAnimationFrame(loop)
-}).catch(err=>{document.getElementById('loading').innerText='无法载入图像，请使用新版浏览器。';console.error(err)})
-
+ gardenBoot.advance('集结完毕')
+}
+loadGarden().catch(err=>{gardenBoot.fail();console.error(err)})
