@@ -563,8 +563,12 @@ async function run(){
  await ev("match.queue=[{k:0,r:1,at:500}];match.mobs=[];bannerT=0")
  await finger('card1');await finger([1130,542])
  if(!await ev("match.plantAt(2,6)?.k===2"))throw Error('fog placement')
- await ev("for(let r=0;r<5;r++)for(let c=4;c<=7;c++){let e=match.spawn([3,1,11,4,5][r],r,xy(r,c)[0]);e.v=0}")
+ // Keep the same positions while inspecting each phase on a phone.
+ await ev("match.tick=()=>{};match.time=3;for(let r=0;r<5;r++)match.spawn([3,1,11,4,5][r],r,xy(r,[5,7,5,6,7][r])[0])")
  await phoneShot('fogMobile');await shot('fogColumns')
+ for(const [seconds,name] of [[6,'fogLifting'],[8,'fogClear'],[11.25,'fogReturning']]){
+  await ev("match.time="+seconds);await phoneShot(name)
+ }
  const fogCheck=await ev(`(()=>{
   const prev=ctx,now=t,im=document.createElement('canvas')
   im.width=1600;im.height=900;ctx=im.getContext('2d',{willReadFrequently:true})
@@ -575,16 +579,45 @@ async function run(){
     const alpha=ctx.getImageData(911,258,689,574).data
     for(let i=3;i<alpha.length;i+=4)if(alpha[i]!==255)throw Error('fog leak '+alpha[i])
    }
+   // Sample the rendered opacity on the road through two complete cycles.
+   const timing=new Battle(7,()=>{})
+   for(const base of [0,12]){
+    const sample=s=>{
+     timing.time=base+s;ctx.clearRect(0,0,1600,900);drawFog(0,fogDensity(timing))
+     return ctx.getImageData(1460,540,1,1).data[3]
+    }
+    if([0,2,5,12].some(s=>sample(s)!==255)||[7,8.5,10].some(s=>sample(s)!==0))throw Error('fog duration')
+    for(let i=1;i<=20;i++){
+     const a=sample(5+i/10),b=sample(12-i/10)
+     if(a!==b||a>=sample(5+(i-1)/10))throw Error('fog transition '+i)
+    }
+   }
    for(const n of [7,13,26])for(const elite of [false,true]){
     const g=new Battle(n,()=>{},elite)
     g.launch();g.queue=[{k:1,r:2,at:500}]
-    const pixels=()=>{board(g);return ctx.getImageData(712,190,888,671).data}
+    const pixels=()=>{ctx.clearRect(0,0,1600,900);board(g);return ctx.getImageData(712,190,888,671).data}
+    ctx.clearRect(0,0,1600,900);drawFog()
+    const mist=ctx.getImageData(911,256,438,575).data
+    const grid=()=>ctx.getImageData(911,256,438,575).data
+    // Compare the bare lawn before adding animated actors.
+    g.time=8;pixels()
+    const lawn=grid()
+    g.mod='plain';pixels()
+    if(grid().some((v,i)=>v!==lawn[i]))throw Error('residual fog during clear phase')
+    g.mod='fog';g.time=0
     const clear=pixels()
+    g.root(2,2,6)
     for(let r=0;r<5;r++)for(const x of [911,984,1130,1276,1556]){
      const e=g.spawn([3,1,11,4,5][r],r,x);e.hp*=.5;e.elite=true;e.slow=2
     }
     if(pixels().some((v,i)=>v!==clear[i]))throw Error('visible under fog '+n)
+    if(grid().some((v,i)=>v!==mist[i]))throw Error('grid or units over fog')
     count+=g.mobs.length
+    g.time=8;pixels()
+    const open=grid()
+    if(!open.some((v,i)=>v!==lawn[i])||!open.some((v,i)=>v!==mist[i]))throw Error('units still concealed')
+    g.time=12;pixels()
+    if(grid().some((v,i)=>v!==mist[i]))throw Error('fog did not return')
     g.mobs[0].x=xy(0,4)[0]
     if(!pixels().some((v,i)=>v!==clear[i]))throw Error('enemy not revealed '+n)
    }
@@ -592,6 +625,7 @@ async function run(){
   return count
  })()`)
  if(fogCheck!==150)throw Error('fog cases')
+ console.log('fog cycle OK 5s opaque, 2s lifting, 3s clear, 2s returning, hidden grid and plants')
  await ev("openCollection(0,false,true);draft=[110,1,2,38,41,43,44];deploy();skipEntry();match.place(2,1,0);launch()")
  if(!await ev("match.running&&match.plants.length===1&&match.plants[0].k===2"))throw Error('support-only deployment')
  console.log('fog OK 150 hidden enemies, three opaque columns, empty launch, support deck and late placement')

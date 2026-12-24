@@ -51,8 +51,27 @@ function mobActor(e,x,y,s){
 }
 // Fog starts at the left edge of column six. Only the wispy fringe
 // reaches farther left. Bake tileable noise and the feathered mask once.
-const FOG_COL=5,FOG_EDGE=xy(0,FOG_COL)[0]-73
-const inFog=(g,e)=>g.mod==='fog'&&e.x>=FOG_EDGE
+const FOG_EDGE=xy(0,5)[0]-73
+// Use battle seconds so pausing, wave changes and the speed control stay in sync.
+const FOG_HOLD=5,FOG_FADE=2,FOG_CLEAR=3
+const FOG_OPEN=FOG_HOLD+FOG_FADE,FOG_RETURN=FOG_OPEN+FOG_CLEAR,FOG_CYCLE=FOG_RETURN+FOG_FADE
+const fogPhase=g=>Math.round(g.time*1000)%(FOG_CYCLE*1000)/1000
+function fogDensity(g){
+ if(g.mod!=='fog')return 0
+ const phase=fogPhase(g)
+ if(phase<=FOG_HOLD)return 1
+ if(phase>=FOG_OPEN&&phase<=FOG_RETURN)return 0
+ const u=phase<FOG_OPEN?(FOG_OPEN-phase)/FOG_FADE:(phase-FOG_RETURN)/FOG_FADE
+ return u*u*(3-2*u)
+}
+function fogLabel(g){
+ const phase=fogPhase(g)
+ if(phase<FOG_HOLD)return '右侧三列浓雾  ·  '+ceil(FOG_HOLD-phase)+' 秒后开始散雾'
+ if(phase<FOG_OPEN)return '浓雾渐散  ·  '+ceil(FOG_OPEN-phase)+' 秒后视野清晰'
+ if(phase<FOG_RETURN)return '雾已散开  ·  '+ceil(FOG_RETURN-phase)+' 秒后起雾'
+ return '雾气回涌  ·  '+ceil(FOG_CYCLE-phase)+' 秒后遮蔽右侧三列'
+}
+const inFog=(g,e)=>g.mod==='fog'&&e.x>=FOG_EDGE&&fogPhase(g)<=FOG_HOLD
 let fogArt=null
 function buildFog(){
  const layer=(w,h)=>{
@@ -95,7 +114,8 @@ function buildFog(){
  mask.putImageData(alpha,0,0)
  return {bank,mask:mask.canvas,tile:tile.canvas,frame:-1}
 }
-function drawFog(pan=0){
+function drawFog(pan=0,density=1){
+ if(!density)return
  const art=fogArt??=buildFog(),{bank,mask,tile}=art,frame=floor(t*24)
  // Two drifting layers at half resolution. No per-pixel work in the frame loop.
  if(art.frame!==frame){
@@ -113,11 +133,12 @@ function drawFog(pan=0){
   bank.restore()
  }
  const scale=1+pan*.33
- ctx.drawImage(bank.canvas,FOG_EDGE-144*scale+5*sin(t*.66),194,mask.width*2*scale,mask.height*2)
- for(let r=0;r<5;r++)for(let c=FOG_COL;c<8;c++){
-  const [x,y]=xy(r,c)
-  rect(x-71,y-94,142,111,13,'#f0faff0c','#effaff65',2)
- }
+ // The returning cloud drifts in from the road as it thickens.
+ const x=FOG_EDGE-144*scale+5*sin(t*.66)+260*(1-density)
+ ctx.save()
+ ctx.globalAlpha*=density
+ ctx.drawImage(bank.canvas,x,194,mask.width*2*scale,mask.height*2)
+ ctx.restore()
 }
 function sceneEffects(ch){
  if(ch===2){

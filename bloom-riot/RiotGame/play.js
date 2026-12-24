@@ -604,7 +604,6 @@ function boardPlant(g,p){
  if(p.lv>1)for(let j=1;j<p.lv;j++)star(x-45+19*(j-1),y-14,12,gold,K,5,.55,2)
 }
 function board(g){
- const fog=g.mod==='fog'
  paintBudget=8;heavyScene=g.mobs.length+g.plants.length>40||g.fx.length>77;if(g.terminus)endBackdrop(g);else landscape(g.region)
  for(let row=0;row<5;row++){
   for(let col=0;col<8;col++){
@@ -624,7 +623,7 @@ function board(g){
     txt('35',x,y-24,25,cream,5)
    }
   }
-  if(!fog)waveMarker(g,row)
+  waveMarker(g,row)
  }
  if(!g.running&&g.n===0&&choose===0&&g.energy>=80){
   for(let r=1;r<4;r++){
@@ -635,7 +634,7 @@ function board(g){
    line(x-15,u,x+15,u,'#fffbd2',7);line(x,u-15,x,u+15,'#fffbd2',7)
   }
  }
- if(!fog)placementPreview(g)
+ placementPreview(g)
  if(g.curseCells.length){
   for(let i of g.curseCells){
    let [x,y]=xy(floor(i/8),i%8),w=g.n===28?363:69,u=max(181,x-w)
@@ -648,10 +647,10 @@ function board(g){
   if(a.f===2)rect(a.x-72,252,144,578,13,'#ee234967','#ff3755',5)
   else rect(a.f===3?182:a.x-217,y-55,a.f===3?1168:434,110,13,'#ee234967','#ff3755',5)
  }
- for(let p of g.plants)if(p!==g.divine&&(!fog||p.c<FOG_COL))shadow(p.x,p.y,.82)
+ for(let p of g.plants)if(p!==g.divine&&!inFog(g,p))shadow(p.x,p.y,.82)
  for(let e of g.mobs)if(!inFog(g,e)&&(!e.infall||g.forming))shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
  for(let r=0;r<5;r++){
-  for(let p of g.plants)if(p.r===r&&(!fog||p.c<FOG_COL))boardPlant(g,p)
+  for(let p of g.plants)if(p.r===r&&!inFog(g,p))boardPlant(g,p)
   if(g.safe[r]>0)feature(119,xy(r,0)[1]-52,29,'#377bd3')
   for(let e of g.mobs)if(e.r===r){
    let y=xy(r,0)[1],{x,k}=e
@@ -692,7 +691,7 @@ function board(g){
    if(e.elite)poly([[x+32,y-58],[x+41,y-48],[x+32,y-38],[x+23,y-48]],gold,K,2.5)
   }
  }
- if(!g.vortex&&!fog){
+ if(!g.vortex){
   if(g.lord||g.omen)drawLord(g)
   if(!g.release&&(g.divine||g.lords.some(e=>e.sentence>0)))drawDivinity(g)
  }
@@ -702,17 +701,6 @@ function board(g){
   flight(o.k,o.x,o.y,angle,t*3+o.x/144)
  }
  if(!g.release)effects(g)
- if(fog){
-  // Keep targeting and the player's pieces legible on top of the enemy veil.
-  drawFog()
-  for(let row=0;row<5;row++)waveMarker(g,row)
-  placementPreview(g)
-  for(const p of g.plants)if(p.c>=FOG_COL){
-   if(p!==g.divine)shadow(p.x,p.y,.82)
-   boardPlant(g,p)
-  }
-  if(!g.release&&!g.vortex&&g.divine)drawDivinity(g)
- }
  if(g.vortex){
   drawStarfall(g,g.vortex)
   if(g.lord||g.omen)drawLord(g)
@@ -727,6 +715,8 @@ function board(g){
   txt((a.t/g.attackTempo).toFixed(1),x,cy,21,cream,3,'#671322')
  }
  if(g.howling)for(let i=0;i<24;i++){let y=281+i*23,x=1560-((t*632+i*323)%1680);line(x,y,x+103,y-10,'#fffacf66',3)}
+ // Composite last, including grid lines, placement previews and wave markers.
+ if(g.mod==='fog')drawFog(0,fogDensity(g))
 }
 function cards(g){
  panel(16,16,196,143,21)
@@ -811,7 +801,7 @@ function hud(g){
   txt((siteHint(choose,g.terminus?-1:g.region)||d[1])+'  ·  '+d[6],888,206,23,cream,0,K,'center',700,745)
  }else{
   rect(497,179,782,55,18,'#171a32df')
-  txt(g.terminus?'九格深坑无法种植  ·  '+(g.n===30?'剩余 '+g.endWaves+' 波':'终焉持续至本关结束'):g.n===30?pressureText(prep?endlessStats(g.wave+1):g.scaling):rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24,cream,0,K,'center',800,749)
+  txt(g.terminus?'九格深坑无法种植  ·  '+(g.n===30?'剩余 '+g.endWaves+' 波':'终焉持续至本关结束'):g.n===30?pressureText(prep?endlessStats(g.wave+1):g.scaling):g.mod==='fog'?(prep?rules.fog:fogLabel(g)):rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24,cream,0,K,'center',800,749)
  }
  let m=prep?(g.n===0?'可直接开战，也可先在中间三路种火百合':'可直接开战，也可先布阵  ·  回收植物不返还能量'):(g.buff>0?'全线怒放中  ·  '+ceil(g.buff)+' 秒':g.mod==='ice'&&g.freeze>=0?'冰风来袭！第 '+(g.freeze+1)+' 列已被冻结':g.howling?'强风来袭！敌人正在加速':g.alert?'重拳警报！红色区域即将遭到轰炸':(g.rage>=100&&g.lockout<=0?'怒气已满！点击怒放或按空格发动':'数字选卡   ·   右键取消   ·   点击植物升阶   ·   空格怒放'))
  if(g.n===0&&prep&&choose!==0)m='点右上角「开战」即可开始  ·  红色骷髅标出首批来敌'

@@ -51,7 +51,7 @@ function gravitySpeed(e){
 const CHAIN_HP=10000,BLAST_AT=3.55,RELEASE_TIME=6.65
 const rules={
  terminus:'移速与攻速 30%  ·  攻击 10%  ·  生命 50%  ·  护甲 0',
- plain:'守住左侧庭院',rich:'能量回复加快',rush:'密集短波次',fog:'浓雾遮住右侧三列和入场的敌人',gold:'金格提升攻击和产能 50%',rock:'清理石块需要 35 能量',
+ plain:'守住左侧庭院',rich:'能量回复加快',rush:'密集短波次',fog:'右侧三列  ·  浓雾 5 秒，渐散 2 秒，清晰 3 秒，渐浓 2 秒',gold:'金格提升攻击和产能 50%',rock:'清理石块需要 35 能量',
  wind:'强风周期性加速敌人',ice:'冰风周期性冻结一列',storm:'每 12 秒雷击前排敌人',dry:'能量回复减慢 30%',air:'飞行敌人集群来袭',
  split:'双线突袭',rage:'半血敌人加速 40%',boss:'最后一波有首领',end:'每轮 5 波，第 5 波迎战首领，轮末换图换卡'
 }
@@ -2985,8 +2985,27 @@ function mobActor(e,x,y,s){
 }
 // Fog starts at the left edge of column six. Only the wispy fringe
 // reaches farther left. Bake tileable noise and the feathered mask once.
-const FOG_COL=5,FOG_EDGE=xy(0,FOG_COL)[0]-73
-const inFog=(g,e)=>g.mod==='fog'&&e.x>=FOG_EDGE
+const FOG_EDGE=xy(0,5)[0]-73
+// Use battle seconds so pausing, wave changes and the speed control stay in sync.
+const FOG_HOLD=5,FOG_FADE=2,FOG_CLEAR=3
+const FOG_OPEN=FOG_HOLD+FOG_FADE,FOG_RETURN=FOG_OPEN+FOG_CLEAR,FOG_CYCLE=FOG_RETURN+FOG_FADE
+const fogPhase=g=>Math.round(g.time*1000)%(FOG_CYCLE*1000)/1000
+function fogDensity(g){
+ if(g.mod!=='fog')return 0
+ const phase=fogPhase(g)
+ if(phase<=FOG_HOLD)return 1
+ if(phase>=FOG_OPEN&&phase<=FOG_RETURN)return 0
+ const u=phase<FOG_OPEN?(FOG_OPEN-phase)/FOG_FADE:(phase-FOG_RETURN)/FOG_FADE
+ return u*u*(3-2*u)
+}
+function fogLabel(g){
+ const phase=fogPhase(g)
+ if(phase<FOG_HOLD)return '右侧三列浓雾  ·  '+ceil(FOG_HOLD-phase)+' 秒后开始散雾'
+ if(phase<FOG_OPEN)return '浓雾渐散  ·  '+ceil(FOG_OPEN-phase)+' 秒后视野清晰'
+ if(phase<FOG_RETURN)return '雾已散开  ·  '+ceil(FOG_RETURN-phase)+' 秒后起雾'
+ return '雾气回涌  ·  '+ceil(FOG_CYCLE-phase)+' 秒后遮蔽右侧三列'
+}
+const inFog=(g,e)=>g.mod==='fog'&&e.x>=FOG_EDGE&&fogPhase(g)<=FOG_HOLD
 let fogArt=null
 function buildFog(){
  const layer=(w,h)=>{
@@ -3029,7 +3048,8 @@ function buildFog(){
  mask.putImageData(alpha,0,0)
  return {bank,mask:mask.canvas,tile:tile.canvas,frame:-1}
 }
-function drawFog(pan=0){
+function drawFog(pan=0,density=1){
+ if(!density)return
  const art=fogArt??=buildFog(),{bank,mask,tile}=art,frame=floor(t*24)
  // Two drifting layers at half resolution. No per-pixel work in the frame loop.
  if(art.frame!==frame){
@@ -3047,11 +3067,12 @@ function drawFog(pan=0){
   bank.restore()
  }
  const scale=1+pan*.33
- ctx.drawImage(bank.canvas,FOG_EDGE-144*scale+5*sin(t*.66),194,mask.width*2*scale,mask.height*2)
- for(let r=0;r<5;r++)for(let c=FOG_COL;c<8;c++){
-  const [x,y]=xy(r,c)
-  rect(x-71,y-94,142,111,13,'#f0faff0c','#effaff65',2)
- }
+ // The returning cloud drifts in from the road as it thickens.
+ const x=FOG_EDGE-144*scale+5*sin(t*.66)+260*(1-density)
+ ctx.save()
+ ctx.globalAlpha*=density
+ ctx.drawImage(bank.canvas,x,194,mask.width*2*scale,mask.height*2)
+ ctx.restore()
 }
 function sceneEffects(ch){
  if(ch===2){
@@ -4809,7 +4830,7 @@ const bulletins=[
   notes:[
    ['自由布阵','普通、极限和无尽都可以空场开战，也可以只种防御、治疗或生产植物。','开战后仍会恢复能量，可以等敌人靠近再布阵。'],
    ['卡组不再限制攻击类型','七张卡可以全选辅助植物，也可以带上开局能量暂时买不起的植物。','无尽模式每轮换卡时也适用。'],
-   ['浓雾覆盖右侧三列','第 8、14、27 关的浓雾遮住敌人、影子和血条。敌人走出雾区才会现身。','雾中的己方植物和格线依然可见。植物能够照常攻击雾里的敌人。']
+   ['浓雾周期','第 8、14、27 关右侧三列的格线、植物和敌人都会被浓雾遮住。','浓雾持续 5 秒，渐散 2 秒，视野清晰 3 秒，再用 2 秒回涌。雾中仍可种植和攻击。']
   ]
  },
  {
@@ -7069,7 +7090,6 @@ function boardPlant(g,p){
  if(p.lv>1)for(let j=1;j<p.lv;j++)star(x-45+19*(j-1),y-14,12,gold,K,5,.55,2)
 }
 function board(g){
- const fog=g.mod==='fog'
  paintBudget=8;heavyScene=g.mobs.length+g.plants.length>40||g.fx.length>77;if(g.terminus)endBackdrop(g);else landscape(g.region)
  for(let row=0;row<5;row++){
   for(let col=0;col<8;col++){
@@ -7089,7 +7109,7 @@ function board(g){
     txt('35',x,y-24,25,cream,5)
    }
   }
-  if(!fog)waveMarker(g,row)
+  waveMarker(g,row)
  }
  if(!g.running&&g.n===0&&choose===0&&g.energy>=80){
   for(let r=1;r<4;r++){
@@ -7100,7 +7120,7 @@ function board(g){
    line(x-15,u,x+15,u,'#fffbd2',7);line(x,u-15,x,u+15,'#fffbd2',7)
   }
  }
- if(!fog)placementPreview(g)
+ placementPreview(g)
  if(g.curseCells.length){
   for(let i of g.curseCells){
    let [x,y]=xy(floor(i/8),i%8),w=g.n===28?363:69,u=max(181,x-w)
@@ -7113,10 +7133,10 @@ function board(g){
   if(a.f===2)rect(a.x-72,252,144,578,13,'#ee234967','#ff3755',5)
   else rect(a.f===3?182:a.x-217,y-55,a.f===3?1168:434,110,13,'#ee234967','#ff3755',5)
  }
- for(let p of g.plants)if(p!==g.divine&&(!fog||p.c<FOG_COL))shadow(p.x,p.y,.82)
+ for(let p of g.plants)if(p!==g.divine&&!inFog(g,p))shadow(p.x,p.y,.82)
  for(let e of g.mobs)if(!inFog(g,e)&&(!e.infall||g.forming))shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
  for(let r=0;r<5;r++){
-  for(let p of g.plants)if(p.r===r&&(!fog||p.c<FOG_COL))boardPlant(g,p)
+  for(let p of g.plants)if(p.r===r&&!inFog(g,p))boardPlant(g,p)
   if(g.safe[r]>0)feature(119,xy(r,0)[1]-52,29,'#377bd3')
   for(let e of g.mobs)if(e.r===r){
    let y=xy(r,0)[1],{x,k}=e
@@ -7157,7 +7177,7 @@ function board(g){
    if(e.elite)poly([[x+32,y-58],[x+41,y-48],[x+32,y-38],[x+23,y-48]],gold,K,2.5)
   }
  }
- if(!g.vortex&&!fog){
+ if(!g.vortex){
   if(g.lord||g.omen)drawLord(g)
   if(!g.release&&(g.divine||g.lords.some(e=>e.sentence>0)))drawDivinity(g)
  }
@@ -7167,17 +7187,6 @@ function board(g){
   flight(o.k,o.x,o.y,angle,t*3+o.x/144)
  }
  if(!g.release)effects(g)
- if(fog){
-  // Keep targeting and the player's pieces legible on top of the enemy veil.
-  drawFog()
-  for(let row=0;row<5;row++)waveMarker(g,row)
-  placementPreview(g)
-  for(const p of g.plants)if(p.c>=FOG_COL){
-   if(p!==g.divine)shadow(p.x,p.y,.82)
-   boardPlant(g,p)
-  }
-  if(!g.release&&!g.vortex&&g.divine)drawDivinity(g)
- }
  if(g.vortex){
   drawStarfall(g,g.vortex)
   if(g.lord||g.omen)drawLord(g)
@@ -7192,6 +7201,8 @@ function board(g){
   txt((a.t/g.attackTempo).toFixed(1),x,cy,21,cream,3,'#671322')
  }
  if(g.howling)for(let i=0;i<24;i++){let y=281+i*23,x=1560-((t*632+i*323)%1680);line(x,y,x+103,y-10,'#fffacf66',3)}
+ // Composite last, including grid lines, placement previews and wave markers.
+ if(g.mod==='fog')drawFog(0,fogDensity(g))
 }
 function cards(g){
  panel(16,16,196,143,21)
@@ -7276,7 +7287,7 @@ function hud(g){
   txt((siteHint(choose,g.terminus?-1:g.region)||d[1])+'  ·  '+d[6],888,206,23,cream,0,K,'center',700,745)
  }else{
   rect(497,179,782,55,18,'#171a32df')
-  txt(g.terminus?'九格深坑无法种植  ·  '+(g.n===30?'剩余 '+g.endWaves+' 波':'终焉持续至本关结束'):g.n===30?pressureText(prep?endlessStats(g.wave+1):g.scaling):rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24,cream,0,K,'center',800,749)
+  txt(g.terminus?'九格深坑无法种植  ·  '+(g.n===30?'剩余 '+g.endWaves+' 波':'终焉持续至本关结束'):g.n===30?pressureText(prep?endlessStats(g.wave+1):g.scaling):g.mod==='fog'?(prep?rules.fog:fogLabel(g)):rules[g.mod]+(prep?'   ·   红色骷髅标记首批来敌':'   ·   点击植物升阶或回收'),888,206,24,cream,0,K,'center',800,749)
  }
  let m=prep?(g.n===0?'可直接开战，也可先在中间三路种火百合':'可直接开战，也可先布阵  ·  回收植物不返还能量'):(g.buff>0?'全线怒放中  ·  '+ceil(g.buff)+' 秒':g.mod==='ice'&&g.freeze>=0?'冰风来袭！第 '+(g.freeze+1)+' 列已被冻结':g.howling?'强风来袭！敌人正在加速':g.alert?'重拳警报！红色区域即将遭到轰炸':(g.rage>=100&&g.lockout<=0?'怒气已满！点击怒放或按空格发动':'数字选卡   ·   右键取消   ·   点击植物升阶   ·   空格怒放'))
  if(g.n===0&&prep&&choose!==0)m='点右上角「开战」即可开始  ·  红色骷髅标出首批来敌'
