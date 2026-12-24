@@ -1,10 +1,12 @@
 # 《怒放前线》宣传片
 
-[诸王降临](sovereigns.mp4) 和 [初版](original.mp4) 都是两分钟的 H.264 视频，包含立体声 AAC 音轨。两份 WebP 是仓库首页的循环预览。游戏本身不读取此目录。
+[在仓库首页观看《诸王降临》](../../README.md#诸王降临) · [有声版 MP4](sovereigns.mp4)
 
-## 新版制作
+全片 2 分钟。影片包含快速闪光和镜头震动。游戏运行时无需读取本目录。
 
-新版以原片的节拍与声音为基础，用当前游戏里的角色、地图、战斗逻辑和技能演出重新编排镜头。展示阵容、敌人位置和资源数量由分镜脚本预设。脚本只在独立浏览器配置中运行，不改动玩家存档。
+## 镜头设计
+
+分镜脚本调用游戏的角色、地图、战斗逻辑和技能演出，预先设置阵容、敌人位置和资源数量。渲染时使用独立浏览器配置，不改动玩家存档。
 
 | 时间 | 镜头 |
 | --- | --- |
@@ -26,7 +28,7 @@ $env:CHROME_PATH = "C:\Program Files\Google\Chrome\Application\chrome.exe"
 node render.cjs proof renders 20 38 75 152 221 249 266
 node render.cjs record renders 0 144
 node render.cjs record renders 144 288
-ffmpeg -r 60 -f h264 -i "concat:renders/roll-0.264|renders/roll-144.264" -i original.mp4 -map 0:v -map 1:a:0 -c copy -bsf:v "setts=pts=N:dts=N:duration=1:time_base=1/60,h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1" -video_track_timescale 60000 -movflags +faststart renders/master.mp4
+ffmpeg -r 60 -f h264 -i "concat:renders/roll-0.264|renders/roll-144.264" -i sovereigns.mp4 -map 0:v -map 1:a:0 -c copy -bsf:v "setts=pts=N:dts=N:duration=1:time_base=1/60,h264_metadata=colour_primaries=1:transfer_characteristics=1:matrix_coefficients=1" -video_track_timescale 60000 -movflags +faststart renders/master.mp4
 ```
 
-发布时使用原片母版的音轨。上述命令使用仓库中初版视频的同一段混音。制作两份网页下载版时均缩至 1280×720、30 帧每秒，使用两遍 H.264 编码，视频目标码率 2880 kbps，音频码率 160 kbps。
+上述命令从本目录的 `sovereigns.mp4` 复用配乐和战斗音效，生成 1080p60 母版。仓库中的有声版为 1280×720、每秒 30 帧的 H.264 视频，包含立体声 AAC 音轨。

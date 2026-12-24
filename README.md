@@ -4,16 +4,18 @@
 
 **[下载《怒放前线》单文件版](https://github.com/C010s2/gpt-games/raw/refs/heads/main/bloom-riot/怒放前线.html)** · [玩法与操作](bloom-riot/RiotGame/README.md) · [图鉴与配队](bloom-riot/RiotGame/图鉴与配队.md) · [游戏源码](bloom-riot/RiotGame/)
 
-### 宣传片
+### 诸王降临
 
-| 新版《诸王降临》 | 初版《怒放前线》 |
-| :---: | :---: |
-| [![新版片段，选卡、十二魔王和弑神者的五路死线](bloom-riot/trailers/sovereigns.webp)](https://github.com/C010s2/gpt-games/raw/refs/heads/main/bloom-riot/trailers/sovereigns.mp4) | [![初版片段，火百合、闪电连锁和重低音暴君](bloom-riot/trailers/original.webp)](https://github.com/C010s2/gpt-games/raw/refs/heads/main/bloom-riot/trailers/original.mp4) |
-| [下载新版 · 2 分钟 · 720p · 46 MB](https://github.com/C010s2/gpt-games/raw/refs/heads/main/bloom-riot/trailers/sovereigns.mp4) | [下载初版 · 2 分钟 · 720p · 46 MB](https://github.com/C010s2/gpt-games/raw/refs/heads/main/bloom-riot/trailers/original.mp4) |
+**《怒放前线》宣传片 · 02:00**　画面含快速闪光与震动。
 
-点击动图或下方链接下载完整 MP4。两部影片均有配乐，含快速闪光与画面震动。
+<video controls playsinline preload="metadata" width="100%" src="bloom-riot/trailers/sovereigns.mp4">
+  <picture>
+    <source type="image/avif" srcset="bloom-riot/trailers/sovereigns-full.avif">
+    <img src="bloom-riot/trailers/sovereigns-full.webp" width="100%" alt="《诸王降临》完整两分钟。潮汐芋与雷公松联合进化，十二魔王出现，弑神者挣脱锁链，战场化为终焉。">
+  </picture>
+</video>
 
-新版用当前游戏代码编排战斗。从 **00:26** 看潮汐芋与雷公松联合进化，从 **01:00** 看十二魔王现身，从 **01:25** 看弑神者的五路死线、星坠与解封。初版保留了游戏诞生前的五路花园保卫战。
+**00:26**　联合进化　 · 　**01:00**　十二魔王　 · 　**01:25**　弑神者　 · 　**01:46**　终焉降临
 
 ### 玩法与存档
 
