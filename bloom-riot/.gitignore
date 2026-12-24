@@ -2,6 +2,7 @@ __pycache__/
 *.py[cod]
 /BloomRiot-Game-Source.zip
 /RiotGame/test-*-profile/
+/trailers/renders/
 /RiotGame/*.jpg
 !/RiotGame/万象图鉴.jpg
 /RiotGame/atlas.bin
