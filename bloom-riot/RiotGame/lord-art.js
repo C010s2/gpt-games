@@ -343,8 +343,10 @@ function drawMonarch(g,e,waiting){
  if(e.hit)shine(x,y-89,80,'#fff6d1',e.hit*5)
  if(e.shield>0)oval(x,y-131*s,80,147*s,'#6afaff29','#97fbff',4)
  const types=lordTypes(e,g.time)
- const text=g.time-e.cappedAt<.22?'限伤':e.stun?'眩晕':types<3?(g.terminus?'王甲 0%':'王甲 96%'):'合击 ×'+Math.min(3,types-2)*8
- txt(text,x,y-27,19,types<3?c:gold,5)
+ const drain=g.vortex&&e.drainAt!=null
+ const rising=e.recovery&&!e.crush&&!g.vortex
+ const text=drain?'星坠 −2%':rising?'移速 '+Math.round(gravitySpeed(e)*100)+'%':g.time-e.cappedAt<.22?'限伤':e.stun?'眩晕':types<3?(g.terminus?'王甲 0%':'王甲 96%'):'合击 ×'+Math.min(3,types-2)*8
+ txt(text,x,y-27-(drain?7*(g.vortex.age-e.drainAt)/STARFALL_STEP:0),19,drain?'#ff9171':rising?'#ffce91':types<3?c:gold,5)
  meter(x-58,y-3,116,13,e.hp/e.max,c)
 }
 function lordState(e,g){
@@ -451,7 +453,7 @@ function lordPanel(g=null){
   txt('应对方法    /    未知',695,357,27,mint,0,K,'left')
   lines('无尽前 5 轮不会出现魔王。第 6 至 9 轮的概率依次为 20%、40%、60%、80%。遇到即可揭开身份，无需击败。',695,456,24,656,'#ccc5e4',39)
  }
- txt('每击最多损失 2% 生命，每秒最多 6%。5 秒内用 3 / 4 / 5 种植物命中，追加 8 / 16 / 24 倍穿甲伤害。',800,613,22,gold)
+ txt('每击上限 2%，每秒上限 6%（星坠单独结算）。5 秒内用 3 / 4 / 5 种植物命中，追加 8 / 16 / 24 倍穿甲伤害。',800,613,22,gold)
  txt('五路远程可集火。封技能打断齐射，随后 10 秒免疫打断，权柄始终有效。每位魔王越线扣一颗心。',800,649,21,'#ffbba4')
  monarchs.forEach((u,i)=>{
   const known=save.lords&(1<<i),x=165+i*106,on=i===lordPage

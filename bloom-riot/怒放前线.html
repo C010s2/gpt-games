@@ -43,6 +43,11 @@ const foes=[
  ['重低音暴君',3400,0,0,100,'蓄力后重击横向三格。半血时刷新护盾，召来援军。']
 ]
 const chapters=['晨光庭院','落日长街','雷雨花园','霜雪围城','赤月终章']
+const STARFALL_INTRO=2.4,STARFALL_TIME=5,STARFALL_RECOVERY=3,STARFALL_STEP=.125,STARFALL_DAMAGE=.02,MIN_FALL=.5
+function gravitySpeed(e){
+ const q=clamp(1-e.recovery/STARFALL_RECOVERY)
+ return .01+.99*q*q*(3-2*q)
+}
 const CHAIN_HP=10000,BLAST_AT=3.55,RELEASE_TIME=6.65
 const rules={
  terminus:'移速与攻速 30%  ·  攻击 10%  ·  生命 50%  ·  护甲 0',
@@ -562,6 +567,13 @@ function endlessWave(w){
 // Keep the impact and reward inside the right edge, clear of the rage button.
 const flattenX=e=>Math.min(e.x,e.r===4&&!mainBoss(e)?1360:1480)
 const foeY=e=>e.k===LORD?xy(e.r,0)[1]-89:mainBoss(e)?(e.group===3?342+e.r*84:e.group===2?401+(e.r-1)*114:507):xy(e.r,0)[1]-(aerial(e)?115:67)
+// A shallow approach accelerates into a tight spiral. Limit the transverse
+// displacement of distant lanes so even corner casts stay on the board.
+function infallPoint(v,a,q){
+ const phi=5.15*q*q*q,along=Math.cos(phi),across=Math.sin(phi)*a.bend
+ const radius=(1-q)*(.78*q+1)*(1+a.lift*Math.sin(q*Math.PI))
+ return {x:v.x+radius*(a.dx*along-a.dy*across),y:v.y+radius*(a.dy*along+a.dx*across)}
+}
 const distance=(a,b)=>Math.hypot(a.x-b.x,(a.r-b.r)*134)
 const totalBad=e=>['slow','burn','venom','wet','stun','silence','rust','debt','light','curse'].filter(k=>e[k]>0).length
 const occupiesRow=(p,r)=>p.r===r||p.k===SLAYER&&Math.abs(p.r-r)<=1
@@ -1035,8 +1047,10 @@ class Battle {
  // Divine damage goes straight to life. Only the sovereign's shared damage budget survives.
  judgment(e,amount){
   if(e.hp<=0)return 0
-  const paid=e.k===LORD?limitLordHit(e,amount,this.time):amount
-  if(paid<=0)return 0
+  return this.divineLoss(e,e.k===LORD?limitLordHit(e,amount,this.time):amount)
+ }
+ divineLoss(e,paid){
+  if(e.hp<=0||paid<=0)return 0
   e.hp-=paid;e.hit=.106
   if(e.hp<=.000001){e.hp=0;e.seal=1;e.will=e.fuse=0;this.die(e,SLAYER)}
   else this.bossThreshold(e)
@@ -1050,7 +1064,7 @@ class Battle {
  // Apply once on cast or entry. Reapplying on every tick would restart
  // a lord's damage installments and slow indefinitely.
  wrathHit(m){
-  if(m.hp<=0)return
+  if(m.hp<=0||m.infall)return
   if(m.k===LORD){
    m.crush=10;m.sentence=m.max*.99;m.due=0
    return
@@ -1058,34 +1072,50 @@ class Battle {
   this.effect('flatten',flattenX(m),foeY(m),'#ff5736',.74,{k:soundId(m)})
   this.judgment(m,m.hp)
  }
+ get forming(){return !!this.vortex?.formation}
  collapse(p){
   this.divine=null
-  this.vortex={x:p.x,y:p.y-65,age:0}
+  const formation={time:0,form:p.form,chains:p.chains.map(hp=>hp>0)}
+  this.vortex={x:p.x,y:p.y-65,age:0,pulses:0,formation}
   this.notice('blastShake');this.notice('perform',SLAYER,p.x)
-  for(const e of this.mobs)if(e.hp>0){
-   e.infall={x:e.x,y:foeY(e)}
-   if(e.k===LORD){
-    e.crush=Math.max(e.crush||0,2)
-    e.sentence=Math.max(e.sentence||0,e.max*.18);e.due=0
-   }else if(e.alert)this.clearAlert(e.alert)
+  for(const e of this.mobs)this.capture(e)
+ }
+ capture(e){
+  if(e.hp<=0||e.k===LORD)return
+  if(e.alert)this.clearAlert(e.alert)
+  const v=this.vortex,dx=e.x-v.x,dy=foeY(e)-v.y,d=Math.hypot(dx,dy)
+  // Each arrival starts where it actually entered, even late in the cast.
+  const span=Math.min(STARFALL_TIME-v.age,1.5+Math.min(d,1200)*.0016+e.id%7*.16)
+  e.infall={dx,dy,start:v.age,span,front:d<165,bend:Math.min(1,310/Math.max(1,d)),lift:Math.max(0,180/Math.max(20,d)-1)}
+ }
+ starfallTick(dt){
+  const v=this.vortex
+  v.age+=dt
+  const done=v.age>=STARFALL_TIME-1e-7
+  if(done)v.age=STARFALL_TIME
+  // Starfall drains 40 x 2% over five seconds. Keep the per-hit cap,
+  // but leave the one-second budget for normal attacks untouched.
+  while((v.pulses+1)*STARFALL_STEP<=v.age+1e-7){
+   v.pulses++
+   for(const l of [...this.lords]){
+    const paid=this.divineLoss(l,l.max*Math.min(STARFALL_DAMAGE,royalHitCap))
+    if(paid>0)l.drainAt=v.age
+   }
+  }
+  for(const e of this.mobs)if(e.infall&&e.hp>0){
+   const a=e.infall,q=clamp((v.age-a.start)/a.span)
+   if(done||q>=1-1e-7){
+    // An arrival in the last half-second leaves a short visual trail only.
+    // All captures still resolve by the fifth second.
+    if(a.span<MIN_FALL)this.effect('infall',v.x,v.y,'#ff341d',MIN_FALL,{actor:e,orbit:a,t:v.age-a.start-dt})
+    e.x=v.x;e.infall=null
+    this.judgment(e,e.hp)
+   }else e.x=infallPoint(v,a,q).x
   }
  }
  divineTick(dt){
-  const v=this.vortex,p=this.divine
-  if(v){
-   v.age+=dt
-   const q=Math.min(1,v.age/1.4)
-   for(const e of this.mobs)if(e.infall&&e.hp>0){
-    // Pulling a sovereign can only restore space, never drag it over the defence line.
-    const dest=e.k===LORD?Math.max(e.infall.x,v.x+92):v.x
-    e.x=e.infall.x+(dest-e.infall.x)*q*q
-    if(q===1){
-     e.infall=null
-     if(e.k!==LORD)this.judgment(e,e.hp)
-    }
-   }
-   if(v.age>=2.25)this.vortex=null
-  }
+  const p=this.divine
+  if(this.vortex&&!this.forming)this.starfallTick(dt)
   if(!p)return
   if(p.form==='watch'){
    let needed=p.hold?3:1
@@ -1100,7 +1130,7 @@ class Battle {
    p.beat-=dt
    if(p.beat<=-1e-7){
     p.beat+=.25
-    for(const m of this.mobs)if(m.hp>0)this.judgment(m,m.max*.035)
+    for(const m of this.mobs)if(m.hp>0&&!m.infall)this.judgment(m,m.max*.035)
    }
   }
   p.remaining-=dt
@@ -1204,6 +1234,8 @@ class Battle {
    if(royal)e.anchor=e.max
   }
   this.notice('zEnter',soundId(e),e.x)
+  // A summon cast after the final pulse must not be attached to an expired field.
+  if(this.vortex&&this.vortex.age<STARFALL_TIME)this.capture(e)
   if(this.divine?.form==='wrath')this.wrathHit(e)
   return e
  }
@@ -1467,7 +1499,7 @@ class Battle {
  act(p){
   if(passive(p.k)||instant(p.k))return
   const {k,r,x,y}=p,[rate,base]=stats[k],z=power(p),d=base*z
-  const reach=m=>m.hp>0&&m.x<1620&&(!this.hidden(m)||[15,31,83,86,93,115].includes(k))
+  const reach=m=>m.hp>0&&!m.infall&&m.x<1620&&(!this.hidden(m)||[15,31,83,86,93,115].includes(k))
   const all=this.mobs.filter(reach).sort((a,b)=>a.x-b.x)
   const crossfire=m=>mainBoss(m)||m.k===LORD&&['arc','bolt','cast','wave'].includes(action(k).mode)
   const same=(m,lane=r)=>crossfire(m)||m.r===lane
@@ -1801,6 +1833,10 @@ class Battle {
  move(e,dt,blocker=-1){
   if(e.hp<=0)return
   if(e.infall&&e.k!==LORD)return
+  if(e.recovery&&!e.crush&&!this.vortex){
+   if(e.recovery<=dt+1e-7)delete e.recovery
+   else e.recovery-=dt
+  }
   if(e.crush>0)e.crush=e.crush<=dt+1e-7?0:e.crush-dt
   if(e.sentence>0&&(e.due-=dt)<=0){
    e.due+=.2
@@ -1854,7 +1890,8 @@ class Battle {
    let speed=e.v*(e.slow>0?.52:1)*(this.howling?1.43:1)*(e.haste?1.42:1)*(this.mod==='rage'&&e.hp<e.max*.5?1.4:1)
    if(e.k===LORD)speed*=(1+.08*e.feast)*(e.slow?.85/.52:1)
    if(this.royalGuard(e))speed*=1.5
-   if(e.crush>0)speed=e.v*.01
+   if(e.crush>0||e.k===LORD&&this.vortex&&!this.forming)speed=e.v*.01
+   else if(e.recovery)speed*=gravitySpeed(e)
    e.x-=speed*dt;e.walk+=speed*dt*.16
    if(e.x<111){
     if(e.k===LORD){this.lordBreach(e);return}
@@ -1868,6 +1905,17 @@ class Battle {
  tick(dt){
   if(this.result||!this.running)return
   if(this.release){this.releaseTick(dt);return}
+  // Choreography precedes the five-second field. Freeze the wave and its
+  // hazards until the eye has collapsed, including across a saved game.
+  if(this.forming){
+   const f=this.vortex.formation
+   f.time+=dt
+   if(f.time>=STARFALL_INTRO-1e-7){
+    this.vortex.formation=null
+    this.notice('blastShake')
+   }
+   return
+  }
   this.time+=dt;this.waveTime+=dt;this.roundTime+=dt;this.buff=Math.max(0,this.buff-dt)
   this.lockout=Math.max(0,this.lockout-dt)
   if(!this.terminus&&(this.n===28||this.n===29)){
@@ -1941,14 +1989,20 @@ class Battle {
    else i++
    if(this.release)return
   }
+  // The last movement step is still inside the field.
+  if(this.vortex?.age>=STARFALL_TIME){
+   for(const l of this.lords){delete l.drainAt;l.recovery=STARFALL_RECOVERY}
+   this.vortex=null
+  }
   this.plants=this.plants.filter(p=>p.hp>0);this.mobs=this.mobs.filter(e=>e.hp>0)
   this.fx=this.fx.filter(f=>(f.t+=dt)<f.life)
   if(this.hp<=0){this.hp=0;this.result='lose';return}
   if(!this.queue.length){
    if(this.n===30){
     if(!this.mobs.length){
-     if(this.waveInRound===ROUND_SIZE)this.intermission()
-     else if((this.rest+=dt)>=1.6)this.startWave()
+     if(this.waveInRound===ROUND_SIZE){
+      if(!this.vortex)this.intermission()
+     }else if((this.rest+=dt)>=1.6)this.startWave()
     }
     return
    }
@@ -4377,8 +4431,10 @@ function drawMonarch(g,e,waiting){
  if(e.hit)shine(x,y-89,80,'#fff6d1',e.hit*5)
  if(e.shield>0)oval(x,y-131*s,80,147*s,'#6afaff29','#97fbff',4)
  const types=lordTypes(e,g.time)
- const text=g.time-e.cappedAt<.22?'限伤':e.stun?'眩晕':types<3?(g.terminus?'王甲 0%':'王甲 96%'):'合击 ×'+Math.min(3,types-2)*8
- txt(text,x,y-27,19,types<3?c:gold,5)
+ const drain=g.vortex&&e.drainAt!=null
+ const rising=e.recovery&&!e.crush&&!g.vortex
+ const text=drain?'星坠 −2%':rising?'移速 '+Math.round(gravitySpeed(e)*100)+'%':g.time-e.cappedAt<.22?'限伤':e.stun?'眩晕':types<3?(g.terminus?'王甲 0%':'王甲 96%'):'合击 ×'+Math.min(3,types-2)*8
+ txt(text,x,y-27-(drain?7*(g.vortex.age-e.drainAt)/STARFALL_STEP:0),19,drain?'#ff9171':rising?'#ffce91':types<3?c:gold,5)
  meter(x-58,y-3,116,13,e.hp/e.max,c)
 }
 function lordState(e,g){
@@ -4485,7 +4541,7 @@ function lordPanel(g=null){
   txt('应对方法    /    未知',695,357,27,mint,0,K,'left')
   lines('无尽前 5 轮不会出现魔王。第 6 至 9 轮的概率依次为 20%、40%、60%、80%。遇到即可揭开身份，无需击败。',695,456,24,656,'#ccc5e4',39)
  }
- txt('每击最多损失 2% 生命，每秒最多 6%。5 秒内用 3 / 4 / 5 种植物命中，追加 8 / 16 / 24 倍穿甲伤害。',800,613,22,gold)
+ txt('每击上限 2%，每秒上限 6%（星坠单独结算）。5 秒内用 3 / 4 / 5 种植物命中，追加 8 / 16 / 24 倍穿甲伤害。',800,613,22,gold)
  txt('五路远程可集火。封技能打断齐射，随后 10 秒免疫打断，权柄始终有效。每位魔王越线扣一颗心。',800,649,21,'#ffbba4')
  monarchs.forEach((u,i)=>{
   const known=save.lords&(1<<i),x=165+i*106,on=i===lordPage
@@ -4582,6 +4638,17 @@ function restoreBattle(rows,notify,geoRand,lordRand){
   if(e.lordId===0)for(const p of g.plants)if(p.fate)p.fate=p.fate>1?2:.2
   g.refreshLaw()
  }
+ // Legacy black holes moved lords and queued a one-off 18% sentence.
+ // Continue from the saved clock without replaying prior pulses.
+ if(g.vortex&&g.vortex.pulses==null){
+  g.vortex.pulses=Math.floor(g.vortex.age/STARFALL_STEP)
+  for(const e of g.mobs){
+   if(e.k===LORD){
+    e.infall=null
+    if(e.sentence<=e.max*.18&&e.crush<=2){e.sentence=0;e.crush=0}
+   }else g.capture(e)
+  }
+ }
  // A save from the single-hit version may still contain late arrivals.
  // Existing lord installments must retain their remaining damage and timer.
  if(g.divine?.form==='wrath')for(const e of g.mobs)if(!e.sentence)g.wrathHit(e)
@@ -4670,6 +4737,15 @@ if(typeof window!=='undefined'){
 
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
+ {
+  id:'20261224-starfall',date:'2026.12.24',category:'联合体',art:'union',chains:true,starfall:true,
+  label:'星坠与红色黑洞',title:'星坠吞没全场',lead:'锁链卷入神眼，花冠坍缩成持续 5 秒的红色黑洞。',
+  notes:[
+   ['五路敌军卷入黑洞','僵尸、先锋和首领沿着引力轨迹旋转、加速，最终被黑洞吞没。','黑洞消散前入场的援军和召唤物也会被捕获，无法复活或分裂。'],
+   ['魔王全程损失 80% 最大生命','每 0.125 秒扣除 2% 最大生命，单独结算。中途入场只承受剩余次数。','魔王仍能进攻，移速降至 1%。黑洞消失后，移速在 3 秒内逐渐恢复。'],
+   ['阵亡才会触发','变身时战场暂停 2.4 秒。免死或回收不会触发星坠，四链尽断仍会触发解放。','在弑神者图鉴选择「星坠」或「解」，点「放大演示」可暂停、重播或跳转。']
+  ]
+ },
  {
   id:'20261224-chain-hp',date:'2026.12.24',category:'联合体',art:'union',chains:true,
   label:'锁链强化与持续降维',title:'四链加固，降维持续',lead:'弑神者的四根锁链现在各有 '+CHAIN_HP+' 点生命。',
@@ -4825,7 +4901,8 @@ function bulletinCover(b){
     poly([[0,0],[350,-24],[350,21]],'#ffefa419')
    }
   })
-  if(b.chains){
+  if(b.starfall)abyss(u,v-10,1.03,t)
+  else if(b.chains){
    trans(()=>{
     ctx.translate(u,v-10);ctx.scale(.57,.57)
     if(recognized())giantIris({x:0,y:39,form:'watch'})
@@ -5062,7 +5139,7 @@ function divineInfo(){
   return
  }
  const mode=['beam','wrath','void','released'][divineView]
- if(mode==='void'&&!short)abyss(1186,228,.57,t)
+ if(mode==='void'&&!short)abyss(1186,228,.45,t)
  else slayerActor(1186,short?259:287,short?.68:.84,short?'watch':mode)
  txt('弑神者',1269,short?185:193,35,gold,4,K,'left')
  txt('联合体   /   全场唯一',1269,short?226:244,22,cream,0,K,'left')
@@ -5079,8 +5156,8 @@ function divineInfo(){
   '持续 10 秒，每秒造成 14% 最大生命真伤。点本体可切换蓄势。',
   '降维打击  /  清醒时遇袭 · 持续 10 秒',
   '压平全场及后续援军。魔王移速降至 1%\n持续 10 秒，99% 真伤受限分期结算。',
-  '星坠    /    阵亡时',
-  '吞没敌人，牵引魔王并分期造成 18% 真伤。回收无效。'
+  '星坠  /  阵亡时 · 5 秒吞没敌军',
+  '魔王每秒损失 16% 最大生命，共 80%。\n移速降至 1%，结束后用 3 秒恢复。'
  ]
  if(short)data.forEach((a,i)=>txt(a,1133,324+i*41,21,cream,0,K,'left',750,408))
  else data.forEach((a,i)=>{
@@ -5095,27 +5172,138 @@ function divineExample(){
   txt('能力未知',770,753,28,'#ffac93')
   txt('获得认可后显现',770,801,22,cream);return
  }
- const state=['beam','wrath','void','released'][divineView]
- if(state==='released')trans(()=>{
-  ctx.beginPath();ctx.roundRect(476,693,588,164,20);ctx.clip()
-  ctx.translate(594,770);ctx.scale(.35,.35);unboundFlower(t%3.5)
- })
- else if(state==='void')abyss(575,772,.66,t)
- else{
+ if(divineView>=2){
+  const film=renderDivineFilm(false)
+  const over=zone('filmOpen',475,692,591,167,()=>{
+   pinned=true;page='divineFilm';searchBox.blur();startDivineFilm()
+  })
+  trans(()=>{
+   ctx.beginPath();ctx.roundRect(483,699,272,153,15);ctx.clip()
+   ctx.drawImage(filmCanvas,483,699,272,153)
+   rect(483,847,272*film.age/film.duration,5,1,'#ffaf70')
+  })
+  txt(divineView===2?'星坠':'弑神者·解',910,724,27,gold,3)
+  txt(divineCaption(film),910,767,22,cream,0,K,'center',800,285)
+  rect(812,799,196,43,13,over?'#ffdc95':'#ef9e76')
+  poly([[833,810],[833,831],[849,820]],K)
+  txt('放大演示',926,821,22,K)
+ }else{
   if(divineView===0)deathRay(582,757,582,1040,.31,[708,726,744,762,780])
-  trans(()=>{ctx.translate(582,774);ctx.scale(.45,.45);giantIris({x:0,y:39,form:state})})
+  trans(()=>{ctx.translate(582,774);ctx.scale(.45,.45);giantIris({x:0,y:39,form:divineView?'wrath':'beam'})})
+  txt(divineView?'全场降维':'五路真伤',840,804,25,gold,3)
+  txt('施法全军停手，沉睡 10 秒时解除',857,838,19,cream)
  }
- txt(['五路真伤','全场降维','星坠黑洞','弑神者·解'][divineView],840,804,25,gold,3)
- txt(state==='released'?'四链尽断，抹杀全场，改写地图':'施法全军停手，沉睡 10 秒时解除',857,838,19,cream)
- ;['死线','降维','星坠','解'].forEach((name,j)=>tile('form'+j,name,1128+j*106,824,99,46,()=>divineView=j,j===divineView,'#ff997e',23))
+ ;['死线','降维','星坠','解'].forEach((name,j)=>tile('form'+j,name,1128+j*106,824,99,46,()=>switchDivineFilm(j),j===divineView,'#ff997e',23))
+}
+
+// An isolated battle drives both sizes of the codex preview. It never sends
+// notices, grants codex entries or touches the active match or its save.
+let divineFilm=null,filmCanvas=null
+function switchDivineFilm(index){
+ divineView=index
+ divineFilm=null
+}
+function startDivineFilm(age=0,paused=false){
+ const fixed=()=>.2
+ const g=new Battle(30,()=>{},false,[SLAYER,0,1,2,4,5,8],[SLAYER],fixed,fixed)
+ g.rocks=[];g.energy=5000;g.setRegion(1);g.launch()
+ g.queue=[{at:99,k:0,r:1}]
+ g.place(SLAYER,2,3)
+ for(let r=0;r<5;r++){
+  g.root(r%2?1:2,r,0)
+  g.spawn([6,11,27,15,7][r],r,1040+47*r,false,{marching:true,form:3})
+ }
+ g.spawn(3,4,498);g.spawn(4,0,525);g.spawn(0,1,420)
+ g.spawn(LORD,3,1350,false,{lordId:11})
+ const p=g.divine
+ if(divineView===3){
+  p.lure=true
+  for(let i=0;i<4;i++)g.hurt(p,1e7,null,true)
+ }else{
+  g.queue.unshift({at:1.4,k:26,r:4},{at:2.7,k:5,r:0},{at:3.9,k:11,r:2})
+  g.changeForm(p,'sleep')
+  g.hurt(p,1e7,null,true)
+ }
+ g.plants=g.plants.filter(p=>p.hp>0)
+ g.fx=[]
+ const duration=divineView===3?RELEASE_TIME+1.65:STARFALL_INTRO+STARFALL_TIME+STARFALL_RECOVERY
+ divineFilm={mode:divineView,g,paused,duration,age,start:t-age,frame:0,drawn:-1}
+}
+function closeDivineFilm(){
+ page='draft';pinned=true;inspecting=SLAYER
+ if(divineFilm){divineFilm.paused=false;divineFilm.start=t-divineFilm.age}
+}
+function toggleDivineFilm(){
+ if(!divineFilm)return
+ divineFilm.paused=!divineFilm.paused
+ divineFilm.start=t-divineFilm.age
+}
+function renderDivineFilm(large){
+ if(!divineFilm||divineFilm.mode!==divineView||
+    !divineFilm.paused&&t-divineFilm.start>=divineFilm.duration)startDivineFilm()
+ const film=divineFilm,{g}=film
+ if(!film.paused)film.age=t-film.start
+ const target=floor(film.age*60)
+ if(!filmCanvas)filmCanvas=document.createElement('canvas')
+ const width=large?1280:640
+ if(filmCanvas.width!==width){filmCanvas.width=width;filmCanvas.height=width*9/16;film.drawn=-1}
+ if(film.drawn===target)return film
+ const previous=ctx,budget=paintBudget,heavy=heavyScene
+ try{
+  ctx=filmCanvas.getContext('2d',{alpha:false})
+  ctx.setTransform(width/1600,0,0,width/1600,0,0)
+  while(film.frame<target){
+   // Seeking past impact still needs the original, unscorched board for shards.
+   if(g.release&&!film.glass&&g.release.time+1/60>=BLAST_AT){
+    board(g)
+    const {r,c}=g.release,[x,y]=xy(r,c)
+    film.glass=breakGlass(g.release,x,y-65)
+   }
+   g.tick(1/60);film.frame++
+  }
+  board(g)
+  if(g.release)releaseCinema(g,film)
+  film.drawn=target
+ }finally{ctx=previous;paintBudget=budget;heavyScene=heavy}
+ return film
+}
+function divineCaption(film){
+ const a=film.age
+ if(film.mode===3)return a<1.5?'四链尽断':a<BLAST_AT?'触手展开 · 膨胀':a<BLAST_AT+.75?'冲击波 · 屏幕碎裂':a<BLAST_AT+1.9?'红色爆心':'九格深坑 · 终焉降临'
+ return a<1.15?'锁链回卷':a<STARFALL_INTRO?'神眼坍缩':a<STARFALL_INTRO+STARFALL_TIME?'黑洞吞噬 · 魔王失血':'引力消散 · 移速恢复'
+}
+function divineTheatre(){
+ const film=renderDivineFilm(true),ratio=film.age/film.duration
+ rect(0,0,1600,900,0,grad(0,900,'#2f1028','#120c1e','#241127'))
+ shine(800,439,840,'#8f1434',.45)
+ roundBtn('filmBack',66,52,closeDivineFilm,'left',31)
+ txt('弑神者  /  形态演示',130,52,31,'#ffe2ac',3,K,'left')
+ tile('filmStar','星坠',633,22,155,56,()=>switchDivineFilm(2),divineView===2,'#ffae7f',26)
+ tile('filmRelease','弑神者·解',800,22,173,56,()=>switchDivineFilm(3),divineView===3,'#ffae7f',26)
+ roundBtn('filmScreen',1530,52,fullscreen,'screen',31)
+ const x=192,y=96,w=1216,h=684
+ rect(x-4,y-4,w+8,h+8,24,'#210b23','#af5260',3)
+ trans(()=>{
+  ctx.beginPath();ctx.roundRect(x,y,w,h,20);ctx.clip()
+  ctx.drawImage(filmCanvas,x,y,w,h)
+ })
+ zone('filmCanvas',x,y,w,h,toggleDivineFilm)
+ zone('filmSeek',x,783,w,39,()=>startDivineFilm(clamp((pointer.x-x)/w,0,.999)*film.duration,film.paused))
+ rect(x,797,w,10,5,'#634054')
+ rect(x,797,max(1,ratio*w),10,5,'#ff795d')
+ oval(x+w*ratio,802,10,10,'#ffedc9','#dc4c40',3)
+ txt(divineCaption(film),x,852,28,'#ffd685',0,K,'left')
+ txt(film.age.toFixed(1)+' / '+film.duration.toFixed(1)+' 秒',800,852,23,cream)
+ tile('filmReplay','重播',1117,826,132,52,()=>startDivineFilm(),false,gold,23)
+ tile('filmPause',film.paused?'继续':'暂停',1261,826,147,52,toggleDivineFilm,true,'#ffbf7f',23)
 }
 
 // Four shackles stay fixed in the corner cells. The captive is suspended over the middle one.
 const irisInk='#160e26'
-function irisMotion(p){
+function irisMotion(p,clock=t){
  const rage=p.form==='wrath',fire=p.form==='beam',asleep=p.form==='sleep'
  const hot=rage||fire
- const tau=t*(rage?1.62:1)
+ const tau=clock*(rage?1.62:1)
  // A quick lunge and a spring back load opposite pairs of chains.
  const beat=tau%3.16
  const kick=asleep?0:Math.sin(beat*15)*Math.exp(-beat*3.1)
@@ -5254,7 +5442,12 @@ function irisPetals(f){
   const width=inner?23:29,twist=13*sin(j*2.41+tau*1.8)
   function point(d,w,h){
    const side=twist*d*d+width*w
-   return project(dx*(1-.5*d)+vx*len*d-vz*side,vz*len*d+vx*side,h+.5*(1-d)*(-dy))
+   const pt=project(dx*(1-.5*d)+vx*len*d-vz*side,vz*len*d+vx*side,h+.5*(1-d)*(-dy))
+   if(!f.fold)return pt
+   // The base of each blade buckles first, the outer tip follows in depth.
+   const u=clamp(f.fold*1.68-.56*d-.095*inner),a=u*u*1.42
+   const px=pt[0]-dx,py=pt[1]-dy
+   return [dx+(px*cos(a)-py*sin(a))*(1-u*u),dy+(py*cos(a)+px*sin(a))*(1-u)]
   }
   const base=point(.12,0,4),A=point(.44,-.9,3),B=point(.55,.88,5)
   const C=point(.8,-.61,rise*.34),D=point(.83,.48,rise*.54)
@@ -5327,7 +5520,8 @@ function captiveEye(f,hit){
    line(3,62,28,49,gold,2)
   })
   star(0,-43,10,'#fffbda',irisInk,4,.4,2)
-  if(asleep){
+  if(f.pain)strainedIris(f)
+  else if(asleep){
    path(()=>{ctx.moveTo(-41,-6);ctx.quadraticCurveTo(0,30,41,-6)},null,gold,6)
    for(const j of [-1,0,1])line(21*j,11-j*j*4,27*j,24-j*j*5,gold,4)
   }else{
@@ -5508,26 +5702,53 @@ function divinePreview(g,r,c){
  }
  if(ok)trans(()=>{ctx.globalAlpha=.68;giantIris({x,y,form:'watch',hit:0})})
 }
+// The rear disk, lensed arcs and front disk orbit at different speeds.
+// Draw the horizon between the two disk halves so it occludes their far side.
 function abyss(x,y,s,clock){
+ if(s<=0)return
  trans(()=>{
-  ctx.translate(x,y);ctx.scale(s,s)
-  shine(0,0,167,'#bd52ff',.65)
-  for(let j=0;j<25;j++){
-   const a=j*2.4+clock*2.6,q=(j*.14+clock*.75)%1,r=147-109*q
-   line(r*cos(a),.82*r*sin(a),(r+9)*cos(a-.18),.82*(r+9)*sin(a-.18),j%2?'#ffcbe3':'#ba9af5',1.5)
-   sparkle(r*cos(a),.82*r*sin(a),3+j%5,sin(q*PI))
-  }
-  for(const front of [false,true]){
-   trans(()=>{
-    ctx.rotate(-.28)
-    for(let j=0;j<7;j++){
-     const a=(front?0:PI),r=60+j*10
-     path(()=>ctx.ellipse(0,0,r,r*.27,0,a,a+PI),null,['#ffffff','#ffe2fc','#ffcb91','#ff8d4b','#f72457','#dc2afe','#8e76ff'][j],j===4?6:3)
-    }
-   })
-   if(!front){
-    oval(0,0,58,58,'#080214','#fa75ba',6);oval(0,0,54,54,'#060315','#fffbe0',3)
+  ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(-.195+.025*sin(clock*1.5))
+  const arc=(r,h,from,to,color,w)=>path(()=>ctx.ellipse(0,0,r,h,0,from,to),null,color,w)
+  const corona=ctx.createRadialGradient(0,0,43,0,0,169)
+  ;['#ffedb4','#ff4d17ec','#fa090ab3','#c1001047','#74000a00'].forEach((c,i)=>corona.addColorStop([0,.13,.22,.49,1][i],c))
+  oval(0,0,169,169,corona)
+  trans(()=>{
+   ctx.scale(2.5,.32)
+   shine(0,0,111,'#ff1606',.89)
+  })
+  const disk=front=>{
+   const start=front?0:PI
+   for(const [r,width,col] of [[139,27,'#e100172e'],[125,16,'#fb0c0d6e'],[111,9,'#ff3917c9'],[103,4.2,'#ff9762'],[98,1.55,'#fff3cf']])
+    arc(r,r*.193,start,start+PI,col,width)
+   for(let j=0;j<42;j++){
+    const r=78+(j*31)%114,z=(clock*(.32+2.1*(192-r)/114)+j*.681)%1
+    const a=start+z*PI
+    const color=j%5?'#ff50259e':'#ffc990'
+    arc(r,r*(.17+(j%5)*.012),a,min(a+.15+.085*(j%11),start+PI),color,j%3?.74:1.65)
    }
+   arc(119,22,start,start+PI,'#fff3c1',1.3)
+  }
+  disk(false)
+  // The light from the rear edge bends into a crown above the shadow.
+  for(let j=0;j<23;j++){
+   const w=59+j*1.28,h=56+j*.96
+   arc(w,h,PI-.12,T+.12,j<4?'#fff0b7':j<11?'#ff651cba':'#fd251281',j<5?2.5:1)
+   const a=PI+((clock*1.2+j*.603)%1)*PI
+   arc(w+2,h+2,a,min(T,a+.13+.05*(j%6)),j%3?'#ff5e34':'#fff3ca',.95)
+  }
+  for(let j=0;j<17;j++){
+   const angle=j*2.39996+clock*(j%2?1.25:1.7),r=61+1.6*j
+   arc(r,r,angle,angle+.08+.12*(j%4),j%2?'#ffb061ab':'#ff250eff',1)
+  }
+  oval(0,0,56,56,'#2c0005','#ff280a',9)
+  oval(0,0,54,54,'#040006','#ffb465',5)
+  oval(0,0,53,53,'#030004','#fff9e3',2)
+  arc(50,50,.7,4.95,'#b9140d',1.7)
+  disk(true)
+  for(const side of [-1,1]){
+   const u=side*(98+12*sin(clock*3+side))
+   shine(u,0,32,'#ff4121',.78)
+   sparkle(u,0,7+2*cos(clock*15+side),1,'#fff5d0')
   }
  })
 }
@@ -5548,7 +5769,7 @@ function bowPlant(p,flat){
  for(let i=0;i<3;i++)line(u+i*6-14,v-19,u+i*6-13,v-12,'#534ca6',2)
 }
 function drawDivinity(g){
- const p=g.divine,v=g.vortex
+ const p=g.divine
  if(p){
   const {x,y,form}=p
   if(form==='beam'){
@@ -5583,35 +5804,231 @@ function drawDivinity(g){
   rect(l.x-69,y,138,32,12,'#240c26ee','#ff775a',2)
   txt(l.crush>0?'移速 1% · '+ceil(l.crush)+'s':'神裁结算中',l.x,y+16,18,'#ffd18c')
  }
- if(!v)return
- // The four chains snap away from their piers, then fall into the singularity.
- if(v.age<.94)trans(()=>{
-  const k=v.age/.94
-  ctx.globalAlpha*=1-k*k
-  for(const sx of [-1,1])for(const sy of [-1,1])for(let i=0;i<7;i++){
-   const h=1-i/9
-   const x=h*sx*(168+30*sin(k*PI)),y=26+sy*116*h
+}
+// World-space trails use the same orbit and the same simulation time as combat.
+function fallingActor(v,a,e,q){
+ const pt=infallPoint(v,a,q),tail=infallPoint(v,a,max(0,q-.12))
+ const angle=Math.atan2(pt.y-tail.y,pt.x-tail.x),pull=sin(PI*q)
+ if(q>.025){
+  const sweep=()=>{
+   for(let i=0;i<=8;i++){
+    const b=infallPoint(v,a,max(0,q-.024*i))
+    ctx.lineTo(b.x,b.y)
+   }
+  }
+  path(sweep,null,'#ff170945',15+pull*13)
+  path(sweep,null,'#ff622fa6',5)
+  path(sweep,null,'#ffdfa6',1.5)
+ }
+ trans(()=>{
+  const scale=1-q*q*.94,stretch=1+pull*.58
+  ctx.translate(pt.x,pt.y)
+  ctx.rotate(angle);ctx.scale(scale*stretch,scale/stretch);ctx.rotate(5*q*q-angle)
+  if(e.k===7)titanic(e.form,0,0,e.marching?.173:e.group===3?.236:e.group===2?.316:.697)
+  else mobActor(e,0,64,mobSize(e))
+ })
+}
+function starfallSky(v,fade,clock=v.age+STARFALL_INTRO){
+ trans(()=>{
+  ctx.globalAlpha*=fade
+  ctx.translate(v.x,v.y)
+  const tint=ctx.createRadialGradient(0,0,30,0,0,1220)
+  tint.addColorStop(0,'#19000df5');tint.addColorStop(.27,'#24000ecf')
+  tint.addColorStop(.67,'#0d0018bb');tint.addColorStop(1,'#23000be7')
+  ctx.fillStyle=tint;ctx.fillRect(-v.x,-v.y,1600,900)
+  // Swept dust lanes and individual embers accelerate into the red rim.
+  const arms=heavyScene?16:29
+  for(let i=0;i<arms;i++){
+   const angle=2.39996*i+clock*(.32+.033*(i%6)),bend=1.21+.17*(i%5)
+   const sweep=()=>{
+    for(let j=0;j<=36;j++){
+     const d=j/36,theta=angle+bend*(1-d)*(1-d),r=94+1470*d*d
+     ctx.lineTo(r*cos(theta),r*.79*sin(theta))
+    }
+   }
+   path(sweep,null,i%2?'#ff100a0d':'#ff391609',24+i%4*10)
+   path(sweep,null,i%3?'#ff6d452d':'#ff30304d',i%3?1:2)
+  }
+  for(let j=0;j<(heavyScene?110:228);j++){
+   const q=(j*.618034+clock*(.29+j%11*.023))%1
+   const a=j*1.945+q*q*1.52+clock*.21,r=82+(1-q*q)*(322+(j*137)%1030)
+   const x=r*cos(a),y=r*.79*sin(a),h=5+q*q*(36+j%5*9),b=a-.0026*h
+   const color=j%5?'#ff6536':'#ffe5b2'
+   ctx.globalAlpha=fade*min(1,5*q,6*(1-q))
+   line((r+h)*cos(b),(r+h)*.79*sin(b),x,y,j%2?'#ff241ab5':'#ff826b7a',j%4?1.2:2.4)
+   if(j%9===0)sparkle(x,y,3+j%6,.9,color)
+   else{ctx.fillStyle=color;ctx.fillRect(x-1,y-1,2.6,2.6)}
+  }
+ })
+}
+function starfallPhase(a,start,end){
+ const u=clamp((a-start)/(end-start))
+ return u*u*(3-2*u)
+}
+function strainedIris(f){
+ const {tau,pain,fold}=f,flinch=sin(15*tau)**8
+ const open=(1-.73*flinch)*(1-.8*fold)*pain
+ const lid=12-21*open
+ // The lids pull up at the nose and squeeze almost shut under tension.
+ path(()=>{
+  ctx.moveTo(-45,-3);ctx.quadraticCurveTo(0,lid-45*open,45,-3)
+  ctx.quadraticCurveTo(0,lid+55*open,-45,-3);ctx.closePath()
+ },grad(-29,55,'#fb2749','#fffada','#ffab7b'),irisInk,5)
+ trans(()=>{
+  ctx.clip()
+  ctx.translate(3*sin(tau*58)*pain,-3+4*cos(tau*36))
+  oval(0,0,13+4*open,24,'#ec1730',irisInk,3)
+  oval(0,0,5,17,'#18021d','#ffdb84',2)
+  sparkle(-6,-5,4)
+ })
+ for(const s of [-1,1])trans(()=>{
+  ctx.scale(s,1)
+  path(()=>{ctx.moveTo(7,-21-9*open);ctx.quadraticCurveTo(22,-24,46,-8)},null,irisInk,8)
+  path(()=>{ctx.moveTo(9,-22-9*open);ctx.quadraticCurveTo(22,-25,44,-10)},null,'#ffce81',3)
+  line(30,13,43,5,'#510a28',4)
+  line(34,17,48,11,'#ff9562',2)
+  const drop=(tau*1.7+(s+1)*.25)%1
+  oval(38-6*drop,5+32*drop,3*open,7*open,'#fff9d8','#ff714a',1.4)
+  for(let j=0;j<2;j++){
+   const a=j*2+sin(j*7+tau)*.07-1
    trans(()=>{
-    ctx.translate(v.x,v.y);ctx.rotate(k*k*(3+i*.32))
-    ctx.translate(x*(1-k*k),y*(1-k*k));ctx.rotate(sx*sy*.58+8*k)
-    ironLink(i%2)
+    ctx.rotate(a)
+    const d=23+pain*34
+    path(()=>{ctx.moveTo(19,1);ctx.lineTo(.58*d,-3);ctx.lineTo(.64*d,2);ctx.lineTo(d,-4)},null,'#ffdb9a',1.1+flinch)
    })
   }
  })
- const q=clamp(v.age/1.4)
- for(const e of g.mobs)if(e.infall&&e.k!==LORD){
-  const u=1-q*q
+}
+// Shorten from the eye end first. Each link follows the next through the socket.
+function retractChain(f,s,front){
+ const id=(front?2:0)+(s>0?1:0),ax=s*(front?179:164),ay=front?116:-116
+ const d=f.tau-[0,.096,.16,.045][id],intact=f.chains[id]
+ const pier=starfallPhase(d,.54,1.2)
+ if(pier<1)trans(()=>{
+  const u=1-pier
+  ctx.translate(ax*u+f.dx*pier,ay*u+f.dy*pier-41*sin(pier*PI))
+  ctx.rotate(s*pier*2.7);ctx.scale(u,u)
+  if(intact)irisPier(0,0,front?1.06:.85,f)
+  else for(let j=-1;j<=1;j++)poly([[j*15-8,14],[14*j,-j*6],[j*15+6,14]],'#644454',irisInk,2)
+ })
+ if(!intact||d>=1.15)return
+ const reel=clamp((d-.045)/1.02)**1.36
+ const bx=f.dx+s*(front?42:48),by=f.dy+(front?44:-31)+s*f.tilt*43
+ const points=[]
+ for(let j=0;j<=8;j++){
+  const z=j/8,u=clamp(reel/(.36+.64*z)),angle=(front?1:-1)*s*u*u*.95
+  const x=bx+(ax-bx)*z-f.dx,y=by+(ay-by)*z-f.dy+sin(z*PI)*(1-reel)*22
+  const mul=1-u*u
+  points.push([f.dx+(x*cos(angle)-y*sin(angle))*mul,f.dy+(y*cos(angle)+x*sin(angle))*mul,mul])
+ }
+ path(()=>{for(const [x,y] of points)ctx.lineTo(x,y)},null,'#ff3e20a8',5)
+ for(let j=8;j>=0;j--){
+  const [x,y,mul]=points[j]
+  if(mul<.01)continue
+  const [px,py]=j?points[j-1]:[f.dx,f.dy]
   trans(()=>{
-   ctx.translate(e.x,v.y+(e.infall.y-v.y)*u+sin(q*PI)*sin(e.id+t*6)*55)
-   ctx.rotate(q*q*T);ctx.globalAlpha=u
-   hostile(soundId(e),0,52*u,.97*u)
+   ctx.translate(x,y);ctx.rotate(Math.atan2(y-py,x-px))
+   ctx.scale(min(1.24,mul*2),min(1,mul*2));ironLink(j%2)
+  })
+  if(mul<.65)sparkle(x,y,10*(1-mul),1,'#fff0a2')
+ }
+}
+function formStarfall(v){
+ const scene=v.formation,a=scene.time,phase=(x,y)=>starfallPhase(a,x,y)
+ const pain=phase(.045,.52),fold=phase(.86,2.14),core=phase(1.06,1.98),bloom=phase(1.87,STARFALL_INTRO)
+ const f=irisMotion({form:scene.form},a)
+ f.tau=a;f.chains=scene.chains;f.pain=pain;f.fold=fold
+ f.dx=(1-fold)*(f.dx+pain*(sin(a*69)*4+3*sin(a*39)))
+ f.dy=f.dy*(1-pain)-pain*(26+sin(a*35)*5*(1-fold))
+ f.tension=pain;f.tilt+=sin(a*27)*.12*pain;f.pull=pain*(1-fold)
+ f.flame='#ff2516'
+ const warm=phase(.12,.76)
+ if(f.asleep){
+  f.red='rgb('+floor(139+116*warm)+','+floor(105-72*warm)+','+floor(255-238*warm)+')'
+  f.gold='rgb('+floor(172+83*warm)+','+floor(175+27*warm)+','+floor(255-151*warm)+')'
+  if(warm>.48)f.asleep=false
+ }
+ const fill=phase(.58,2.29)
+ starfallSky(v,fill,a)
+ // The pressure front spreads from the eye to the far edge of the field.
+ if(a>.35&&a<STARFALL_INTRO)trans(()=>{
+  const radius=60+1450*phase(.35,2.38)
+  ctx.globalAlpha*=phase(.35,1.28)*(1-bloom)
+  const wash=ctx.createRadialGradient(v.x,v.y,0,v.x,v.y,radius)
+  wash.addColorStop(0,'#ff060206');wash.addColorStop(.52,'#de00002b')
+  wash.addColorStop(.87,'#ff001954');wash.addColorStop(1,'#ff250500')
+  ctx.fillStyle=wash;ctx.fillRect(0,0,1600,900)
+ })
+ trans(()=>{
+  ctx.translate(v.x,v.y+26)
+  if(fold<1)trans(()=>{
+   ctx.globalAlpha*=1-fold;ctx.scale(1-fold*.85,1-fold*.78)
+   irisFloor(f)
+  })
+  for(const s of [-1,1])retractChain(f,s,false)
+  if(fold<1)trans(()=>{
+   ctx.globalAlpha*=1-phase(1.82,2.13)
+   irisPetals(f)
+  })
+  if(core<1)trans(()=>{
+   ctx.translate(f.dx,f.dy)
+   const squeeze=sin(core*PI)
+   ctx.scale((1-core)*(1+.3*squeeze),(1-core)*(1-.58*squeeze))
+   ctx.translate(-f.dx,-f.dy)
+   captiveEye(f,0)
+  })
+  for(const s of [-1,1])retractChain(f,s,true)
+  if(a<1.35)shine(f.dx,f.dy,45,'#ff8c48',pain*(.16+.26*sin(a*27)**2))
+ })
+ if(a>.64)trans(()=>{
+  ctx.translate(v.x,v.y)
+  ctx.globalAlpha*=phase(.64,1.62)*(1-bloom)
+  for(let j=0;j<32;j++){
+   const angle=j*2.4+a*.34,r=(1-(a*.94+j*.618)%1)*(162+200*fold)
+   const x=r*cos(angle),y=r*sin(angle)*.69
+   line(x,y,x*1.27,y*1.27,j%3?'#ff544a9c':'#ffe6a9c2',1+j%3)
+   sparkle(x,y,2+j%6,.85,j%3?'#ffb34a':'#fffad8')
+  }
+  const flare=sin(core*PI)
+  if(flare>0){
+   shine(0,0,140*flare,'#ff3c14',.93)
+   sparkle(0,0,52*flare,1,'#ffeccf')
+  }
+ })
+ // The swallowing point becomes the same live horizon used by the active field.
+ if(bloom>0)abyss(v.x,v.y,bloom*(2.09+.24*sin(bloom*PI)),a)
+}
+function drawStarfall(g,v){
+ if(v.formation){formStarfall(v);return}
+ const fade=clamp((STARFALL_TIME-v.age)*3.6)
+ const open=clamp((STARFALL_TIME-v.age)*3.3)
+ const size=(2.09+.064*sin(v.age*12))*(1-(1-open)**3)
+ starfallSky(v,fade)
+ // A sovereign retains its own position. Only the crimson motes are pulled in.
+ for(const l of g.lords){
+  const dx=l.x-v.x,dy=foeY(l)-v.y
+  for(let j=0;j<13;j++){
+   const u=(v.age*1.1+j/13)%1,w=sin(u*PI),bend=w*(.28+.04*sin(v.age*3+j*.4))
+   const x=v.x+dx*(1-u)-dy*bend,y=v.y+dy*(1-u)+dx*bend*.55
+   sparkle(x,y,5+j%5,fade*w,j%3?'#ff2416':'#ffca88')
+  }
+ }
+ // Nearby attackers start in front of the horizon and visibly shrink into it.
+ for(const front of [false,true]){
+  if(front)abyss(v.x,v.y,size,v.age+STARFALL_INTRO)
+  for(const e of g.mobs)if(e.infall?.front===front&&e.hp>0){
+   const a=e.infall,q=clamp((v.age-a.start)/max(MIN_FALL,a.span))
+   fallingActor(v,a,e,q)
+  }
+ }
+ if(v.age<.55||v.age>STARFALL_TIME-.38){
+  const q=v.age<.55?v.age/.55:(STARFALL_TIME-v.age)/.38
+  trans(()=>{
+   ctx.globalAlpha*=sin(PI*q)
+   oval(v.x,v.y,100+830*q,100+536*q,null,'#ff694079',4)
+   oval(v.x,v.y,100+796*q,100+510*q,null,'#ff2e2759',19)
   })
  }
- if(v.age<1.16)for(let j=0;j<38;j++){
-  const a=j*2.4+v.age*5,r=(1-v.age/1.16)*(48+49*sin(v.age*PI)+j%6*10)
-  sparkle(v.x+r*cos(a),v.y+r*sin(a),4+j%9,1-v.age*.65,j%3?cream:'#ffcb56')
- }
- abyss(v.x,v.y,1.25*min(1,.04+v.age*3,(2.25-v.age)*1.6),t)
 }
 // Recognition interrupts the current screen. No game time passes while it is open.
 let recognition=null
@@ -5811,7 +6228,7 @@ function unboundFlower(age){
 let glassFrame=null
 function breakGlass(scene,x,y){
  const frame=document.createElement('canvas');frame.width=1600;frame.height=900
- frame.getContext('2d').drawImage(canvas,0,0)
+ frame.getContext('2d').drawImage(ctx.canvas,0,0,1600,900)
  const shards=[]
  const corner=(i,k)=>{
   const a=T*(i+.19*sin(i*5+k*19))/22,d=[0,169,410,790,2050][k]*(1+.16*sin(i*21+k*13))
@@ -5829,9 +6246,8 @@ function breakGlass(scene,x,y){
  }
  return {scene,frame,shards}
 }
-function flyShards(scene,x,y,b){
- if(!glassFrame||glassFrame.scene!==scene)glassFrame=breakGlass(scene,x,y)
- const {shards,frame}=glassFrame
+function flyShards(glass,x,y,b){
+ const {shards,frame}=glass
  for(const piece of shards){
   const {cx,cy,rect,sx,sy,w,h,delay,spin}=piece
   const q=clamp((b-delay)*.91)
@@ -5922,10 +6338,16 @@ function redBlast(x,y,b){
  shine(cx,top,355*scale,'#ffad61',.72)
  shine(cx,floorY-35,255*scale,'#ffa557',.8)
 }
-function releaseCinema(g){
+function releaseCinema(g,preview=null){
  const scene=g.release,[x,baseY]=xy(scene.r,scene.c),y=baseY-65,a=scene.time,b=a-BLAST_AT
+ // Codex playback owns a separate frame of the arena for the glass shards.
+ let glass=preview?preview.glass:glassFrame
+ if(b>-.36&&b<1.94&&glass?.scene!==scene){
+  glass=breakGlass(scene,x,y)
+  if(preview)preview.glass=glass
+  else glassFrame=glass
+ }
  if(b<0){
-  if(b>-.36&&glassFrame?.scene!==scene)glassFrame=breakGlass(scene,x,y)
   rect(0,0,1600,900,0,'rgba(30,0,17,'+clamp(a*.54,0,.81)+')')
   trans(()=>{
    const j=2+5*(a/BLAST_AT)**2
@@ -5942,12 +6364,11 @@ function releaseCinema(g){
   if(b>-.22)trans(()=>{ctx.globalAlpha=clamp(1+b/.22)*.79;rect(0,0,1600,900,0,'#ff3414')})
  }else{
   if(b<1.94){
-   if(!glassFrame||glassFrame.scene!==scene)glassFrame=breakGlass(scene,x,y)
    rect(0,0,1600,900,0,grad(0,900,'#4e0313','#fd1d12','#660313'))
    trans(()=>{
     const j=15*clamp(1-b/1.7)
     ctx.translate(sin(a*129)*j,cos(a*103)*j)
-    if(b<1.64)flyShards(scene,x,y,b)
+    if(b<1.64)flyShards(glass,x,y,b)
     redBlast(x,y,b)
    })
   }
@@ -6031,7 +6452,7 @@ function notify(id,who,x){
  if(['boom','breach','super','bossDown','boss'].includes(id))shake=.22
  if(id==='iceRage')hint('怒放被冻结！回春笋或怒芽椒可以解冻')
  if(id==='phase')callout('第二阶段 · 护盾重启',1.16)
- if(id==='boss'&&match.divine?.form!=='wrath')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
+ if(id==='boss'&&!match.vortex&&match.divine?.form!=='wrath')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
  if(id==='super')callout('全线怒放！',1.12)
  if(id==='breach')callout('防线被突破  −1',1.2)
  if(id==='wave'&&match.n===30&&match.wave>save.best){save.best=match.wave;storeSave()}
@@ -6428,7 +6849,7 @@ function fieldCell(point=pointer){
 }
 function fieldClick(r,c){
  let g=match,p=g.plantAt(r,c),i=r*8+c
- if(g.release)return
+ if(g.release||g.forming)return
  if(g.crater(r,c)&&!instant(choose)){hint('终焉深坑 · 此处无法种植');return}
  if(choose===SLAYER&&!g.divineSpace(r,c)){hint('弑神者需要完整的 3×3 空地，请点九格正中心');return}
  if(g.rocks.includes(i)){focus=i;modal='rock';return}
@@ -6457,13 +6878,14 @@ function electric(x,y,X,Y,col){
 function effects(g){
  let count=0
  for(let f of g.fx){
- if(f.t<0||f.kind==='fade'||heavyScene&&count>48&&!['strike','sigil','explode','ray','bruise','swing','snare'].includes(f.kind))continue
+ if(f.t<0||f.kind==='fade'||heavyScene&&count>48&&!['strike','sigil','explode','ray','bruise','swing','snare','infall'].includes(f.kind))continue
  if(heavyScene&&f.kind==='ray'&&f.t/f.life>.54)continue
  count++
  const {x,y,color:c,kind}=f,q=f.t/f.life
  trans(()=>{
  ctx.globalAlpha=1-q*q
  if(kind==='explode'&&f.owner?.punch>0)electric(f.owner.x,foeY(f.owner),f.x,f.y,'#ff637a')
+ if(kind==='infall'){fallingActor(f,f.orbit,f.actor,q);return}
  if(kind==='flatten'){
   ctx.translate(x,y+49);ctx.scale(1+q*.43,max(.035,1-q*3))
   hostile(f.k,0,0,1);return
@@ -6522,6 +6944,9 @@ function rangePreview(k,r,c,g){
   band(r-1,x-41,1349);band(r+1,x-41,1349)
  }
 }
+function mobSize(e){
+ return ([.565,.62,.472,.53,.552,.78,.598][e.k]??(aerial(e)?.468:.56))*(e.tiny?.68:1)
+}
 function board(g){
  paintBudget=8;heavyScene=g.mobs.length+g.plants.length>40||g.fx.length>77;if(g.terminus)endBackdrop(g);else landscape(g.region)
  for(let row=0;row<5;row++){
@@ -6560,7 +6985,7 @@ function board(g){
    line(x-15,u,x+15,u,'#fffbd2',7);line(x,u-15,x,u+15,'#fffbd2',7)
   }
  }
- let spot=fieldCell()
+ let spot=g===match?fieldCell():null
  if(!modal&&spot){
   let [r,c]=spot,[x,y]=xy(r,c)
   let ok=!g.rocks.includes(r*8+c)&&!g.crater(r,c)
@@ -6587,7 +7012,7 @@ function board(g){
   else rect(a.f===3?182:a.x-217,y-55,a.f===3?1168:434,110,13,'#ee234967','#ff3755',5)
  }
  for(let p of g.plants)if(p!==g.divine)shadow(p.x,p.y,.82)
- for(let e of g.mobs)if(!e.infall)shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
+ for(let e of g.mobs)if(!e.infall||g.forming)shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
  for(let r=0;r<5;r++){
   for(let p of g.plants){
    if(p.r!==r)continue
@@ -6607,7 +7032,7 @@ function board(g){
   if(g.safe[r]>0)feature(119,xy(r,0)[1]-52,29,'#377bd3')
   for(let e of g.mobs)if(e.r===r){
    let y=xy(r,0)[1],{x,k}=e
-   if(k===LORD||e.infall)continue
+   if(k===LORD||e.infall&&!g.forming)continue
    if(k===7){
     const small=e.marching,body=small?.173:e.group===3?.236:e.group===2?.316:.697
     const cx=x+(small?0:e.group>1?4:48),cy=(small?y-53:foeY(e)+6)+sin(t*2+e.id)*(small?4:8)
@@ -6625,7 +7050,7 @@ function board(g){
     continue
    }
    if(aerial(e))y-=44+8*sin(t*6+e.id)
-   let s=([.565,.62,.472,.53,.552,.78,.598][k]??(aerial(e)?.468:.56))*(e.tiny?.68:1)
+   let s=mobSize(e)
    trans(()=>{
     if(g.hidden(e))ctx.globalAlpha=.32
     mobActor(e,x,y,s)
@@ -6644,8 +7069,10 @@ function board(g){
    if(e.elite)poly([[x+32,y-58],[x+41,y-48],[x+32,y-38],[x+23,y-48]],gold,K,2.5)
   }
  }
- if(g.lord||g.omen)drawLord(g)
- if(!g.release&&(g.divine||g.vortex||g.lords.some(e=>e.sentence>0)))drawDivinity(g)
+ if(!g.vortex){
+  if(g.lord||g.omen)drawLord(g)
+  if(!g.release&&(g.divine||g.lords.some(e=>e.sentence>0)))drawDivinity(g)
+ }
  for(let o of g.shots){
   const angle=o.k===6?Math.atan2(o.endy-o.sy-485*cos(o.t*PI),o.endx-o.sx):Math.atan2(o.y-o.sy,o.x-o.sx)
   if(!heavyScene)shine(o.x,o.y,42,materials[sigOf(o.k)[0]],.84)
@@ -6654,6 +7081,11 @@ function board(g){
  if(!g.release)effects(g)
  if(g.mod==='fog'){
   let bg=ctx.createLinearGradient(994,0,1600,0);bg.addColorStop(0,'#dfeaff00');bg.addColorStop(.73,'#d0cff8cf');bg.addColorStop(1,'#c2dafbed');rect(994,244,606,596,18,bg)
+ }
+ if(g.vortex){
+  drawStarfall(g,g.vortex)
+  if(g.lord||g.omen)drawLord(g)
+  if(g.divine||g.lords.some(e=>e.sentence>0))drawDivinity(g)
  }
  for(let i=0;i<g.alerts.length;i++){
   const a=g.alerts[i],y=xy(a.r,0)[1]-43
@@ -6774,6 +7206,8 @@ function hud(g){
   m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  敌军入场即受击',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线扣一颗心':'')
  }
  if(navigator.maxTouchPoints&&m.startsWith('数字选卡'))m='轻触卡片后点草格种植，也可以拖放卡片   ·   再点卡片取消'
+ if(g.vortex)m='星坠  ·  '+(g.lord?'魔王移速 1%  ·  每秒流失 16% 最大生命':'全场引力  ·  敌军入场即被捕获')+'  '+(ceil((STARFALL_TIME-g.vortex.age)*10)/10).toFixed(1)+' 秒'
+ if(g.forming)m='星坠  ·  '+(g.vortex.formation.time<1.15?'锁链回卷':'神眼坍缩')
  if(g.release)m='弑神者·解  ·  四链尽断'
  if(g.terminus)m=endDuration(g)+'    /    '+(g.lord?'魔王护甲归零，限伤仍有效，越线扣一颗心':rules.terminus)
  if(choose===SLAYER)m='点击 3×3 空地的中心  ·  消耗 '+allies[SLAYER][2]+' 体力  ·  全场唯一，不可升阶'
@@ -6981,13 +7415,18 @@ window.onkeydown=e=>{
   if(k==='escape')home()
   if(k==='arrowleft'||k==='arrowright'){e.preventDefault();turnBulletin(k==='arrowleft'?-1:1)}
  }
+ else if(page==='divineFilm'){
+  if(k==='escape')closeDivineFilm()
+  if(k===' '){e.preventDefault();toggleDivineFilm()}
+  if(k==='arrowleft'||k==='arrowright'){e.preventDefault();switchDivineFilm(divineView===2?3:2)}
+ }
  else if(page==='draft'){
   if(k==='escape'){if(replaceWith!==null)replaceWith=null;else exitDraft()}
   if(k==='enter'&&packing)deploy()
  }else if(page==='battle'){
   if(modal==='intro'){if(['escape','enter',' '].includes(k)){e.preventDefault();skipEntry()}return}
   if(modal==='between'){if(k==='enter')repack(match);return}
-  if(match.release&&!modal){if(k==='escape'||k==='p')pause();return}
+  if((match.release||match.forming)&&!modal){if(k==='escape'||k==='p')pause();return}
   if(k==='u'&&(!modal||modal==='fusion')){if(modal)dismiss();else openFusion(match)}
   else if(k==='escape'||k==='p'){
    if(k==='escape'&&!modal&&choose!==-1)choose=-1
@@ -7026,6 +7465,7 @@ function loop(ms){
  else if(page==='lordBook')lordPanel()
  else if(page==='news')bulletinScreen()
  else if(page==='draft')planning()
+ else if(page==='divineFilm')divineTheatre()
  else if(page==='map')mapScreen()
  else if(page==='book')bookScreen()
  else{
@@ -7033,7 +7473,7 @@ function loop(ms){
   if(!modal&&!recognition){
    shake=max(0,shake-dt);bannerT=max(0,bannerT-dt)
    if(g.running){
-    carry+=dt*(g.release?1:speed)
+    carry+=dt*(g.release||g.forming?1:speed)
     while(carry>=1/60&&g.running&&!recognition){carry-=1/60;g.tick(1/60)}
     if(g.result)finish()
     else if(g.n===30&&(!g.running||t>=nextWrite||resumeSlot?.wave!==g.wave))checkpoint()
@@ -7042,6 +7482,7 @@ function loop(ms){
   zone('lawn',181,256,1168,575,()=>{let p=fieldCell();if(p)fieldClick(...p)})
   trans(()=>{if(shake>0)ctx.translate(sin(110*t)*shake*33,cos(94*t)*shake*24);drawStage(g)})
   hud(g)
+  if(g.forming)hot=hot.filter(x=>['pause','audio','screen'].includes(x.id))
   if(g.release){hot=[];releaseCinema(g)}
   if(modal)overlay(g)
  }

@@ -132,7 +132,7 @@ function unboundFlower(age){
 let glassFrame=null
 function breakGlass(scene,x,y){
  const frame=document.createElement('canvas');frame.width=1600;frame.height=900
- frame.getContext('2d').drawImage(canvas,0,0)
+ frame.getContext('2d').drawImage(ctx.canvas,0,0,1600,900)
  const shards=[]
  const corner=(i,k)=>{
   const a=T*(i+.19*sin(i*5+k*19))/22,d=[0,169,410,790,2050][k]*(1+.16*sin(i*21+k*13))
@@ -150,9 +150,8 @@ function breakGlass(scene,x,y){
  }
  return {scene,frame,shards}
 }
-function flyShards(scene,x,y,b){
- if(!glassFrame||glassFrame.scene!==scene)glassFrame=breakGlass(scene,x,y)
- const {shards,frame}=glassFrame
+function flyShards(glass,x,y,b){
+ const {shards,frame}=glass
  for(const piece of shards){
   const {cx,cy,rect,sx,sy,w,h,delay,spin}=piece
   const q=clamp((b-delay)*.91)
@@ -243,10 +242,16 @@ function redBlast(x,y,b){
  shine(cx,top,355*scale,'#ffad61',.72)
  shine(cx,floorY-35,255*scale,'#ffa557',.8)
 }
-function releaseCinema(g){
+function releaseCinema(g,preview=null){
  const scene=g.release,[x,baseY]=xy(scene.r,scene.c),y=baseY-65,a=scene.time,b=a-BLAST_AT
+ // Codex playback owns a separate frame of the arena for the glass shards.
+ let glass=preview?preview.glass:glassFrame
+ if(b>-.36&&b<1.94&&glass?.scene!==scene){
+  glass=breakGlass(scene,x,y)
+  if(preview)preview.glass=glass
+  else glassFrame=glass
+ }
  if(b<0){
-  if(b>-.36&&glassFrame?.scene!==scene)glassFrame=breakGlass(scene,x,y)
   rect(0,0,1600,900,0,'rgba(30,0,17,'+clamp(a*.54,0,.81)+')')
   trans(()=>{
    const j=2+5*(a/BLAST_AT)**2
@@ -263,12 +268,11 @@ function releaseCinema(g){
   if(b>-.22)trans(()=>{ctx.globalAlpha=clamp(1+b/.22)*.79;rect(0,0,1600,900,0,'#ff3414')})
  }else{
   if(b<1.94){
-   if(!glassFrame||glassFrame.scene!==scene)glassFrame=breakGlass(scene,x,y)
    rect(0,0,1600,900,0,grad(0,900,'#4e0313','#fd1d12','#660313'))
    trans(()=>{
     const j=15*clamp(1-b/1.7)
     ctx.translate(sin(a*129)*j,cos(a*103)*j)
-    if(b<1.64)flyShards(scene,x,y,b)
+    if(b<1.64)flyShards(glass,x,y,b)
     redBlast(x,y,b)
    })
   }

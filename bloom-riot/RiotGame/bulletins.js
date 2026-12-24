@@ -1,6 +1,15 @@
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261224-starfall',date:'2026.12.24',category:'联合体',art:'union',chains:true,starfall:true,
+  label:'星坠与红色黑洞',title:'星坠吞没全场',lead:'锁链卷入神眼，花冠坍缩成持续 5 秒的红色黑洞。',
+  notes:[
+   ['五路敌军卷入黑洞','僵尸、先锋和首领沿着引力轨迹旋转、加速，最终被黑洞吞没。','黑洞消散前入场的援军和召唤物也会被捕获，无法复活或分裂。'],
+   ['魔王全程损失 80% 最大生命','每 0.125 秒扣除 2% 最大生命，单独结算。中途入场只承受剩余次数。','魔王仍能进攻，移速降至 1%。黑洞消失后，移速在 3 秒内逐渐恢复。'],
+   ['阵亡才会触发','变身时战场暂停 2.4 秒。免死或回收不会触发星坠，四链尽断仍会触发解放。','在弑神者图鉴选择「星坠」或「解」，点「放大演示」可暂停、重播或跳转。']
+  ]
+ },
+ {
   id:'20261224-chain-hp',date:'2026.12.24',category:'联合体',art:'union',chains:true,
   label:'锁链强化与持续降维',title:'四链加固，降维持续',lead:'弑神者的四根锁链现在各有 '+CHAIN_HP+' 点生命。',
   notes:[
@@ -155,7 +164,8 @@ function bulletinCover(b){
     poly([[0,0],[350,-24],[350,21]],'#ffefa419')
    }
   })
-  if(b.chains){
+  if(b.starfall)abyss(u,v-10,1.03,t)
+  else if(b.chains){
    trans(()=>{
     ctx.translate(u,v-10);ctx.scale(.57,.57)
     if(recognized())giantIris({x:0,y:39,form:'watch'})

@@ -83,6 +83,17 @@ function restoreBattle(rows,notify,geoRand,lordRand){
   if(e.lordId===0)for(const p of g.plants)if(p.fate)p.fate=p.fate>1?2:.2
   g.refreshLaw()
  }
+ // Legacy black holes moved lords and queued a one-off 18% sentence.
+ // Continue from the saved clock without replaying prior pulses.
+ if(g.vortex&&g.vortex.pulses==null){
+  g.vortex.pulses=Math.floor(g.vortex.age/STARFALL_STEP)
+  for(const e of g.mobs){
+   if(e.k===LORD){
+    e.infall=null
+    if(e.sentence<=e.max*.18&&e.crush<=2){e.sentence=0;e.crush=0}
+   }else g.capture(e)
+  }
+ }
  // A save from the single-hit version may still contain late arrivals.
  // Existing lord installments must retain their remaining damage and timer.
  if(g.divine?.form==='wrath')for(const e of g.mobs)if(!e.sentence)g.wrathHit(e)

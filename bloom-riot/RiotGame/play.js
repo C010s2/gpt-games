@@ -70,7 +70,7 @@ function notify(id,who,x){
  if(['boom','breach','super','bossDown','boss'].includes(id))shake=.22
  if(id==='iceRage')hint('怒放被冻结！回春笋或怒芽椒可以解冻')
  if(id==='phase')callout('第二阶段 · 护盾重启',1.16)
- if(id==='boss'&&match.divine?.form!=='wrath')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
+ if(id==='boss'&&!match.vortex&&match.divine?.form!=='wrath')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
  if(id==='super')callout('全线怒放！',1.12)
  if(id==='breach')callout('防线被突破  −1',1.2)
  if(id==='wave'&&match.n===30&&match.wave>save.best){save.best=match.wave;storeSave()}
@@ -467,7 +467,7 @@ function fieldCell(point=pointer){
 }
 function fieldClick(r,c){
  let g=match,p=g.plantAt(r,c),i=r*8+c
- if(g.release)return
+ if(g.release||g.forming)return
  if(g.crater(r,c)&&!instant(choose)){hint('终焉深坑 · 此处无法种植');return}
  if(choose===SLAYER&&!g.divineSpace(r,c)){hint('弑神者需要完整的 3×3 空地，请点九格正中心');return}
  if(g.rocks.includes(i)){focus=i;modal='rock';return}
@@ -496,13 +496,14 @@ function electric(x,y,X,Y,col){
 function effects(g){
  let count=0
  for(let f of g.fx){
- if(f.t<0||f.kind==='fade'||heavyScene&&count>48&&!['strike','sigil','explode','ray','bruise','swing','snare'].includes(f.kind))continue
+ if(f.t<0||f.kind==='fade'||heavyScene&&count>48&&!['strike','sigil','explode','ray','bruise','swing','snare','infall'].includes(f.kind))continue
  if(heavyScene&&f.kind==='ray'&&f.t/f.life>.54)continue
  count++
  const {x,y,color:c,kind}=f,q=f.t/f.life
  trans(()=>{
  ctx.globalAlpha=1-q*q
  if(kind==='explode'&&f.owner?.punch>0)electric(f.owner.x,foeY(f.owner),f.x,f.y,'#ff637a')
+ if(kind==='infall'){fallingActor(f,f.orbit,f.actor,q);return}
  if(kind==='flatten'){
   ctx.translate(x,y+49);ctx.scale(1+q*.43,max(.035,1-q*3))
   hostile(f.k,0,0,1);return
@@ -561,6 +562,9 @@ function rangePreview(k,r,c,g){
   band(r-1,x-41,1349);band(r+1,x-41,1349)
  }
 }
+function mobSize(e){
+ return ([.565,.62,.472,.53,.552,.78,.598][e.k]??(aerial(e)?.468:.56))*(e.tiny?.68:1)
+}
 function board(g){
  paintBudget=8;heavyScene=g.mobs.length+g.plants.length>40||g.fx.length>77;if(g.terminus)endBackdrop(g);else landscape(g.region)
  for(let row=0;row<5;row++){
@@ -599,7 +603,7 @@ function board(g){
    line(x-15,u,x+15,u,'#fffbd2',7);line(x,u-15,x,u+15,'#fffbd2',7)
   }
  }
- let spot=fieldCell()
+ let spot=g===match?fieldCell():null
  if(!modal&&spot){
   let [r,c]=spot,[x,y]=xy(r,c)
   let ok=!g.rocks.includes(r*8+c)&&!g.crater(r,c)
@@ -626,7 +630,7 @@ function board(g){
   else rect(a.f===3?182:a.x-217,y-55,a.f===3?1168:434,110,13,'#ee234967','#ff3755',5)
  }
  for(let p of g.plants)if(p!==g.divine)shadow(p.x,p.y,.82)
- for(let e of g.mobs)if(!e.infall)shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
+ for(let e of g.mobs)if(!e.infall||g.forming)shadow(e.x,mainBoss(e)&&e.group>1?foeY(e)+79:xy(e.r,0)[1],e.k===7?(e.marching?1:e.group>1?1.45:2.6):e.k===5?1.2:.72)
  for(let r=0;r<5;r++){
   for(let p of g.plants){
    if(p.r!==r)continue
@@ -646,7 +650,7 @@ function board(g){
   if(g.safe[r]>0)feature(119,xy(r,0)[1]-52,29,'#377bd3')
   for(let e of g.mobs)if(e.r===r){
    let y=xy(r,0)[1],{x,k}=e
-   if(k===LORD||e.infall)continue
+   if(k===LORD||e.infall&&!g.forming)continue
    if(k===7){
     const small=e.marching,body=small?.173:e.group===3?.236:e.group===2?.316:.697
     const cx=x+(small?0:e.group>1?4:48),cy=(small?y-53:foeY(e)+6)+sin(t*2+e.id)*(small?4:8)
@@ -664,7 +668,7 @@ function board(g){
     continue
    }
    if(aerial(e))y-=44+8*sin(t*6+e.id)
-   let s=([.565,.62,.472,.53,.552,.78,.598][k]??(aerial(e)?.468:.56))*(e.tiny?.68:1)
+   let s=mobSize(e)
    trans(()=>{
     if(g.hidden(e))ctx.globalAlpha=.32
     mobActor(e,x,y,s)
@@ -683,8 +687,10 @@ function board(g){
    if(e.elite)poly([[x+32,y-58],[x+41,y-48],[x+32,y-38],[x+23,y-48]],gold,K,2.5)
   }
  }
- if(g.lord||g.omen)drawLord(g)
- if(!g.release&&(g.divine||g.vortex||g.lords.some(e=>e.sentence>0)))drawDivinity(g)
+ if(!g.vortex){
+  if(g.lord||g.omen)drawLord(g)
+  if(!g.release&&(g.divine||g.lords.some(e=>e.sentence>0)))drawDivinity(g)
+ }
  for(let o of g.shots){
   const angle=o.k===6?Math.atan2(o.endy-o.sy-485*cos(o.t*PI),o.endx-o.sx):Math.atan2(o.y-o.sy,o.x-o.sx)
   if(!heavyScene)shine(o.x,o.y,42,materials[sigOf(o.k)[0]],.84)
@@ -693,6 +699,11 @@ function board(g){
  if(!g.release)effects(g)
  if(g.mod==='fog'){
   let bg=ctx.createLinearGradient(994,0,1600,0);bg.addColorStop(0,'#dfeaff00');bg.addColorStop(.73,'#d0cff8cf');bg.addColorStop(1,'#c2dafbed');rect(994,244,606,596,18,bg)
+ }
+ if(g.vortex){
+  drawStarfall(g,g.vortex)
+  if(g.lord||g.omen)drawLord(g)
+  if(g.divine||g.lords.some(e=>e.sentence>0))drawDivinity(g)
  }
  for(let i=0;i<g.alerts.length;i++){
   const a=g.alerts[i],y=xy(a.r,0)[1]-43
@@ -813,6 +824,8 @@ function hud(g){
   m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  敌军入场即受击',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线扣一颗心':'')
  }
  if(navigator.maxTouchPoints&&m.startsWith('数字选卡'))m='轻触卡片后点草格种植，也可以拖放卡片   ·   再点卡片取消'
+ if(g.vortex)m='星坠  ·  '+(g.lord?'魔王移速 1%  ·  每秒流失 16% 最大生命':'全场引力  ·  敌军入场即被捕获')+'  '+(ceil((STARFALL_TIME-g.vortex.age)*10)/10).toFixed(1)+' 秒'
+ if(g.forming)m='星坠  ·  '+(g.vortex.formation.time<1.15?'锁链回卷':'神眼坍缩')
  if(g.release)m='弑神者·解  ·  四链尽断'
  if(g.terminus)m=endDuration(g)+'    /    '+(g.lord?'魔王护甲归零，限伤仍有效，越线扣一颗心':rules.terminus)
  if(choose===SLAYER)m='点击 3×3 空地的中心  ·  消耗 '+allies[SLAYER][2]+' 体力  ·  全场唯一，不可升阶'
@@ -1020,13 +1033,18 @@ window.onkeydown=e=>{
   if(k==='escape')home()
   if(k==='arrowleft'||k==='arrowright'){e.preventDefault();turnBulletin(k==='arrowleft'?-1:1)}
  }
+ else if(page==='divineFilm'){
+  if(k==='escape')closeDivineFilm()
+  if(k===' '){e.preventDefault();toggleDivineFilm()}
+  if(k==='arrowleft'||k==='arrowright'){e.preventDefault();switchDivineFilm(divineView===2?3:2)}
+ }
  else if(page==='draft'){
   if(k==='escape'){if(replaceWith!==null)replaceWith=null;else exitDraft()}
   if(k==='enter'&&packing)deploy()
  }else if(page==='battle'){
   if(modal==='intro'){if(['escape','enter',' '].includes(k)){e.preventDefault();skipEntry()}return}
   if(modal==='between'){if(k==='enter')repack(match);return}
-  if(match.release&&!modal){if(k==='escape'||k==='p')pause();return}
+  if((match.release||match.forming)&&!modal){if(k==='escape'||k==='p')pause();return}
   if(k==='u'&&(!modal||modal==='fusion')){if(modal)dismiss();else openFusion(match)}
   else if(k==='escape'||k==='p'){
    if(k==='escape'&&!modal&&choose!==-1)choose=-1
@@ -1065,6 +1083,7 @@ function loop(ms){
  else if(page==='lordBook')lordPanel()
  else if(page==='news')bulletinScreen()
  else if(page==='draft')planning()
+ else if(page==='divineFilm')divineTheatre()
  else if(page==='map')mapScreen()
  else if(page==='book')bookScreen()
  else{
@@ -1072,7 +1091,7 @@ function loop(ms){
   if(!modal&&!recognition){
    shake=max(0,shake-dt);bannerT=max(0,bannerT-dt)
    if(g.running){
-    carry+=dt*(g.release?1:speed)
+    carry+=dt*(g.release||g.forming?1:speed)
     while(carry>=1/60&&g.running&&!recognition){carry-=1/60;g.tick(1/60)}
     if(g.result)finish()
     else if(g.n===30&&(!g.running||t>=nextWrite||resumeSlot?.wave!==g.wave))checkpoint()
@@ -1081,6 +1100,7 @@ function loop(ms){
   zone('lawn',181,256,1168,575,()=>{let p=fieldCell();if(p)fieldClick(...p)})
   trans(()=>{if(shake>0)ctx.translate(sin(110*t)*shake*33,cos(94*t)*shake*24);drawStage(g)})
   hud(g)
+  if(g.forming)hot=hot.filter(x=>['pause','audio','screen'].includes(x.id))
   if(g.release){hot=[];releaseCinema(g)}
   if(modal)overlay(g)
  }

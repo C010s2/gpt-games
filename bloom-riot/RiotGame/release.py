@@ -24,6 +24,9 @@ assert b'OK four damageable chains' in Path('terminus.log').read_bytes()
 assert b'continuous wrath, summons and late lords' in Path('divine.log').read_bytes()
 assert b'10000 chain HP and legacy ratios' in Path('terminus.log').read_bytes()
 assert b'wrath OK late arrivals and 10000 HP per chain' in browser
+assert b'2.4s formation, 5s starfall, 1% speed, 3s recovery, all arrivals, 12 lords x 40 pulses = 80%' in Path('divine.log').read_bytes()
+assert b'starfall OK 2.4s intro, 5s gravity, 80% drain, 1% speed, 3s recovery' in browser
+assert b'codex OK starfall, release, shards, crater, independent save, replay, mobile seek' in browser
 assert b'terminus OK release' in browser
 assert b'Slayer seal' in Path('terminus.log').read_bytes()
 assert b'Slayer seal OK' in browser

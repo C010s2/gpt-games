@@ -20,6 +20,11 @@ const foes=[
  ['重低音暴君',3400,0,0,100,'蓄力后重击横向三格。半血时刷新护盾，召来援军。']
 ]
 const chapters=['晨光庭院','落日长街','雷雨花园','霜雪围城','赤月终章']
+const STARFALL_INTRO=2.4,STARFALL_TIME=5,STARFALL_RECOVERY=3,STARFALL_STEP=.125,STARFALL_DAMAGE=.02,MIN_FALL=.5
+function gravitySpeed(e){
+ const q=clamp(1-e.recovery/STARFALL_RECOVERY)
+ return .01+.99*q*q*(3-2*q)
+}
 const CHAIN_HP=10000,BLAST_AT=3.55,RELEASE_TIME=6.65
 const rules={
  terminus:'移速与攻速 30%  ·  攻击 10%  ·  生命 50%  ·  护甲 0',
@@ -539,6 +544,13 @@ function endlessWave(w){
 // Keep the impact and reward inside the right edge, clear of the rage button.
 const flattenX=e=>Math.min(e.x,e.r===4&&!mainBoss(e)?1360:1480)
 const foeY=e=>e.k===LORD?xy(e.r,0)[1]-89:mainBoss(e)?(e.group===3?342+e.r*84:e.group===2?401+(e.r-1)*114:507):xy(e.r,0)[1]-(aerial(e)?115:67)
+// A shallow approach accelerates into a tight spiral. Limit the transverse
+// displacement of distant lanes so even corner casts stay on the board.
+function infallPoint(v,a,q){
+ const phi=5.15*q*q*q,along=Math.cos(phi),across=Math.sin(phi)*a.bend
+ const radius=(1-q)*(.78*q+1)*(1+a.lift*Math.sin(q*Math.PI))
+ return {x:v.x+radius*(a.dx*along-a.dy*across),y:v.y+radius*(a.dy*along+a.dx*across)}
+}
 const distance=(a,b)=>Math.hypot(a.x-b.x,(a.r-b.r)*134)
 const totalBad=e=>['slow','burn','venom','wet','stun','silence','rust','debt','light','curse'].filter(k=>e[k]>0).length
 const occupiesRow=(p,r)=>p.r===r||p.k===SLAYER&&Math.abs(p.r-r)<=1
@@ -1012,8 +1024,10 @@ class Battle {
  // Divine damage goes straight to life. Only the sovereign's shared damage budget survives.
  judgment(e,amount){
   if(e.hp<=0)return 0
-  const paid=e.k===LORD?limitLordHit(e,amount,this.time):amount
-  if(paid<=0)return 0
+  return this.divineLoss(e,e.k===LORD?limitLordHit(e,amount,this.time):amount)
+ }
+ divineLoss(e,paid){
+  if(e.hp<=0||paid<=0)return 0
   e.hp-=paid;e.hit=.106
   if(e.hp<=.000001){e.hp=0;e.seal=1;e.will=e.fuse=0;this.die(e,SLAYER)}
   else this.bossThreshold(e)
@@ -1027,7 +1041,7 @@ class Battle {
  // Apply once on cast or entry. Reapplying on every tick would restart
  // a lord's damage installments and slow indefinitely.
  wrathHit(m){
-  if(m.hp<=0)return
+  if(m.hp<=0||m.infall)return
   if(m.k===LORD){
    m.crush=10;m.sentence=m.max*.99;m.due=0
    return
@@ -1035,34 +1049,50 @@ class Battle {
   this.effect('flatten',flattenX(m),foeY(m),'#ff5736',.74,{k:soundId(m)})
   this.judgment(m,m.hp)
  }
+ get forming(){return !!this.vortex?.formation}
  collapse(p){
   this.divine=null
-  this.vortex={x:p.x,y:p.y-65,age:0}
+  const formation={time:0,form:p.form,chains:p.chains.map(hp=>hp>0)}
+  this.vortex={x:p.x,y:p.y-65,age:0,pulses:0,formation}
   this.notice('blastShake');this.notice('perform',SLAYER,p.x)
-  for(const e of this.mobs)if(e.hp>0){
-   e.infall={x:e.x,y:foeY(e)}
-   if(e.k===LORD){
-    e.crush=Math.max(e.crush||0,2)
-    e.sentence=Math.max(e.sentence||0,e.max*.18);e.due=0
-   }else if(e.alert)this.clearAlert(e.alert)
+  for(const e of this.mobs)this.capture(e)
+ }
+ capture(e){
+  if(e.hp<=0||e.k===LORD)return
+  if(e.alert)this.clearAlert(e.alert)
+  const v=this.vortex,dx=e.x-v.x,dy=foeY(e)-v.y,d=Math.hypot(dx,dy)
+  // Each arrival starts where it actually entered, even late in the cast.
+  const span=Math.min(STARFALL_TIME-v.age,1.5+Math.min(d,1200)*.0016+e.id%7*.16)
+  e.infall={dx,dy,start:v.age,span,front:d<165,bend:Math.min(1,310/Math.max(1,d)),lift:Math.max(0,180/Math.max(20,d)-1)}
+ }
+ starfallTick(dt){
+  const v=this.vortex
+  v.age+=dt
+  const done=v.age>=STARFALL_TIME-1e-7
+  if(done)v.age=STARFALL_TIME
+  // Starfall drains 40 x 2% over five seconds. Keep the per-hit cap,
+  // but leave the one-second budget for normal attacks untouched.
+  while((v.pulses+1)*STARFALL_STEP<=v.age+1e-7){
+   v.pulses++
+   for(const l of [...this.lords]){
+    const paid=this.divineLoss(l,l.max*Math.min(STARFALL_DAMAGE,royalHitCap))
+    if(paid>0)l.drainAt=v.age
+   }
+  }
+  for(const e of this.mobs)if(e.infall&&e.hp>0){
+   const a=e.infall,q=clamp((v.age-a.start)/a.span)
+   if(done||q>=1-1e-7){
+    // An arrival in the last half-second leaves a short visual trail only.
+    // All captures still resolve by the fifth second.
+    if(a.span<MIN_FALL)this.effect('infall',v.x,v.y,'#ff341d',MIN_FALL,{actor:e,orbit:a,t:v.age-a.start-dt})
+    e.x=v.x;e.infall=null
+    this.judgment(e,e.hp)
+   }else e.x=infallPoint(v,a,q).x
   }
  }
  divineTick(dt){
-  const v=this.vortex,p=this.divine
-  if(v){
-   v.age+=dt
-   const q=Math.min(1,v.age/1.4)
-   for(const e of this.mobs)if(e.infall&&e.hp>0){
-    // Pulling a sovereign can only restore space, never drag it over the defence line.
-    const dest=e.k===LORD?Math.max(e.infall.x,v.x+92):v.x
-    e.x=e.infall.x+(dest-e.infall.x)*q*q
-    if(q===1){
-     e.infall=null
-     if(e.k!==LORD)this.judgment(e,e.hp)
-    }
-   }
-   if(v.age>=2.25)this.vortex=null
-  }
+  const p=this.divine
+  if(this.vortex&&!this.forming)this.starfallTick(dt)
   if(!p)return
   if(p.form==='watch'){
    let needed=p.hold?3:1
@@ -1077,7 +1107,7 @@ class Battle {
    p.beat-=dt
    if(p.beat<=-1e-7){
     p.beat+=.25
-    for(const m of this.mobs)if(m.hp>0)this.judgment(m,m.max*.035)
+    for(const m of this.mobs)if(m.hp>0&&!m.infall)this.judgment(m,m.max*.035)
    }
   }
   p.remaining-=dt
@@ -1181,6 +1211,8 @@ class Battle {
    if(royal)e.anchor=e.max
   }
   this.notice('zEnter',soundId(e),e.x)
+  // A summon cast after the final pulse must not be attached to an expired field.
+  if(this.vortex&&this.vortex.age<STARFALL_TIME)this.capture(e)
   if(this.divine?.form==='wrath')this.wrathHit(e)
   return e
  }
@@ -1444,7 +1476,7 @@ class Battle {
  act(p){
   if(passive(p.k)||instant(p.k))return
   const {k,r,x,y}=p,[rate,base]=stats[k],z=power(p),d=base*z
-  const reach=m=>m.hp>0&&m.x<1620&&(!this.hidden(m)||[15,31,83,86,93,115].includes(k))
+  const reach=m=>m.hp>0&&!m.infall&&m.x<1620&&(!this.hidden(m)||[15,31,83,86,93,115].includes(k))
   const all=this.mobs.filter(reach).sort((a,b)=>a.x-b.x)
   const crossfire=m=>mainBoss(m)||m.k===LORD&&['arc','bolt','cast','wave'].includes(action(k).mode)
   const same=(m,lane=r)=>crossfire(m)||m.r===lane
@@ -1778,6 +1810,10 @@ class Battle {
  move(e,dt,blocker=-1){
   if(e.hp<=0)return
   if(e.infall&&e.k!==LORD)return
+  if(e.recovery&&!e.crush&&!this.vortex){
+   if(e.recovery<=dt+1e-7)delete e.recovery
+   else e.recovery-=dt
+  }
   if(e.crush>0)e.crush=e.crush<=dt+1e-7?0:e.crush-dt
   if(e.sentence>0&&(e.due-=dt)<=0){
    e.due+=.2
@@ -1831,7 +1867,8 @@ class Battle {
    let speed=e.v*(e.slow>0?.52:1)*(this.howling?1.43:1)*(e.haste?1.42:1)*(this.mod==='rage'&&e.hp<e.max*.5?1.4:1)
    if(e.k===LORD)speed*=(1+.08*e.feast)*(e.slow?.85/.52:1)
    if(this.royalGuard(e))speed*=1.5
-   if(e.crush>0)speed=e.v*.01
+   if(e.crush>0||e.k===LORD&&this.vortex&&!this.forming)speed=e.v*.01
+   else if(e.recovery)speed*=gravitySpeed(e)
    e.x-=speed*dt;e.walk+=speed*dt*.16
    if(e.x<111){
     if(e.k===LORD){this.lordBreach(e);return}
@@ -1845,6 +1882,17 @@ class Battle {
  tick(dt){
   if(this.result||!this.running)return
   if(this.release){this.releaseTick(dt);return}
+  // Choreography precedes the five-second field. Freeze the wave and its
+  // hazards until the eye has collapsed, including across a saved game.
+  if(this.forming){
+   const f=this.vortex.formation
+   f.time+=dt
+   if(f.time>=STARFALL_INTRO-1e-7){
+    this.vortex.formation=null
+    this.notice('blastShake')
+   }
+   return
+  }
   this.time+=dt;this.waveTime+=dt;this.roundTime+=dt;this.buff=Math.max(0,this.buff-dt)
   this.lockout=Math.max(0,this.lockout-dt)
   if(!this.terminus&&(this.n===28||this.n===29)){
@@ -1918,14 +1966,20 @@ class Battle {
    else i++
    if(this.release)return
   }
+  // The last movement step is still inside the field.
+  if(this.vortex?.age>=STARFALL_TIME){
+   for(const l of this.lords){delete l.drainAt;l.recovery=STARFALL_RECOVERY}
+   this.vortex=null
+  }
   this.plants=this.plants.filter(p=>p.hp>0);this.mobs=this.mobs.filter(e=>e.hp>0)
   this.fx=this.fx.filter(f=>(f.t+=dt)<f.life)
   if(this.hp<=0){this.hp=0;this.result='lose';return}
   if(!this.queue.length){
    if(this.n===30){
     if(!this.mobs.length){
-     if(this.waveInRound===ROUND_SIZE)this.intermission()
-     else if((this.rest+=dt)>=1.6)this.startWave()
+     if(this.waveInRound===ROUND_SIZE){
+      if(!this.vortex)this.intermission()
+     }else if((this.rest+=dt)>=1.6)this.startWave()
     }
     return
    }

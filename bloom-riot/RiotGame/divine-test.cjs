@@ -113,19 +113,131 @@ const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
  assert.equal(h.lord.crush,0);assert.equal(h.lord.sentence,0)
 }
 {
+ // A lethal hit after insurance starts the field and cancels pending boss strikes.
  const g=game(),p=g.divine
  g.changeForm(p,'sleep');p.insured=2
  const m=g.spawn(7,1,1441);g.bossTurn(m);g.spawn(27,2,1010);g.spawn(6,0,900)
- const l=g.spawn(LORD,4,470,false,{lordId:0})
- l.pulse=99;l.slam=99
+ const l=g.spawn(LORD,4,1250,false,{lordId:0})
  g.hurt(p,1e8,l);assert(!g.vortex&&p.hp>0)
- g.hurt(p,1e8,l);assert(g.vortex&&!g.divine&&!g.terrified)
- step(g,30);assert(m.infall&&m.x<1441)
+ g.hurt(p,1e8,l);assert(g.vortex&&!g.divine&&!g.terrified&&!g.alerts.length)
+ assert(!l.infall&&!l.crush&&!l.sentence)
+ step(g,60)
+ const forming=resume(g)
+ assert(forming.forming&&forming.vortex.formation.chains.every(Boolean))
+ step(forming,83);assert(forming.forming);near(forming.time,0);near(forming.lord.hp,l.max)
+ step(forming,1);assert(!forming.forming);near(forming.vortex.age,0)
+ step(forming,300);near(forming.lord.hp,l.max*.2)
+ step(g,84);assert(!g.forming);near(g.vortex.age,0)
+ step(g,30);assert(m.infall&&m.x<1441&&m.hp>0)
+ near(l.x,1250-l.v*.01*.5);near(l.hp,l.max*.92)
  const h=resume(g),late=h.spawn(0,1,1420)
- step(h,250)
- assert(!h.vortex&&h.mobs.length===2&&h.mobs.includes(late))
- assert.equal(h.kills,4);assert(!h.bosses.length&&!h.alerts.length)
- assert(h.lord.x>470);near(h.lord.hp,h.lord.max*.82)
+ assert(late.infall&&late.hp>0)
+ step(h,269);assert(h.vortex&&h.vortex.pulses===39)
+ const last=h.spawn(7,3,1450,false,{marching:true})
+ assert(last.infall&&last.hp>0)
+ step(h,1);assert(!h.vortex&&h.mobs.length===1&&!late.hp&&!last.hp)
+ assert.equal(h.kills,6);assert(!h.bosses.length&&!h.alerts.length)
+ near(h.lord.x,1250-l.v*.01*5);near(h.lord.hp,h.lord.max*.2)
+ const after=h.spawn(27,1,1290)
+ step(h,20);assert(after.hp>0&&!after.infall);near(h.lord.hp,h.lord.max*.2)
+ assert(h.lord.x>1250-l.v*.1);assert(h.lord.recovery>0)
+ const r=resume(h);step(r,160);assert.equal(r.lord.recovery,undefined)
+}
+function starfall(g){
+ g.changeForm(g.divine,'sleep')
+ g.hurt(g.divine,1e8,null,true)
+ assert(g.forming&&g.vortex&&!g.divine)
+ step(g,144);assert(!g.forming);near(g.vortex.age,0)
+}
+for(let lordId=0;lordId<12;lordId++){
+ const g=game(),l=g.spawn(LORD,2,1400,false,{lordId})
+ l.shield=l.max;l.ward=99
+ starfall(g)
+ let ticks=0
+ for(let i=1;i<=300;i++){
+  const before=l.hp
+  step(g,1)
+  if(l.hp<before){ticks++;near(before-l.hp,l.max*.02)}
+  near(l.hp,l.max*(1-.02*Math.floor(i*8/60)))
+  assert(!l.infall&&!l.crush&&!l.taken&&!l.wounds.length)
+  if(i<300)assert(g.vortex)
+ }
+ assert.equal(ticks,40)
+ assert(!g.vortex&&l.hp>0&&l.x<1400&&!l.drainAt)
+ near(l.hp,l.max*.2);near(l.x,1400-l.v*.05)
+}
+{
+ // Existing damage caps, staggered arrivals, simultaneous kills and a mid-pulse save.
+ const g=game();g.wave=102
+ const a=g.spawn(LORD,2,1300,false,{lordId:4})
+ for(let i=0;i<4;i++)g.judgment(a,a.max)
+ near(a.hp,a.max*.94)
+ starfall(g);step(g,15);near(a.hp,a.max*.9);near(a.taken,a.max*.06)
+ g.judgment(a,a.max);near(a.hp,a.max*.9)
+ step(g,135)
+ const b=g.spawn(LORD,3,1420,false,{lordId:9}),c=g.spawn(LORD,4,1430,false,{lordId:10})
+ c.pulse=.1
+ step(g,4)
+ const h=resume(g)
+ for(const u of [g,h]){
+  step(u,146);assert(!u.vortex);assert.equal(u.lords.length,3);assert.equal(u.mobs.length,3)
+  near(u.lords[1].x,1420-b.v*.01*2.5)
+  near(u.lords[0].hp,a.max*.14);near(u.lords[1].hp,b.max*.6);near(u.lords[2].hp,c.max*.6)
+ }
+}
+{
+ const g=game();g.wave=102
+ const group=[9,10,8].map((lordId,i)=>g.spawn(LORD,i*2,1460,false,{lordId}))
+ group[0].hp=group[1].hp=group[0].max*.005
+ starfall(g);step(g,8)
+ assert.equal(g.lords.length,1);near(group[2].hp,group[2].max*.98)
+ step(g,292);assert.equal(g.kills,4);assert.equal(g.mobs.length,1)
+}
+{
+ const g=game();starfall(g)
+ g.queue.unshift(...foes.map((_,k)=>({at:1,k,r:k%5,elite:true})))
+ step(g,100);assert.equal(g.mobs.length,foes.length)
+ assert(g.mobs.every(m=>m.hp>0&&m.infall))
+ const h=resume(g)
+ step(h,200);assert(!h.vortex&&!h.mobs.length&&!h.bosses.length&&!h.alerts.length)
+ assert.equal(h.kills,foes.length)
+}
+{
+ let g=game()
+ g.spawn(LORD,1,1360,false,{lordId:4})
+ starfall(g);step(g,300)
+ const late=g.spawn(0,2)
+ assert(!late.infall&&!late.recovery)
+ let last=.01
+ for(let j=1;j<=180;j++){
+  if(j===77)g=resume(g)
+  const e=g.lord,x=e.x
+  step(g,1)
+  const ratio=(x-e.x)*60/e.v
+  assert(ratio>=last-1e-6&&ratio-last<.009)
+  if(j===90)near(ratio,.505)
+  last=ratio
+ }
+ near(last,1);assert(!g.lord.recovery)
+}
+{
+ const g=game(),l=g.spawn(LORD,2,1300,false,{lordId:8})
+ l.crush=7;starfall(g);step(g,300)
+ near(l.crush,2);near(l.x,1300-l.v*.05)
+ step(g,60);near(l.x,1300-l.v*.06);near(l.recovery,3)
+}
+{
+ // A summon can be emitted in move() after the final pulse has resolved.
+ const g=game(),l=g.spawn(LORD,2,1420,false,{lordId:10})
+ starfall(g);step(g,299);l.pulse=.001;step(g,1)
+ const guards=g.mobs.filter(m=>m.k!==LORD)
+ assert.equal(guards.length,2);assert(guards.every(m=>!m.infall))
+ const x=guards[0].x;step(g,2);assert(guards[0].x<x)
+}
+{
+ const g=game();g.wave=5;g.queue=[]
+ starfall(g);step(g,299);assert(g.running&&g.vortex)
+ step(g,1);assert(!g.running&&g.between&&!g.vortex)
 }
 {
  const g=game()
@@ -174,5 +286,5 @@ const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
  step(h,519);assert.equal(h.divine.form,'sleep')
  near(h.lords[0].crush,20/60);near(h.lords[1].crush,81/60)
 }
-const report='OK divine gates, 3x3, 5000, no upgrades, five beams, collision, column law, one per board, fear, hold, true damage, 10s phases, continuous wrath, summons and late lords, royal caps, death, sale, resume and legacy save'
+const report='OK divine gates, 3x3, 5000, no upgrades, five beams, collision, column law, one per board, fear, hold, true damage, 10s phases, continuous wrath, summons and late lords, royal caps, 2.4s formation, 5s starfall, 1% speed, 3s recovery, all arrivals, 12 lords x 40 pulses = 80%, sale, resume and legacy save'
 console.log(report);fs.writeFileSync('divine.log',report+'\n')

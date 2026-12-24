@@ -141,7 +141,7 @@ function divineInfo(){
   return
  }
  const mode=['beam','wrath','void','released'][divineView]
- if(mode==='void'&&!short)abyss(1186,228,.57,t)
+ if(mode==='void'&&!short)abyss(1186,228,.45,t)
  else slayerActor(1186,short?259:287,short?.68:.84,short?'watch':mode)
  txt('弑神者',1269,short?185:193,35,gold,4,K,'left')
  txt('联合体   /   全场唯一',1269,short?226:244,22,cream,0,K,'left')
@@ -158,8 +158,8 @@ function divineInfo(){
   '持续 10 秒，每秒造成 14% 最大生命真伤。点本体可切换蓄势。',
   '降维打击  /  清醒时遇袭 · 持续 10 秒',
   '压平全场及后续援军。魔王移速降至 1%\n持续 10 秒，99% 真伤受限分期结算。',
-  '星坠    /    阵亡时',
-  '吞没敌人，牵引魔王并分期造成 18% 真伤。回收无效。'
+  '星坠  /  阵亡时 · 5 秒吞没敌军',
+  '魔王每秒损失 16% 最大生命，共 80%。\n移速降至 1%，结束后用 3 秒恢复。'
  ]
  if(short)data.forEach((a,i)=>txt(a,1133,324+i*41,21,cream,0,K,'left',750,408))
  else data.forEach((a,i)=>{
@@ -174,27 +174,138 @@ function divineExample(){
   txt('能力未知',770,753,28,'#ffac93')
   txt('获得认可后显现',770,801,22,cream);return
  }
- const state=['beam','wrath','void','released'][divineView]
- if(state==='released')trans(()=>{
-  ctx.beginPath();ctx.roundRect(476,693,588,164,20);ctx.clip()
-  ctx.translate(594,770);ctx.scale(.35,.35);unboundFlower(t%3.5)
- })
- else if(state==='void')abyss(575,772,.66,t)
- else{
+ if(divineView>=2){
+  const film=renderDivineFilm(false)
+  const over=zone('filmOpen',475,692,591,167,()=>{
+   pinned=true;page='divineFilm';searchBox.blur();startDivineFilm()
+  })
+  trans(()=>{
+   ctx.beginPath();ctx.roundRect(483,699,272,153,15);ctx.clip()
+   ctx.drawImage(filmCanvas,483,699,272,153)
+   rect(483,847,272*film.age/film.duration,5,1,'#ffaf70')
+  })
+  txt(divineView===2?'星坠':'弑神者·解',910,724,27,gold,3)
+  txt(divineCaption(film),910,767,22,cream,0,K,'center',800,285)
+  rect(812,799,196,43,13,over?'#ffdc95':'#ef9e76')
+  poly([[833,810],[833,831],[849,820]],K)
+  txt('放大演示',926,821,22,K)
+ }else{
   if(divineView===0)deathRay(582,757,582,1040,.31,[708,726,744,762,780])
-  trans(()=>{ctx.translate(582,774);ctx.scale(.45,.45);giantIris({x:0,y:39,form:state})})
+  trans(()=>{ctx.translate(582,774);ctx.scale(.45,.45);giantIris({x:0,y:39,form:divineView?'wrath':'beam'})})
+  txt(divineView?'全场降维':'五路真伤',840,804,25,gold,3)
+  txt('施法全军停手，沉睡 10 秒时解除',857,838,19,cream)
  }
- txt(['五路真伤','全场降维','星坠黑洞','弑神者·解'][divineView],840,804,25,gold,3)
- txt(state==='released'?'四链尽断，抹杀全场，改写地图':'施法全军停手，沉睡 10 秒时解除',857,838,19,cream)
- ;['死线','降维','星坠','解'].forEach((name,j)=>tile('form'+j,name,1128+j*106,824,99,46,()=>divineView=j,j===divineView,'#ff997e',23))
+ ;['死线','降维','星坠','解'].forEach((name,j)=>tile('form'+j,name,1128+j*106,824,99,46,()=>switchDivineFilm(j),j===divineView,'#ff997e',23))
+}
+
+// An isolated battle drives both sizes of the codex preview. It never sends
+// notices, grants codex entries or touches the active match or its save.
+let divineFilm=null,filmCanvas=null
+function switchDivineFilm(index){
+ divineView=index
+ divineFilm=null
+}
+function startDivineFilm(age=0,paused=false){
+ const fixed=()=>.2
+ const g=new Battle(30,()=>{},false,[SLAYER,0,1,2,4,5,8],[SLAYER],fixed,fixed)
+ g.rocks=[];g.energy=5000;g.setRegion(1);g.launch()
+ g.queue=[{at:99,k:0,r:1}]
+ g.place(SLAYER,2,3)
+ for(let r=0;r<5;r++){
+  g.root(r%2?1:2,r,0)
+  g.spawn([6,11,27,15,7][r],r,1040+47*r,false,{marching:true,form:3})
+ }
+ g.spawn(3,4,498);g.spawn(4,0,525);g.spawn(0,1,420)
+ g.spawn(LORD,3,1350,false,{lordId:11})
+ const p=g.divine
+ if(divineView===3){
+  p.lure=true
+  for(let i=0;i<4;i++)g.hurt(p,1e7,null,true)
+ }else{
+  g.queue.unshift({at:1.4,k:26,r:4},{at:2.7,k:5,r:0},{at:3.9,k:11,r:2})
+  g.changeForm(p,'sleep')
+  g.hurt(p,1e7,null,true)
+ }
+ g.plants=g.plants.filter(p=>p.hp>0)
+ g.fx=[]
+ const duration=divineView===3?RELEASE_TIME+1.65:STARFALL_INTRO+STARFALL_TIME+STARFALL_RECOVERY
+ divineFilm={mode:divineView,g,paused,duration,age,start:t-age,frame:0,drawn:-1}
+}
+function closeDivineFilm(){
+ page='draft';pinned=true;inspecting=SLAYER
+ if(divineFilm){divineFilm.paused=false;divineFilm.start=t-divineFilm.age}
+}
+function toggleDivineFilm(){
+ if(!divineFilm)return
+ divineFilm.paused=!divineFilm.paused
+ divineFilm.start=t-divineFilm.age
+}
+function renderDivineFilm(large){
+ if(!divineFilm||divineFilm.mode!==divineView||
+    !divineFilm.paused&&t-divineFilm.start>=divineFilm.duration)startDivineFilm()
+ const film=divineFilm,{g}=film
+ if(!film.paused)film.age=t-film.start
+ const target=floor(film.age*60)
+ if(!filmCanvas)filmCanvas=document.createElement('canvas')
+ const width=large?1280:640
+ if(filmCanvas.width!==width){filmCanvas.width=width;filmCanvas.height=width*9/16;film.drawn=-1}
+ if(film.drawn===target)return film
+ const previous=ctx,budget=paintBudget,heavy=heavyScene
+ try{
+  ctx=filmCanvas.getContext('2d',{alpha:false})
+  ctx.setTransform(width/1600,0,0,width/1600,0,0)
+  while(film.frame<target){
+   // Seeking past impact still needs the original, unscorched board for shards.
+   if(g.release&&!film.glass&&g.release.time+1/60>=BLAST_AT){
+    board(g)
+    const {r,c}=g.release,[x,y]=xy(r,c)
+    film.glass=breakGlass(g.release,x,y-65)
+   }
+   g.tick(1/60);film.frame++
+  }
+  board(g)
+  if(g.release)releaseCinema(g,film)
+  film.drawn=target
+ }finally{ctx=previous;paintBudget=budget;heavyScene=heavy}
+ return film
+}
+function divineCaption(film){
+ const a=film.age
+ if(film.mode===3)return a<1.5?'四链尽断':a<BLAST_AT?'触手展开 · 膨胀':a<BLAST_AT+.75?'冲击波 · 屏幕碎裂':a<BLAST_AT+1.9?'红色爆心':'九格深坑 · 终焉降临'
+ return a<1.15?'锁链回卷':a<STARFALL_INTRO?'神眼坍缩':a<STARFALL_INTRO+STARFALL_TIME?'黑洞吞噬 · 魔王失血':'引力消散 · 移速恢复'
+}
+function divineTheatre(){
+ const film=renderDivineFilm(true),ratio=film.age/film.duration
+ rect(0,0,1600,900,0,grad(0,900,'#2f1028','#120c1e','#241127'))
+ shine(800,439,840,'#8f1434',.45)
+ roundBtn('filmBack',66,52,closeDivineFilm,'left',31)
+ txt('弑神者  /  形态演示',130,52,31,'#ffe2ac',3,K,'left')
+ tile('filmStar','星坠',633,22,155,56,()=>switchDivineFilm(2),divineView===2,'#ffae7f',26)
+ tile('filmRelease','弑神者·解',800,22,173,56,()=>switchDivineFilm(3),divineView===3,'#ffae7f',26)
+ roundBtn('filmScreen',1530,52,fullscreen,'screen',31)
+ const x=192,y=96,w=1216,h=684
+ rect(x-4,y-4,w+8,h+8,24,'#210b23','#af5260',3)
+ trans(()=>{
+  ctx.beginPath();ctx.roundRect(x,y,w,h,20);ctx.clip()
+  ctx.drawImage(filmCanvas,x,y,w,h)
+ })
+ zone('filmCanvas',x,y,w,h,toggleDivineFilm)
+ zone('filmSeek',x,783,w,39,()=>startDivineFilm(clamp((pointer.x-x)/w,0,.999)*film.duration,film.paused))
+ rect(x,797,w,10,5,'#634054')
+ rect(x,797,max(1,ratio*w),10,5,'#ff795d')
+ oval(x+w*ratio,802,10,10,'#ffedc9','#dc4c40',3)
+ txt(divineCaption(film),x,852,28,'#ffd685',0,K,'left')
+ txt(film.age.toFixed(1)+' / '+film.duration.toFixed(1)+' 秒',800,852,23,cream)
+ tile('filmReplay','重播',1117,826,132,52,()=>startDivineFilm(),false,gold,23)
+ tile('filmPause',film.paused?'继续':'暂停',1261,826,147,52,toggleDivineFilm,true,'#ffbf7f',23)
 }
 
 // Four shackles stay fixed in the corner cells. The captive is suspended over the middle one.
 const irisInk='#160e26'
-function irisMotion(p){
+function irisMotion(p,clock=t){
  const rage=p.form==='wrath',fire=p.form==='beam',asleep=p.form==='sleep'
  const hot=rage||fire
- const tau=t*(rage?1.62:1)
+ const tau=clock*(rage?1.62:1)
  // A quick lunge and a spring back load opposite pairs of chains.
  const beat=tau%3.16
  const kick=asleep?0:Math.sin(beat*15)*Math.exp(-beat*3.1)
@@ -333,7 +444,12 @@ function irisPetals(f){
   const width=inner?23:29,twist=13*sin(j*2.41+tau*1.8)
   function point(d,w,h){
    const side=twist*d*d+width*w
-   return project(dx*(1-.5*d)+vx*len*d-vz*side,vz*len*d+vx*side,h+.5*(1-d)*(-dy))
+   const pt=project(dx*(1-.5*d)+vx*len*d-vz*side,vz*len*d+vx*side,h+.5*(1-d)*(-dy))
+   if(!f.fold)return pt
+   // The base of each blade buckles first, the outer tip follows in depth.
+   const u=clamp(f.fold*1.68-.56*d-.095*inner),a=u*u*1.42
+   const px=pt[0]-dx,py=pt[1]-dy
+   return [dx+(px*cos(a)-py*sin(a))*(1-u*u),dy+(py*cos(a)+px*sin(a))*(1-u)]
   }
   const base=point(.12,0,4),A=point(.44,-.9,3),B=point(.55,.88,5)
   const C=point(.8,-.61,rise*.34),D=point(.83,.48,rise*.54)
@@ -406,7 +522,8 @@ function captiveEye(f,hit){
    line(3,62,28,49,gold,2)
   })
   star(0,-43,10,'#fffbda',irisInk,4,.4,2)
-  if(asleep){
+  if(f.pain)strainedIris(f)
+  else if(asleep){
    path(()=>{ctx.moveTo(-41,-6);ctx.quadraticCurveTo(0,30,41,-6)},null,gold,6)
    for(const j of [-1,0,1])line(21*j,11-j*j*4,27*j,24-j*j*5,gold,4)
   }else{
@@ -587,26 +704,53 @@ function divinePreview(g,r,c){
  }
  if(ok)trans(()=>{ctx.globalAlpha=.68;giantIris({x,y,form:'watch',hit:0})})
 }
+// The rear disk, lensed arcs and front disk orbit at different speeds.
+// Draw the horizon between the two disk halves so it occludes their far side.
 function abyss(x,y,s,clock){
+ if(s<=0)return
  trans(()=>{
-  ctx.translate(x,y);ctx.scale(s,s)
-  shine(0,0,167,'#bd52ff',.65)
-  for(let j=0;j<25;j++){
-   const a=j*2.4+clock*2.6,q=(j*.14+clock*.75)%1,r=147-109*q
-   line(r*cos(a),.82*r*sin(a),(r+9)*cos(a-.18),.82*(r+9)*sin(a-.18),j%2?'#ffcbe3':'#ba9af5',1.5)
-   sparkle(r*cos(a),.82*r*sin(a),3+j%5,sin(q*PI))
-  }
-  for(const front of [false,true]){
-   trans(()=>{
-    ctx.rotate(-.28)
-    for(let j=0;j<7;j++){
-     const a=(front?0:PI),r=60+j*10
-     path(()=>ctx.ellipse(0,0,r,r*.27,0,a,a+PI),null,['#ffffff','#ffe2fc','#ffcb91','#ff8d4b','#f72457','#dc2afe','#8e76ff'][j],j===4?6:3)
-    }
-   })
-   if(!front){
-    oval(0,0,58,58,'#080214','#fa75ba',6);oval(0,0,54,54,'#060315','#fffbe0',3)
+  ctx.translate(x,y);ctx.scale(s,s);ctx.rotate(-.195+.025*sin(clock*1.5))
+  const arc=(r,h,from,to,color,w)=>path(()=>ctx.ellipse(0,0,r,h,0,from,to),null,color,w)
+  const corona=ctx.createRadialGradient(0,0,43,0,0,169)
+  ;['#ffedb4','#ff4d17ec','#fa090ab3','#c1001047','#74000a00'].forEach((c,i)=>corona.addColorStop([0,.13,.22,.49,1][i],c))
+  oval(0,0,169,169,corona)
+  trans(()=>{
+   ctx.scale(2.5,.32)
+   shine(0,0,111,'#ff1606',.89)
+  })
+  const disk=front=>{
+   const start=front?0:PI
+   for(const [r,width,col] of [[139,27,'#e100172e'],[125,16,'#fb0c0d6e'],[111,9,'#ff3917c9'],[103,4.2,'#ff9762'],[98,1.55,'#fff3cf']])
+    arc(r,r*.193,start,start+PI,col,width)
+   for(let j=0;j<42;j++){
+    const r=78+(j*31)%114,z=(clock*(.32+2.1*(192-r)/114)+j*.681)%1
+    const a=start+z*PI
+    const color=j%5?'#ff50259e':'#ffc990'
+    arc(r,r*(.17+(j%5)*.012),a,min(a+.15+.085*(j%11),start+PI),color,j%3?.74:1.65)
    }
+   arc(119,22,start,start+PI,'#fff3c1',1.3)
+  }
+  disk(false)
+  // The light from the rear edge bends into a crown above the shadow.
+  for(let j=0;j<23;j++){
+   const w=59+j*1.28,h=56+j*.96
+   arc(w,h,PI-.12,T+.12,j<4?'#fff0b7':j<11?'#ff651cba':'#fd251281',j<5?2.5:1)
+   const a=PI+((clock*1.2+j*.603)%1)*PI
+   arc(w+2,h+2,a,min(T,a+.13+.05*(j%6)),j%3?'#ff5e34':'#fff3ca',.95)
+  }
+  for(let j=0;j<17;j++){
+   const angle=j*2.39996+clock*(j%2?1.25:1.7),r=61+1.6*j
+   arc(r,r,angle,angle+.08+.12*(j%4),j%2?'#ffb061ab':'#ff250eff',1)
+  }
+  oval(0,0,56,56,'#2c0005','#ff280a',9)
+  oval(0,0,54,54,'#040006','#ffb465',5)
+  oval(0,0,53,53,'#030004','#fff9e3',2)
+  arc(50,50,.7,4.95,'#b9140d',1.7)
+  disk(true)
+  for(const side of [-1,1]){
+   const u=side*(98+12*sin(clock*3+side))
+   shine(u,0,32,'#ff4121',.78)
+   sparkle(u,0,7+2*cos(clock*15+side),1,'#fff5d0')
   }
  })
 }
@@ -627,7 +771,7 @@ function bowPlant(p,flat){
  for(let i=0;i<3;i++)line(u+i*6-14,v-19,u+i*6-13,v-12,'#534ca6',2)
 }
 function drawDivinity(g){
- const p=g.divine,v=g.vortex
+ const p=g.divine
  if(p){
   const {x,y,form}=p
   if(form==='beam'){
@@ -662,35 +806,231 @@ function drawDivinity(g){
   rect(l.x-69,y,138,32,12,'#240c26ee','#ff775a',2)
   txt(l.crush>0?'移速 1% · '+ceil(l.crush)+'s':'神裁结算中',l.x,y+16,18,'#ffd18c')
  }
- if(!v)return
- // The four chains snap away from their piers, then fall into the singularity.
- if(v.age<.94)trans(()=>{
-  const k=v.age/.94
-  ctx.globalAlpha*=1-k*k
-  for(const sx of [-1,1])for(const sy of [-1,1])for(let i=0;i<7;i++){
-   const h=1-i/9
-   const x=h*sx*(168+30*sin(k*PI)),y=26+sy*116*h
+}
+// World-space trails use the same orbit and the same simulation time as combat.
+function fallingActor(v,a,e,q){
+ const pt=infallPoint(v,a,q),tail=infallPoint(v,a,max(0,q-.12))
+ const angle=Math.atan2(pt.y-tail.y,pt.x-tail.x),pull=sin(PI*q)
+ if(q>.025){
+  const sweep=()=>{
+   for(let i=0;i<=8;i++){
+    const b=infallPoint(v,a,max(0,q-.024*i))
+    ctx.lineTo(b.x,b.y)
+   }
+  }
+  path(sweep,null,'#ff170945',15+pull*13)
+  path(sweep,null,'#ff622fa6',5)
+  path(sweep,null,'#ffdfa6',1.5)
+ }
+ trans(()=>{
+  const scale=1-q*q*.94,stretch=1+pull*.58
+  ctx.translate(pt.x,pt.y)
+  ctx.rotate(angle);ctx.scale(scale*stretch,scale/stretch);ctx.rotate(5*q*q-angle)
+  if(e.k===7)titanic(e.form,0,0,e.marching?.173:e.group===3?.236:e.group===2?.316:.697)
+  else mobActor(e,0,64,mobSize(e))
+ })
+}
+function starfallSky(v,fade,clock=v.age+STARFALL_INTRO){
+ trans(()=>{
+  ctx.globalAlpha*=fade
+  ctx.translate(v.x,v.y)
+  const tint=ctx.createRadialGradient(0,0,30,0,0,1220)
+  tint.addColorStop(0,'#19000df5');tint.addColorStop(.27,'#24000ecf')
+  tint.addColorStop(.67,'#0d0018bb');tint.addColorStop(1,'#23000be7')
+  ctx.fillStyle=tint;ctx.fillRect(-v.x,-v.y,1600,900)
+  // Swept dust lanes and individual embers accelerate into the red rim.
+  const arms=heavyScene?16:29
+  for(let i=0;i<arms;i++){
+   const angle=2.39996*i+clock*(.32+.033*(i%6)),bend=1.21+.17*(i%5)
+   const sweep=()=>{
+    for(let j=0;j<=36;j++){
+     const d=j/36,theta=angle+bend*(1-d)*(1-d),r=94+1470*d*d
+     ctx.lineTo(r*cos(theta),r*.79*sin(theta))
+    }
+   }
+   path(sweep,null,i%2?'#ff100a0d':'#ff391609',24+i%4*10)
+   path(sweep,null,i%3?'#ff6d452d':'#ff30304d',i%3?1:2)
+  }
+  for(let j=0;j<(heavyScene?110:228);j++){
+   const q=(j*.618034+clock*(.29+j%11*.023))%1
+   const a=j*1.945+q*q*1.52+clock*.21,r=82+(1-q*q)*(322+(j*137)%1030)
+   const x=r*cos(a),y=r*.79*sin(a),h=5+q*q*(36+j%5*9),b=a-.0026*h
+   const color=j%5?'#ff6536':'#ffe5b2'
+   ctx.globalAlpha=fade*min(1,5*q,6*(1-q))
+   line((r+h)*cos(b),(r+h)*.79*sin(b),x,y,j%2?'#ff241ab5':'#ff826b7a',j%4?1.2:2.4)
+   if(j%9===0)sparkle(x,y,3+j%6,.9,color)
+   else{ctx.fillStyle=color;ctx.fillRect(x-1,y-1,2.6,2.6)}
+  }
+ })
+}
+function starfallPhase(a,start,end){
+ const u=clamp((a-start)/(end-start))
+ return u*u*(3-2*u)
+}
+function strainedIris(f){
+ const {tau,pain,fold}=f,flinch=sin(15*tau)**8
+ const open=(1-.73*flinch)*(1-.8*fold)*pain
+ const lid=12-21*open
+ // The lids pull up at the nose and squeeze almost shut under tension.
+ path(()=>{
+  ctx.moveTo(-45,-3);ctx.quadraticCurveTo(0,lid-45*open,45,-3)
+  ctx.quadraticCurveTo(0,lid+55*open,-45,-3);ctx.closePath()
+ },grad(-29,55,'#fb2749','#fffada','#ffab7b'),irisInk,5)
+ trans(()=>{
+  ctx.clip()
+  ctx.translate(3*sin(tau*58)*pain,-3+4*cos(tau*36))
+  oval(0,0,13+4*open,24,'#ec1730',irisInk,3)
+  oval(0,0,5,17,'#18021d','#ffdb84',2)
+  sparkle(-6,-5,4)
+ })
+ for(const s of [-1,1])trans(()=>{
+  ctx.scale(s,1)
+  path(()=>{ctx.moveTo(7,-21-9*open);ctx.quadraticCurveTo(22,-24,46,-8)},null,irisInk,8)
+  path(()=>{ctx.moveTo(9,-22-9*open);ctx.quadraticCurveTo(22,-25,44,-10)},null,'#ffce81',3)
+  line(30,13,43,5,'#510a28',4)
+  line(34,17,48,11,'#ff9562',2)
+  const drop=(tau*1.7+(s+1)*.25)%1
+  oval(38-6*drop,5+32*drop,3*open,7*open,'#fff9d8','#ff714a',1.4)
+  for(let j=0;j<2;j++){
+   const a=j*2+sin(j*7+tau)*.07-1
    trans(()=>{
-    ctx.translate(v.x,v.y);ctx.rotate(k*k*(3+i*.32))
-    ctx.translate(x*(1-k*k),y*(1-k*k));ctx.rotate(sx*sy*.58+8*k)
-    ironLink(i%2)
+    ctx.rotate(a)
+    const d=23+pain*34
+    path(()=>{ctx.moveTo(19,1);ctx.lineTo(.58*d,-3);ctx.lineTo(.64*d,2);ctx.lineTo(d,-4)},null,'#ffdb9a',1.1+flinch)
    })
   }
  })
- const q=clamp(v.age/1.4)
- for(const e of g.mobs)if(e.infall&&e.k!==LORD){
-  const u=1-q*q
+}
+// Shorten from the eye end first. Each link follows the next through the socket.
+function retractChain(f,s,front){
+ const id=(front?2:0)+(s>0?1:0),ax=s*(front?179:164),ay=front?116:-116
+ const d=f.tau-[0,.096,.16,.045][id],intact=f.chains[id]
+ const pier=starfallPhase(d,.54,1.2)
+ if(pier<1)trans(()=>{
+  const u=1-pier
+  ctx.translate(ax*u+f.dx*pier,ay*u+f.dy*pier-41*sin(pier*PI))
+  ctx.rotate(s*pier*2.7);ctx.scale(u,u)
+  if(intact)irisPier(0,0,front?1.06:.85,f)
+  else for(let j=-1;j<=1;j++)poly([[j*15-8,14],[14*j,-j*6],[j*15+6,14]],'#644454',irisInk,2)
+ })
+ if(!intact||d>=1.15)return
+ const reel=clamp((d-.045)/1.02)**1.36
+ const bx=f.dx+s*(front?42:48),by=f.dy+(front?44:-31)+s*f.tilt*43
+ const points=[]
+ for(let j=0;j<=8;j++){
+  const z=j/8,u=clamp(reel/(.36+.64*z)),angle=(front?1:-1)*s*u*u*.95
+  const x=bx+(ax-bx)*z-f.dx,y=by+(ay-by)*z-f.dy+sin(z*PI)*(1-reel)*22
+  const mul=1-u*u
+  points.push([f.dx+(x*cos(angle)-y*sin(angle))*mul,f.dy+(y*cos(angle)+x*sin(angle))*mul,mul])
+ }
+ path(()=>{for(const [x,y] of points)ctx.lineTo(x,y)},null,'#ff3e20a8',5)
+ for(let j=8;j>=0;j--){
+  const [x,y,mul]=points[j]
+  if(mul<.01)continue
+  const [px,py]=j?points[j-1]:[f.dx,f.dy]
   trans(()=>{
-   ctx.translate(e.x,v.y+(e.infall.y-v.y)*u+sin(q*PI)*sin(e.id+t*6)*55)
-   ctx.rotate(q*q*T);ctx.globalAlpha=u
-   hostile(soundId(e),0,52*u,.97*u)
+   ctx.translate(x,y);ctx.rotate(Math.atan2(y-py,x-px))
+   ctx.scale(min(1.24,mul*2),min(1,mul*2));ironLink(j%2)
+  })
+  if(mul<.65)sparkle(x,y,10*(1-mul),1,'#fff0a2')
+ }
+}
+function formStarfall(v){
+ const scene=v.formation,a=scene.time,phase=(x,y)=>starfallPhase(a,x,y)
+ const pain=phase(.045,.52),fold=phase(.86,2.14),core=phase(1.06,1.98),bloom=phase(1.87,STARFALL_INTRO)
+ const f=irisMotion({form:scene.form},a)
+ f.tau=a;f.chains=scene.chains;f.pain=pain;f.fold=fold
+ f.dx=(1-fold)*(f.dx+pain*(sin(a*69)*4+3*sin(a*39)))
+ f.dy=f.dy*(1-pain)-pain*(26+sin(a*35)*5*(1-fold))
+ f.tension=pain;f.tilt+=sin(a*27)*.12*pain;f.pull=pain*(1-fold)
+ f.flame='#ff2516'
+ const warm=phase(.12,.76)
+ if(f.asleep){
+  f.red='rgb('+floor(139+116*warm)+','+floor(105-72*warm)+','+floor(255-238*warm)+')'
+  f.gold='rgb('+floor(172+83*warm)+','+floor(175+27*warm)+','+floor(255-151*warm)+')'
+  if(warm>.48)f.asleep=false
+ }
+ const fill=phase(.58,2.29)
+ starfallSky(v,fill,a)
+ // The pressure front spreads from the eye to the far edge of the field.
+ if(a>.35&&a<STARFALL_INTRO)trans(()=>{
+  const radius=60+1450*phase(.35,2.38)
+  ctx.globalAlpha*=phase(.35,1.28)*(1-bloom)
+  const wash=ctx.createRadialGradient(v.x,v.y,0,v.x,v.y,radius)
+  wash.addColorStop(0,'#ff060206');wash.addColorStop(.52,'#de00002b')
+  wash.addColorStop(.87,'#ff001954');wash.addColorStop(1,'#ff250500')
+  ctx.fillStyle=wash;ctx.fillRect(0,0,1600,900)
+ })
+ trans(()=>{
+  ctx.translate(v.x,v.y+26)
+  if(fold<1)trans(()=>{
+   ctx.globalAlpha*=1-fold;ctx.scale(1-fold*.85,1-fold*.78)
+   irisFloor(f)
+  })
+  for(const s of [-1,1])retractChain(f,s,false)
+  if(fold<1)trans(()=>{
+   ctx.globalAlpha*=1-phase(1.82,2.13)
+   irisPetals(f)
+  })
+  if(core<1)trans(()=>{
+   ctx.translate(f.dx,f.dy)
+   const squeeze=sin(core*PI)
+   ctx.scale((1-core)*(1+.3*squeeze),(1-core)*(1-.58*squeeze))
+   ctx.translate(-f.dx,-f.dy)
+   captiveEye(f,0)
+  })
+  for(const s of [-1,1])retractChain(f,s,true)
+  if(a<1.35)shine(f.dx,f.dy,45,'#ff8c48',pain*(.16+.26*sin(a*27)**2))
+ })
+ if(a>.64)trans(()=>{
+  ctx.translate(v.x,v.y)
+  ctx.globalAlpha*=phase(.64,1.62)*(1-bloom)
+  for(let j=0;j<32;j++){
+   const angle=j*2.4+a*.34,r=(1-(a*.94+j*.618)%1)*(162+200*fold)
+   const x=r*cos(angle),y=r*sin(angle)*.69
+   line(x,y,x*1.27,y*1.27,j%3?'#ff544a9c':'#ffe6a9c2',1+j%3)
+   sparkle(x,y,2+j%6,.85,j%3?'#ffb34a':'#fffad8')
+  }
+  const flare=sin(core*PI)
+  if(flare>0){
+   shine(0,0,140*flare,'#ff3c14',.93)
+   sparkle(0,0,52*flare,1,'#ffeccf')
+  }
+ })
+ // The swallowing point becomes the same live horizon used by the active field.
+ if(bloom>0)abyss(v.x,v.y,bloom*(2.09+.24*sin(bloom*PI)),a)
+}
+function drawStarfall(g,v){
+ if(v.formation){formStarfall(v);return}
+ const fade=clamp((STARFALL_TIME-v.age)*3.6)
+ const open=clamp((STARFALL_TIME-v.age)*3.3)
+ const size=(2.09+.064*sin(v.age*12))*(1-(1-open)**3)
+ starfallSky(v,fade)
+ // A sovereign retains its own position. Only the crimson motes are pulled in.
+ for(const l of g.lords){
+  const dx=l.x-v.x,dy=foeY(l)-v.y
+  for(let j=0;j<13;j++){
+   const u=(v.age*1.1+j/13)%1,w=sin(u*PI),bend=w*(.28+.04*sin(v.age*3+j*.4))
+   const x=v.x+dx*(1-u)-dy*bend,y=v.y+dy*(1-u)+dx*bend*.55
+   sparkle(x,y,5+j%5,fade*w,j%3?'#ff2416':'#ffca88')
+  }
+ }
+ // Nearby attackers start in front of the horizon and visibly shrink into it.
+ for(const front of [false,true]){
+  if(front)abyss(v.x,v.y,size,v.age+STARFALL_INTRO)
+  for(const e of g.mobs)if(e.infall?.front===front&&e.hp>0){
+   const a=e.infall,q=clamp((v.age-a.start)/max(MIN_FALL,a.span))
+   fallingActor(v,a,e,q)
+  }
+ }
+ if(v.age<.55||v.age>STARFALL_TIME-.38){
+  const q=v.age<.55?v.age/.55:(STARFALL_TIME-v.age)/.38
+  trans(()=>{
+   ctx.globalAlpha*=sin(PI*q)
+   oval(v.x,v.y,100+830*q,100+536*q,null,'#ff694079',4)
+   oval(v.x,v.y,100+796*q,100+510*q,null,'#ff2e2759',19)
   })
  }
- if(v.age<1.16)for(let j=0;j<38;j++){
-  const a=j*2.4+v.age*5,r=(1-v.age/1.16)*(48+49*sin(v.age*PI)+j%6*10)
-  sparkle(v.x+r*cos(a),v.y+r*sin(a),4+j%9,1-v.age*.65,j%3?cream:'#ffcb56')
- }
- abyss(v.x,v.y,1.25*min(1,.04+v.age*3,(2.25-v.age)*1.6),t)
 }
 // Recognition interrupts the current screen. No game time passes while it is open.
 let recognition=null
