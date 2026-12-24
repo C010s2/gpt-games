@@ -6,14 +6,12 @@
 
 ### 诸王降临
 
-**《怒放前线》宣传片 · 02:00**　画面含快速闪光与震动。
+**《怒放前线》宣传片 · 02:00**　首页静音循环播放全片，含快速闪光与震动。
 
-<video controls playsinline preload="metadata" width="100%" src="bloom-riot/trailers/sovereigns.mp4">
-  <picture>
-    <source type="image/avif" srcset="bloom-riot/trailers/sovereigns-full.avif">
-    <img src="bloom-riot/trailers/sovereigns-full.webp" width="100%" alt="《诸王降临》完整两分钟。潮汐芋与雷公松联合进化，十二魔王出现，弑神者挣脱锁链，战场化为终焉。">
-  </picture>
-</video>
+<picture>
+  <source type="image/avif" srcset="bloom-riot/trailers/sovereigns-full.avif">
+  <img src="bloom-riot/trailers/sovereigns-full.webp" width="100%" alt="《诸王降临》完整两分钟。潮汐芋与雷公松联合进化，十二魔王出现，弑神者挣脱锁链，战场化为终焉。">
+</picture>
 
 **00:26**　联合进化　 · 　**01:00**　十二魔王　 · 　**01:25**　弑神者　 · 　**01:46**　终焉降临
 
