@@ -18,7 +18,7 @@ practice [
     53, 3,  5
   ]
 ]
-audio [ 'running', false, 3, 2, 65, true, true, true ]
+audio [ 'running', false, 3, 2, 68, true, true, true ]
 linked [ 74, false ]
 sold [ 500, 2 ]
 fusion [ [ 107 ], [ 107 ], [ 107 ], '' ]
@@ -62,6 +62,7 @@ preview bite bite
 preview shot shot
 all defenders drawn 107
 iris OK four chains, five animated beams { minWidth: 32, changed: 16192, anchors: 4 }
+wrath OK late arrivals and 10000 HP per chain
 divinity OK sealed / recognition / three forms, mobile portrait rotation + 667x375 & 844x390 swipe, draft and drag
 terminus OK release, lord erased, ruins, sixth score and reload
 Slayer seal OK after reload, tap, drag, keyboard and replant after expiry

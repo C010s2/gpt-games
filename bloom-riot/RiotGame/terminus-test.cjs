@@ -36,11 +36,23 @@ function free(g){
  assert(h.release)
 }
 {
+ const g=start(),p=g.divine,e=g.spawn(0,1,1320)
+ assert.equal(CHAIN_HP,10000)
+ g.hurt(p,9999,e);near(p.chains[1],1)
+ g.hurt(p,1,e);assert.deepEqual([...p.chains],[10000,0,10000,10000])
+ assert(!g.release&&p.hp===p.max)
+ p.chains=[400,0,200,1];delete p.chainMax
+ const h=restore(g)
+ assert.deepEqual([...h.divine.chains],[10000,0,5000,25])
+ assert.deepEqual([...restore(h).divine.chains],[10000,0,5000,25])
+}
+{
  // Let the actual contact and bite timers break all four locks without scripted hits.
  const g=start(),p=g.divine
  p.lure=true
  const lord=g.spawn(LORD,2,p.x+216,false,{lordId:8})
- for(let j=0;j<600&&!g.release;j++)g.tick(1/60)
+ step(g,600);assert(!g.release&&p.chains.some(h=>h>0))
+ for(let j=0;j<1800&&!g.release;j++)g.tick(1/60)
  assert(g.release&&lord.hp>0&&p.chains.every(h=>!h)&&p.hp===p.max)
  step(g,410);assert(!g.release&&g.terminus&&!g.lord&&!lord.hp&&!g.result)
 }
@@ -162,5 +174,5 @@ for(const elite of [false,true]){
  assert(g.terminus&&g.mod==='terminus')
  g.wave=g.def[4];g.queue=[];step(g,1);assert.equal(g.result,'win');assert(g.terminus)
 }
-const report='OK four damageable chains, routing, erasure including lord, crater, stat modifiers for all enemies and all 12 lords, caps, paused saves, 25 waves and campaign, Slayer seal across all centres, redraft, resume and expiry'
+const report='OK four damageable chains, 10000 chain HP and legacy ratios, routing, erasure including lord, crater, stat modifiers for all enemies and all 12 lords, caps, paused saves, 25 waves and campaign, Slayer seal across all centres, redraft, resume and expiry'
 console.log(report);fs.writeFileSync('terminus.log',report+'\n')

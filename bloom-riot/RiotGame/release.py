@@ -21,6 +21,9 @@ assert b'OK divine gates, 3x3, 5000, no upgrades, five beams' in Path('divine.lo
 assert b'divinity OK sealed / recognition / three forms' in browser
 assert b'iris OK four chains, five animated beams' in browser
 assert b'OK four damageable chains' in Path('terminus.log').read_bytes()
+assert b'continuous wrath, summons and late lords' in Path('divine.log').read_bytes()
+assert b'10000 chain HP and legacy ratios' in Path('terminus.log').read_bytes()
+assert b'wrath OK late arrivals and 10000 HP per chain' in browser
 assert b'terminus OK release' in browser
 assert b'Slayer seal' in Path('terminus.log').read_bytes()
 assert b'Slayer seal OK' in browser

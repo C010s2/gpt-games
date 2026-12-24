@@ -43,7 +43,7 @@ const foes=[
  ['重低音暴君',3400,0,0,100,'蓄力后重击横向三格。半血时刷新护盾，召来援军。']
 ]
 const chapters=['晨光庭院','落日长街','雷雨花园','霜雪围城','赤月终章']
-const CHAIN_HP=400,BLAST_AT=3.55,RELEASE_TIME=6.65
+const CHAIN_HP=10000,BLAST_AT=3.55,RELEASE_TIME=6.65
 const rules={
  terminus:'移速与攻速 30%  ·  攻击 10%  ·  生命 50%  ·  护甲 0',
  plain:'守住左侧庭院',rich:'能量回复加快',rush:'密集短波次',fog:'暮雾隐藏远处的敌人',gold:'金格提升攻击和产能 50%',rock:'清理石块需要 35 能量',
@@ -559,6 +559,8 @@ function endlessWave(w){
  return list.sort((a,b)=>a.at-b.at)
 }
 
+// Keep the impact and reward inside the right edge, clear of the rage button.
+const flattenX=e=>Math.min(e.x,e.r===4&&!mainBoss(e)?1360:1480)
 const foeY=e=>e.k===LORD?xy(e.r,0)[1]-89:mainBoss(e)?(e.group===3?342+e.r*84:e.group===2?401+(e.r-1)*114:507):xy(e.r,0)[1]-(aerial(e)?115:67)
 const distance=(a,b)=>Math.hypot(a.x-b.x,(a.r-b.r)*134)
 const totalBad=e=>['slow','burn','venom','wet','stun','silence','rust','debt','light','curse'].filter(k=>e[k]>0).length
@@ -1043,14 +1045,18 @@ class Battle {
  flatten(p){
   this.changeForm(p,'wrath')
   this.notice('blastShake')
-  for(const m of this.mobs)if(m.hp>0){
-   if(m.k===LORD){
-    m.crush=10;m.sentence=m.max*.99;m.due=0
-   }else{
-    this.effect('flatten',m.x,foeY(m),'#ff5736',.74,{k:soundId(m)})
-    this.judgment(m,m.hp)
-   }
+  for(const m of this.mobs)this.wrathHit(m)
+ }
+ // Apply once on cast or entry. Reapplying on every tick would restart
+ // a lord's damage installments and slow indefinitely.
+ wrathHit(m){
+  if(m.hp<=0)return
+  if(m.k===LORD){
+   m.crush=10;m.sentence=m.max*.99;m.due=0
+   return
   }
+  this.effect('flatten',flattenX(m),foeY(m),'#ff5736',.74,{k:soundId(m)})
+  this.judgment(m,m.hp)
  }
  collapse(p){
   this.divine=null
@@ -1120,7 +1126,9 @@ class Battle {
   const boost=this.gold.includes(r*8+c)?1.5:1
   this.plants.push({k,c,r,x,y,id:this.uid++,hits:0,shield:0,muted:0,poison:0,clean:0,insured:0,fast:0,blockHeal:0,absorbed:0,charges:3,hp:D[4],max:D[4],lv:1,timer:[2,67,68,69,70,74,75,112].includes(k)?stats[k][0]*.82:.15,age:0,hit:0,recoil:0,boost,climate:this.terminus?1:affinity(this.region,k),spent:D[2]})
   if(k===SLAYER){
-   this.divine=this.plants.at(-1);this.divine.chains=Array(4).fill(CHAIN_HP);this.changeForm(this.divine,'watch')
+   this.divine=this.plants.at(-1)
+   this.divine.chainMax=CHAIN_HP;this.divine.chains=Array(4).fill(CHAIN_HP)
+   this.changeForm(this.divine,'watch')
    this.notice('blastShake')
   }
   this.effect('pop',x,y-26,kinds[k]);this.notice('plant',k,x);return true
@@ -1196,6 +1204,7 @@ class Battle {
    if(royal)e.anchor=e.max
   }
   this.notice('zEnter',soundId(e),e.x)
+  if(this.divine?.form==='wrath')this.wrathHit(e)
   return e
  }
  close(e,r,x,rad,rows=0){return e.hp>0&&Math.abs(e.x-x)<=rad&&(mainBoss(e)||Math.abs(e.r-r)<=rows)}
@@ -1339,7 +1348,10 @@ class Battle {
   if(k!==SLAYER||!this.vortex&&this.divine?.form!=='wrath')this.effect(e.k===7?'explode':'fade',e.x,y,kinds[k]||'#ffcc5a',mainBoss(e)?1.16:.31,{s:mainBoss(e)?269:e.marching?102:58})
   if(e.k===LORD)this.effect('explode',e.x,y,monarchs[e.lordId].color,.69,{s:154})
   else if(k!==SLAYER)this.effect('dead',e.x,y,'#ffaf23',.49,{k:e.k,tiny:e.tiny})
-  if(k!==SLAYER||!this.vortex)this.word(e.x,y-33,'+'+drop,'#fff162')
+  if(k!==SLAYER||!this.vortex){
+   const x=k===SLAYER&&this.divine?.form==='wrath'?flattenX(e):e.x
+   this.word(x,y-33,'+'+drop,'#fff162')
+  }
   if(!e.seal){
    if(e.k===6)for(let j=0;j<2;j++)this.spawn(0,e.r,e.x+42*j,true)
    if(e.k===20)for(let p of this.plants)if(distance(p,e)<240)this.hurt(p,174,null,true)
@@ -4558,12 +4570,21 @@ function restoreBattle(rows,notify,geoRand,lordRand){
   }
  }
  while(g.cd.length<allies.length)g.cd.push(0)
- if(g.divine&&!g.divine.chains)g.divine.chains=Array(4).fill(CHAIN_HP)
+ if(g.divine){
+  // Saves from the original four-chain release used 400 HP and no maximum.
+  const p=g.divine,previous=p.chainMax??400
+  if(!p.chains)p.chains=Array(4).fill(CHAIN_HP)
+  else if(previous!==CHAIN_HP)p.chains=p.chains.map(hp=>hp*(CHAIN_HP/previous))
+  p.chainMax=CHAIN_HP
+ }
  for(const e of g.lords)if(!e.wounds){
   empowerLord(e,g.wave)
   if(e.lordId===0)for(const p of g.plants)if(p.fate)p.fate=p.fate>1?2:.2
   g.refreshLaw()
  }
+ // A save from the single-hit version may still contain late arrivals.
+ // Existing lord installments must retain their remaining damage and timer.
+ if(g.divine?.form==='wrath')for(const e of g.mobs)if(!e.sentence)g.wrathHit(e)
  return g
 }
 let resumeSlot=null,runStored=true,nextWrite=0,lastWritten=null
@@ -4650,6 +4671,15 @@ if(typeof window!=='undefined'){
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261224-chain-hp',date:'2026.12.24',category:'联合体',art:'union',chains:true,
+  label:'锁链强化与持续降维',title:'四链加固，降维持续',lead:'弑神者的四根锁链现在各有 '+CHAIN_HP+' 点生命。',
+  notes:[
+   ['每根锁链单独承伤','四根锁链各自结算伤害。一击最多打断一根，溢出的伤害不会传给本体。','点弑神者占据的任意一格，即可查看四个角各自剩余的生命值。'],
+   ['降维持续 10 秒','降维期间，新登场的僵尸、首领和召唤物也会立即被压平。','新来的魔王同样减速并受到分期真伤。每位魔王独立限伤，入场不会延长降维。'],
+   ['无尽存档自动更新','旧存档按原来的剩余生命比例换算。已经断裂的锁链不会恢复。','弑神者本体仍有 1880 生命，部署消耗 5000 体力。']
+  ]
+ },
+ {
   id:'20261224-slayer-seal',date:'2026.12.24',category:'联合体',art:'union',chains:true,
   label:'弑神者与终焉封锁',title:'弑神者的再临条件',lead:'四链尽断后，弑神者要等终焉消散才能再次降临。',
   notes:[
@@ -4680,7 +4710,7 @@ const bulletins=[
   id:'20261223-terminus',date:'2026.12.23',category:'联合体',art:'union',chains:true,
   label:'四链尽断与终焉地图',title:'终焉降临',lead:'当最后一根锁链断裂，整片战场都将为之改变。',
   notes:[
-   ['守住本体，还是主动断链？','四角锁链各有 400 生命，上下两路攻击优先打断同路锁链。','点九格打开「引击」，让剩余锁链也能替本体承受中路的直接攻击。'],
+   ['守住本体，还是主动断链？','四角锁链各有 '+CHAIN_HP+' 生命，上下两路攻击优先打断同路锁链。','点九格打开「引击」，让剩余锁链也能替本体承受中路的直接攻击。'],
    ['四链尽断','触手将从中心破封而出。红色冲击波炸碎屏幕，抹去在场的所有植物和敌人。','魔王也无法幸免。白光过后，原地的九格深坑无法种植。'],
    ['终焉地图','新敌人的生命减半，护甲归零。移速和攻速降至 30%，攻击力降至 10%。','效果同样作用于魔王。本关持续到结束，无尽持续 5 轮，含引爆当波共 25 波。']
   ]
@@ -5038,7 +5068,7 @@ function divineInfo(){
  txt('联合体   /   全场唯一',1269,short?226:244,22,cream,0,K,'left')
  txt(allies[SLAYER][2]+' 体力  ·  3×3 格  ·  不可升阶',x,short?282:317,22,'#ffcf97')
  if(mode==='released'&&!short){
-  const rows=['弑神者·解    /    四条锁链全部破坏','上下路先攻击锁链，每条 400 生命。','开启引击，可让锁链替本体承受攻击。','爆炸抹杀敌我双方，包括魔王。','九格化为深坑，终焉期间无法再种。','持续至关底，无尽含引爆当波共 25 波。','敌方移速与攻速 30%，攻击 10%，','生命 50%，护甲归零。魔王同样生效。']
+  const rows=['弑神者·解    /    四条锁链全部破坏','上下路优先攻击锁链，每条 '+CHAIN_HP+' 生命。','开启引击，可让锁链替本体承受攻击。','爆炸抹杀敌我双方，包括魔王。','九格化为深坑，终焉期间无法再种。','持续至关底，无尽含引爆当波共 25 波。','敌方移速与攻速 30%，攻击 10%，','生命 50%，护甲归零。魔王同样生效。']
   rows.forEach((a,i)=>txt(a,1133,357+i*38,21,i%3===0?gold:cream,0,K,'left',800,408))
   return
  }
@@ -5047,8 +5077,8 @@ function divineInfo(){
  ]:[
   '死线激光    /    五路汇聚',
   '持续 10 秒，每秒造成 14% 最大生命真伤。点本体可切换蓄势。',
-  '降维打击    /    清醒时遭袭',
-  '消灭非魔王敌人。魔王移速降至 1% 持续 10 秒，99% 真伤受限分期结算。',
+  '降维打击  /  清醒时遇袭 · 持续 10 秒',
+  '压平全场及后续援军。魔王移速降至 1%\n持续 10 秒，99% 真伤受限分期结算。',
   '星坠    /    阵亡时',
   '吞没敌人，牵引魔王并分期造成 18% 真伤。回收无效。'
  ]
@@ -6001,7 +6031,7 @@ function notify(id,who,x){
  if(['boom','breach','super','bossDown','boss'].includes(id))shake=.22
  if(id==='iceRage')hint('怒放被冻结！回春笋或怒芽椒可以解冻')
  if(id==='phase')callout('第二阶段 · 护盾重启',1.16)
- if(id==='boss')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
+ if(id==='boss'&&match.divine?.form!=='wrath')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
  if(id==='super')callout('全线怒放！',1.12)
  if(id==='breach')callout('防线被突破  −1',1.2)
  if(id==='wave'&&match.n===30&&match.wave>save.best){save.best=match.wave;storeSave()}
@@ -6741,7 +6771,7 @@ function hud(g){
  if(g.lords.length>1)m=g.lords.length+' 位魔王同场  ·  点击各自血条查看权柄  ·  每位越线扣一颗心'
  if(!prep&&g.divine&&!g.release&&g.divine.form!=='watch'){
   const p=g.divine
-  m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  全军伏地',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线扣一颗心':'')
+  m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  敌军入场即受击',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线扣一颗心':'')
  }
  if(navigator.maxTouchPoints&&m.startsWith('数字选卡'))m='轻触卡片后点草格种植，也可以拖放卡片   ·   再点卡片取消'
  if(g.release)m='弑神者·解  ·  四链尽断'
@@ -6810,7 +6840,13 @@ function overlay(g){
   let p=focus,d=allies[p.k],ready=p.lv<3&&g.energy>=g.price(p)
   panel(353,199,894,493)
   roundBtn('close',1195,250,dismiss,'x',29)
-  if(p===g.divine)trans(()=>{ctx.translate(531,365);ctx.scale(.65,.65);giantIris({...p,x:0,y:39})})
+  if(p===g.divine){
+   trans(()=>{ctx.translate(531,365);ctx.scale(.65,.65);giantIris({...p,x:0,y:39})})
+   p.chains.forEach((hp,i)=>{
+    const x=531+(i%2?1:-1)*(i<2?107:116)
+    txt(hp>0?ceil(hp):'已断',x,i<2?244:469,20,hp>p.chainMax*.35?cream:'#ff8975',4)
+   })
+  }
   else plant(p.k,527,480,1.32,t,0,true)
   if(p===g.divine)txt('弑神者  /  锁链 '+p.chains.filter(Boolean).length+'  ·  '+ceil(p.hp)+' 生命',699,246,29,gold,4,K,'left')
   else txt(d[0]+'   '+p.lv+' 阶',710,295,39,kinds[p.k],5,K,'left')
@@ -6819,7 +6855,7 @@ function overlay(g){
   if(p===g.divine)stat='蓄势等敌群，开启引击让锁链替本体受袭。'
   else if(g.terrified)stat='恐惧中  ·  攻速为 0'
   txt(stat,710,403,24,gold,0,K,'left',800,502)
-  txt(p.lv<3?p===g.divine?'每链 400 生命。四链尽断，触发「弑神者·解」。':utility.has(p.k)?'升阶提高生命与施法速度':passive(p.k)?'升阶提高生命上限并回满生命':'升阶回满生命，提升基础数值':'已达到最高阶',710,455,p===g.divine?21:24,mint,0,K,'left',800,500)
+  txt(p.lv<3?p===g.divine?'每根锁链 '+CHAIN_HP+' 生命，全部断裂触发「弑神者·解」。':utility.has(p.k)?'升阶提高生命与施法速度':passive(p.k)?'升阶提高生命上限并回满生命':'升阶回满生命，提升基础数值':'已达到最高阶',710,455,p===g.divine?21:24,mint,0,K,'left',800,500)
   if(p===g.divine){
    tile('holdFire',p.hold?'蓄势 · 已开':'蓄势 · 已关',709,297,212,65,()=>{p.hold=!p.hold},!!p.hold,gold,24)
    tile('lure',p.lure?'引击 · 已开':'引击 · 已关',948,297,212,65,()=>{p.lure=!p.lure},!!p.lure,'#ffa176',24)

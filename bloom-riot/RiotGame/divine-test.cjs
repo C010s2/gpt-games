@@ -1,9 +1,9 @@
 // Offline simulation and save migration for the hidden union.
 const fs=require('node:fs'),vm=require('node:vm'),assert=require('node:assert/strict')
-const {Battle,LORD,SLAYER:S,divineReady,unions,allies,snapshotBattle,restoreBattle}=vm.runInNewContext(
+const {Battle,LORD,SLAYER:S,divineReady,unions,allies,foes,snapshotBattle,restoreBattle}=vm.runInNewContext(
  fs.readFileSync('battle.js','utf8').replace('/*contact-binary*/',[...fs.readFileSync('contact.wasm')].join(','))+
  '\n'+fs.readFileSync('endless-save.js','utf8')+
- '\n;({Battle,LORD,SLAYER,divineReady,unions,allies,snapshotBattle,restoreBattle})')
+ '\n;({Battle,LORD,SLAYER,divineReady,unions,allies,foes,snapshotBattle,restoreBattle})')
 const fused=unions.map(u=>u.k)
 assert.equal(fused.length,10)
 assert.equal(divineReady(fused,4095),true)
@@ -15,6 +15,7 @@ const game=()=>{
  const g=new Battle(30,()=>{},false,[S,0,1,2,3,4,5],[S,...fused],rng,rng)
  g.rocks=[];g.gold=[];g.launch();g.queue=[{at:999,k:0,r:2}];g.energy=15000;g.mod='plain'
  assert(g.place(S,2,2));assert.equal(g.energy,10000);assert.equal(g.cd[S],65)
+ assert.equal(g.divine.chainMax,10000);assert.deepEqual([...g.divine.chains],[10000,10000,10000,10000])
  return g
 }
 const step=(g,n)=>{for(let i=0;i<n;i++)g.tick(1/60)}
@@ -49,7 +50,7 @@ const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
   const before=p.hp
   const b=g.spawn(0,r,p.x+219);g.move(b,1/60,0)
   if(r===2)assert(p.hp<before)
-  else{near(p.hp,before);assert(p.chains[r===1?1:3]<400)}
+  else{near(p.hp,before);assert(p.chains[r===1?1:3]<p.chainMax)}
   near(b.x,p.x+219)
  }
  const lord=g.spawn(LORD,0,1250,false,{lordId:8})
@@ -135,5 +136,43 @@ const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
  assert.equal(h.divine,null);assert.equal(h.vortex,null)
  h.owned.push(S);h.deck.push(S);assert(h.place(S,1,1))
 }
-const report='OK divine gates, 3x3, 5000, no upgrades, five beams, collision, column law, one per board, fear, hold, true damage, 10s phases, flatten, royal caps, death, sale, resume and legacy save'
+{
+ // Every enemy type enters from the wave queue, including those that split or revive.
+ const g=game()
+ g.hurt(g.divine,1,null,true)
+ g.queue.unshift(...foes.map((_,k)=>({at:1,k,r:k%5,elite:true})))
+ step(g,70)
+ assert.equal(g.kills,foes.length);assert(!g.mobs.length&&!g.bosses.length&&!g.alerts.length)
+ const h=resume(g)
+ step(h,529);assert.equal(h.divine.form,'wrath')
+ assert.equal(h.spawn(7,4,1400,false,{marching:true}).hp,0)
+ step(h,1);assert.equal(h.divine.form,'sleep')
+ assert(h.spawn(0,1).hp>0);assert.equal(h.kills,foes.length+1)
+}
+{
+ const g=game()
+ g.hurt(g.divine,1,null,true);g.queue=[]
+ step(g,260)
+ assert(g.wave>=2&&g.kills>0&&!g.mobs.length&&g.divine.form==='wrath')
+}
+{
+ // A new sovereign has its own timer. Neither a summon nor a reload renews it.
+ const g=game();g.wave=102
+ g.hurt(g.divine,1,null,true);step(g,20)
+ const l=g.spawn(LORD,2,1400,false,{lordId:10})
+ assert.equal(l.crush,10);near(l.sentence,l.max*.99);assert.equal(g.kills,2)
+ l.pulse=.01;step(g,1)
+ assert.equal(g.kills,4);assert.equal(g.mobs.length,1);near(l.hp,l.max*.98)
+ step(g,60)
+ const b=g.spawn(LORD,4,1430,false,{lordId:1})
+ assert.equal(b.crush,10);near(b.sentence,b.max*.99)
+ assert(l.crush<9&&l.sentence<l.max*.99)
+ const h=resume(g)
+ for(const [i,e] of [l,b].entries()){
+  near(h.lords[i].crush,e.crush);near(h.lords[i].sentence,e.sentence);near(h.lords[i].due,e.due)
+ }
+ step(h,519);assert.equal(h.divine.form,'sleep')
+ near(h.lords[0].crush,20/60);near(h.lords[1].crush,81/60)
+}
+const report='OK divine gates, 3x3, 5000, no upgrades, five beams, collision, column law, one per board, fear, hold, true damage, 10s phases, continuous wrath, summons and late lords, royal caps, death, sale, resume and legacy save'
 console.log(report);fs.writeFileSync('divine.log',report+'\n')

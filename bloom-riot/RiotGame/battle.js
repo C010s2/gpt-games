@@ -20,7 +20,7 @@ const foes=[
  ['重低音暴君',3400,0,0,100,'蓄力后重击横向三格。半血时刷新护盾，召来援军。']
 ]
 const chapters=['晨光庭院','落日长街','雷雨花园','霜雪围城','赤月终章']
-const CHAIN_HP=400,BLAST_AT=3.55,RELEASE_TIME=6.65
+const CHAIN_HP=10000,BLAST_AT=3.55,RELEASE_TIME=6.65
 const rules={
  terminus:'移速与攻速 30%  ·  攻击 10%  ·  生命 50%  ·  护甲 0',
  plain:'守住左侧庭院',rich:'能量回复加快',rush:'密集短波次',fog:'暮雾隐藏远处的敌人',gold:'金格提升攻击和产能 50%',rock:'清理石块需要 35 能量',
@@ -536,6 +536,8 @@ function endlessWave(w){
  return list.sort((a,b)=>a.at-b.at)
 }
 
+// Keep the impact and reward inside the right edge, clear of the rage button.
+const flattenX=e=>Math.min(e.x,e.r===4&&!mainBoss(e)?1360:1480)
 const foeY=e=>e.k===LORD?xy(e.r,0)[1]-89:mainBoss(e)?(e.group===3?342+e.r*84:e.group===2?401+(e.r-1)*114:507):xy(e.r,0)[1]-(aerial(e)?115:67)
 const distance=(a,b)=>Math.hypot(a.x-b.x,(a.r-b.r)*134)
 const totalBad=e=>['slow','burn','venom','wet','stun','silence','rust','debt','light','curse'].filter(k=>e[k]>0).length
@@ -1020,14 +1022,18 @@ class Battle {
  flatten(p){
   this.changeForm(p,'wrath')
   this.notice('blastShake')
-  for(const m of this.mobs)if(m.hp>0){
-   if(m.k===LORD){
-    m.crush=10;m.sentence=m.max*.99;m.due=0
-   }else{
-    this.effect('flatten',m.x,foeY(m),'#ff5736',.74,{k:soundId(m)})
-    this.judgment(m,m.hp)
-   }
+  for(const m of this.mobs)this.wrathHit(m)
+ }
+ // Apply once on cast or entry. Reapplying on every tick would restart
+ // a lord's damage installments and slow indefinitely.
+ wrathHit(m){
+  if(m.hp<=0)return
+  if(m.k===LORD){
+   m.crush=10;m.sentence=m.max*.99;m.due=0
+   return
   }
+  this.effect('flatten',flattenX(m),foeY(m),'#ff5736',.74,{k:soundId(m)})
+  this.judgment(m,m.hp)
  }
  collapse(p){
   this.divine=null
@@ -1097,7 +1103,9 @@ class Battle {
   const boost=this.gold.includes(r*8+c)?1.5:1
   this.plants.push({k,c,r,x,y,id:this.uid++,hits:0,shield:0,muted:0,poison:0,clean:0,insured:0,fast:0,blockHeal:0,absorbed:0,charges:3,hp:D[4],max:D[4],lv:1,timer:[2,67,68,69,70,74,75,112].includes(k)?stats[k][0]*.82:.15,age:0,hit:0,recoil:0,boost,climate:this.terminus?1:affinity(this.region,k),spent:D[2]})
   if(k===SLAYER){
-   this.divine=this.plants.at(-1);this.divine.chains=Array(4).fill(CHAIN_HP);this.changeForm(this.divine,'watch')
+   this.divine=this.plants.at(-1)
+   this.divine.chainMax=CHAIN_HP;this.divine.chains=Array(4).fill(CHAIN_HP)
+   this.changeForm(this.divine,'watch')
    this.notice('blastShake')
   }
   this.effect('pop',x,y-26,kinds[k]);this.notice('plant',k,x);return true
@@ -1173,6 +1181,7 @@ class Battle {
    if(royal)e.anchor=e.max
   }
   this.notice('zEnter',soundId(e),e.x)
+  if(this.divine?.form==='wrath')this.wrathHit(e)
   return e
  }
  close(e,r,x,rad,rows=0){return e.hp>0&&Math.abs(e.x-x)<=rad&&(mainBoss(e)||Math.abs(e.r-r)<=rows)}
@@ -1316,7 +1325,10 @@ class Battle {
   if(k!==SLAYER||!this.vortex&&this.divine?.form!=='wrath')this.effect(e.k===7?'explode':'fade',e.x,y,kinds[k]||'#ffcc5a',mainBoss(e)?1.16:.31,{s:mainBoss(e)?269:e.marching?102:58})
   if(e.k===LORD)this.effect('explode',e.x,y,monarchs[e.lordId].color,.69,{s:154})
   else if(k!==SLAYER)this.effect('dead',e.x,y,'#ffaf23',.49,{k:e.k,tiny:e.tiny})
-  if(k!==SLAYER||!this.vortex)this.word(e.x,y-33,'+'+drop,'#fff162')
+  if(k!==SLAYER||!this.vortex){
+   const x=k===SLAYER&&this.divine?.form==='wrath'?flattenX(e):e.x
+   this.word(x,y-33,'+'+drop,'#fff162')
+  }
   if(!e.seal){
    if(e.k===6)for(let j=0;j<2;j++)this.spawn(0,e.r,e.x+42*j,true)
    if(e.k===20)for(let p of this.plants)if(distance(p,e)<240)this.hurt(p,174,null,true)

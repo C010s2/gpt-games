@@ -70,7 +70,7 @@ function notify(id,who,x){
  if(['boom','breach','super','bossDown','boss'].includes(id))shake=.22
  if(id==='iceRage')hint('怒放被冻结！回春笋或怒芽椒可以解冻')
  if(id==='phase')callout('第二阶段 · 护盾重启',1.16)
- if(id==='boss')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
+ if(id==='boss'&&match.divine?.form!=='wrath')callout(match.bosses.length>1?match.bosses.length+' 大首领同时来袭！':bossNames[match.boss.form]+' 来袭！',1.6)
  if(id==='super')callout('全线怒放！',1.12)
  if(id==='breach')callout('防线被突破  −1',1.2)
  if(id==='wave'&&match.n===30&&match.wave>save.best){save.best=match.wave;storeSave()}
@@ -810,7 +810,7 @@ function hud(g){
  if(g.lords.length>1)m=g.lords.length+' 位魔王同场  ·  点击各自血条查看权柄  ·  每位越线扣一颗心'
  if(!prep&&g.divine&&!g.release&&g.divine.form!=='watch'){
   const p=g.divine
-  m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  全军伏地',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线扣一颗心':'')
+  m=({beam:'死线激光  ·  全军恐惧',wrath:'降维打击  ·  敌军入场即受击',sleep:'神明沉睡  ·  友军恢复行动'})[p.form]+'  '+ceil(p.remaining)+' 秒'+(g.lord?'    /    魔王越线扣一颗心':'')
  }
  if(navigator.maxTouchPoints&&m.startsWith('数字选卡'))m='轻触卡片后点草格种植，也可以拖放卡片   ·   再点卡片取消'
  if(g.release)m='弑神者·解  ·  四链尽断'
@@ -879,7 +879,13 @@ function overlay(g){
   let p=focus,d=allies[p.k],ready=p.lv<3&&g.energy>=g.price(p)
   panel(353,199,894,493)
   roundBtn('close',1195,250,dismiss,'x',29)
-  if(p===g.divine)trans(()=>{ctx.translate(531,365);ctx.scale(.65,.65);giantIris({...p,x:0,y:39})})
+  if(p===g.divine){
+   trans(()=>{ctx.translate(531,365);ctx.scale(.65,.65);giantIris({...p,x:0,y:39})})
+   p.chains.forEach((hp,i)=>{
+    const x=531+(i%2?1:-1)*(i<2?107:116)
+    txt(hp>0?ceil(hp):'已断',x,i<2?244:469,20,hp>p.chainMax*.35?cream:'#ff8975',4)
+   })
+  }
   else plant(p.k,527,480,1.32,t,0,true)
   if(p===g.divine)txt('弑神者  /  锁链 '+p.chains.filter(Boolean).length+'  ·  '+ceil(p.hp)+' 生命',699,246,29,gold,4,K,'left')
   else txt(d[0]+'   '+p.lv+' 阶',710,295,39,kinds[p.k],5,K,'left')
@@ -888,7 +894,7 @@ function overlay(g){
   if(p===g.divine)stat='蓄势等敌群，开启引击让锁链替本体受袭。'
   else if(g.terrified)stat='恐惧中  ·  攻速为 0'
   txt(stat,710,403,24,gold,0,K,'left',800,502)
-  txt(p.lv<3?p===g.divine?'每链 400 生命。四链尽断，触发「弑神者·解」。':utility.has(p.k)?'升阶提高生命与施法速度':passive(p.k)?'升阶提高生命上限并回满生命':'升阶回满生命，提升基础数值':'已达到最高阶',710,455,p===g.divine?21:24,mint,0,K,'left',800,500)
+  txt(p.lv<3?p===g.divine?'每根锁链 '+CHAIN_HP+' 生命，全部断裂触发「弑神者·解」。':utility.has(p.k)?'升阶提高生命与施法速度':passive(p.k)?'升阶提高生命上限并回满生命':'升阶回满生命，提升基础数值':'已达到最高阶',710,455,p===g.divine?21:24,mint,0,K,'left',800,500)
   if(p===g.divine){
    tile('holdFire',p.hold?'蓄势 · 已开':'蓄势 · 已关',709,297,212,65,()=>{p.hold=!p.hold},!!p.hold,gold,24)
    tile('lure',p.lure?'引击 · 已开':'引击 · 已关',948,297,212,65,()=>{p.lure=!p.lure},!!p.lure,'#ffa176',24)

@@ -71,12 +71,21 @@ function restoreBattle(rows,notify,geoRand,lordRand){
   }
  }
  while(g.cd.length<allies.length)g.cd.push(0)
- if(g.divine&&!g.divine.chains)g.divine.chains=Array(4).fill(CHAIN_HP)
+ if(g.divine){
+  // Saves from the original four-chain release used 400 HP and no maximum.
+  const p=g.divine,previous=p.chainMax??400
+  if(!p.chains)p.chains=Array(4).fill(CHAIN_HP)
+  else if(previous!==CHAIN_HP)p.chains=p.chains.map(hp=>hp*(CHAIN_HP/previous))
+  p.chainMax=CHAIN_HP
+ }
  for(const e of g.lords)if(!e.wounds){
   empowerLord(e,g.wave)
   if(e.lordId===0)for(const p of g.plants)if(p.fate)p.fate=p.fate>1?2:.2
   g.refreshLaw()
  }
+ // A save from the single-hit version may still contain late arrivals.
+ // Existing lord installments must retain their remaining damage and timer.
+ if(g.divine?.form==='wrath')for(const e of g.mobs)if(!e.sentence)g.wrathHit(e)
  return g
 }
 let resumeSlot=null,runStored=true,nextWrite=0,lastWritten=null
