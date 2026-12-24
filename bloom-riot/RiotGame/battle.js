@@ -230,7 +230,7 @@ union('万毒蔷薇','焚毒爆破',385,27,2.38,98,332,[17,18,23],4,32,135,'贯�
 union('破界龙竹','破空显形',300,20,1.93,106,370,[10,8],2,10,90,'优先击落三路空军。最多揭露并碎甲三个目标，飞行者承受双倍伤害。')
 union('冥河契兰','生死公约',445,32,3.17,148,395,[48,52,53],4,48,170,'三路最强两敌共担伤害，封锁死亡技能并签下欠条。4 秒后追加期间一半伤害。')
 const SLAYER=allies.length
-card('弑神者','三相神裁',1000,20,0,1880,'占 3×3 格，全场唯一。点空地中心种植，五路死线汇聚神眼。不可升阶。',65)
+card('弑神者','三相神裁',5000,20,0,1880,'占 3×3 格，全场唯一。点空地中心种植，五路死线汇聚神眼。不可升阶。',65)
 byRole[7].push(SLAYER)
 function divineReady(owned,seen){return unions.every(u=>owned.includes(u.k))&&(seen&4095)===4095}
 const recipe=k=>unions[k-unionStart]
@@ -903,9 +903,10 @@ class Battle {
   return this.plants.find(a=>a.r===r&&a.c===c)
  }
  divineSpace(r,c){
-  if(this.divine||!Number.isInteger(r)||!Number.isInteger(c)||r<1||r>3||c<1||c>6)return false
+  // Terminus seals the entire board for the Slayer, even outside the crater.
+  if(this.terminus||this.divine||!Number.isInteger(r)||!Number.isInteger(c)||r<1||r>3||c<1||c>6)return false
   for(let i=r-1;i<=r+1;i++)for(let j=c-1;j<=c+1;j++)
-   if(this.crater(i,j)||this.rocks.includes(i*8+j)||this.plantAt(i,j))return false
+   if(this.rocks.includes(i*8+j)||this.plantAt(i,j))return false
   return true
  }
  effect(kind,x,y,color,life=.48,extra={}){

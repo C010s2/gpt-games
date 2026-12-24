@@ -7,8 +7,8 @@ const fixed=()=>.27
 const near=(a,b)=>assert(Math.abs(a-b)<1e-6,a+' != '+b)
 const step=(g,n)=>{for(let j=0;j<n;j++)g.tick(1/60)}
 const restore=g=>restoreBattle(JSON.parse(JSON.stringify(snapshotBattle(g))),()=>{},fixed,fixed)
-function start(n=30){
- const g=new Battle(n,()=>{},false,[0,S,2,3,4,5,6],[S],fixed,fixed)
+function start(n=30,elite=false){
+ const g=new Battle(n,()=>{},elite,[0,S,2,3,4,5,6],[S],fixed,fixed)
  g.rocks=[];g.energy=20000;g.launch();g.queue=[{at:500,k:1,r:1}]
  assert(g.place(S,2,3));return g
 }
@@ -123,20 +123,44 @@ for(const [k,lordId] of [...foes.map((_,k)=>[k]),...monarchs.map((_,i)=>[LORD,i]
  }
 }
 {
- const g=start();g.wave=3;g.prepare();free(g);step(g,405)
+ let g=start();g.wave=3;g.prepare();free(g);step(g,405)
+ // Let the regular cooldown run out while the map is still sealed.
+ step(g,65*60);assert.equal(g.cd[S],0)
  for(let j=0;j<25;j++){
+  assertSealed(g)
   assert.equal(g.endWaves,25-j);assert(g.crater(2,3))
   g.mobs=[];g.alerts=[];g.bosses=[];g.queue=[]
-  if(g.waveInRound===5){g.intermission();g.launch()}
+  if(g.waveInRound===5){
+   g.intermission()
+   assert(g.changeDeck([0,1,2,3,4,5,6]))
+   g=restore(g)
+   assert(g.changeDeck([0,S,2,3,4,5,6]))
+   assertSealed(g)
+   g.launch()
+  }
   else g.startWave()
  }
- assert.equal(g.wave,28);assert(!g.terminus&&!g.crater(2,3));assert(g.place(0,2,3))
+ assert.equal(g.wave,28);assert(!g.terminus&&!g.crater(2,3))
+ g.energy=5000;assert(g.place(S,2,3));near(g.energy,0)
+ assert.equal(g.cd[S],65)
 }
-{
- const g=start(2)
- free(g);step(g,410)
+function assertSealed(g){
+ const energy=g.energy
+ assert(g.terminus&&!g.release&&!g.divine&&g.deck.includes(S)&&!g.cd[S]&&energy>=5000)
+ // Centre (2,6) is entirely clear of the crater at (2,3).
+ for(let r=1;r<=3;r++)for(let c=1;c<=6;c++){
+  assert(!g.divineSpace(r,c))
+  assert(!g.place(S,r,c)&&!g.root(S,r,c))
+ }
+ assert(!g.divine&&!g.cd[S]);near(g.energy,energy)
+}
+for(const elite of [false,true]){
+ const g=start(2,elite)
+ free(g);step(g,410);g.cd[S]=0
+ assertSealed(g)
+ assert(g.place(0,2,6))
  assert(g.terminus&&g.mod==='terminus')
  g.wave=g.def[4];g.queue=[];step(g,1);assert.equal(g.result,'win');assert(g.terminus)
 }
-const report='OK four damageable chains, routing, erasure including lord, crater, stat modifiers for all enemies and all 12 lords, caps, paused saves, 25 waves and campaign'
+const report='OK four damageable chains, routing, erasure including lord, crater, stat modifiers for all enemies and all 12 lords, caps, paused saves, 25 waves and campaign, Slayer seal across all centres, redraft, resume and expiry'
 console.log(report);fs.writeFileSync('terminus.log',report+'\n')

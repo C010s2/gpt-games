@@ -455,6 +455,7 @@ function selectCard(k){
  if(!d)return
  if(!g.deck.includes(k))return
  if(instant(k)&&!g.running){hint('开战后可使用一次性技能');return}
+ if(k===SLAYER&&g.terminus){choose=-1;hint(endDuration(g)+'  ·  弑神者暂时无法种植');return}
  if(k===SLAYER&&g.divine){hint('弑神者只能同时存在一株');return}
  if(g.cd[k]>0){hint('冷却中，还需 '+ceil(g.cd[k])+' 秒');return}
  if(d[2]>g.energy){hint('还差 '+ceil(d[2]-g.energy)+(k===SLAYER?' 体力':' 能量'));return}
@@ -709,7 +710,7 @@ function cards(g){
  if(g.elite){heart(58,119,true);txt(g.plants.length+'/16 株',137,119,22,gold)}else for(let j=0;j<3;j++)heart(66+j*48,119,j<g.hp,1.02)
  for(let slot=0;slot<7;slot++){
   let k=g.deck[slot],x=227+slot*131,y=15,d=allies[k],sel=choose===k
-  const locked=!unlock(g.n,k,g.owned),can=g.cd[k]<=0&&g.energy>=d[2]&&!(k===SLAYER&&g.divine)&&(!instant(k)||g.running)
+  const locked=!unlock(g.n,k,g.owned),can=g.cd[k]<=0&&g.energy>=d[2]&&!(k===SLAYER&&(g.terminus||g.divine))&&(!instant(k)||g.running)
   const hover=zone('card'+slot,x,y,122,153,()=>selectCard(k))
   y+=sel?-5:hover?-3:0
   rect(x,y+6,122,144,18,'#111e39',K,5)
@@ -725,7 +726,11 @@ function cards(g){
    rect(x+18,y+108,86,32,12,'#172139');img('bolt',x+39,y+124,.39)
    num(d[2],x+73,y+125,k===SLAYER?20:25,can?cream:'#ff9379')
    if(!can)rect(x+2,y+2,118,140,16,'#10102357')
-   if(k===SLAYER&&g.divine){
+   if(k===SLAYER&&g.terminus){
+    rect(x+6,y+29,110,52,11,'#350e20f5','#ff785d',2)
+    txt('终焉封锁',x+61,y+45,22,'#ffc681',3)
+    txt(g.n===30?'剩余 '+g.endWaves+' 波':'至本关结束',x+61,y+67,17,cream)
+   }else if(k===SLAYER&&g.divine){
     rect(x+9,y+43,104,40,12,'#28102de5');txt('已降临',x+61,y+63,23,gold,3)
    }else if(g.cd[k]>0){
     let h=clamp(g.cd[k]/d[3])*119

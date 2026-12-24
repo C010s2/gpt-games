@@ -253,7 +253,7 @@ union('万毒蔷薇','焚毒爆破',385,27,2.38,98,332,[17,18,23],4,32,135,'贯�
 union('破界龙竹','破空显形',300,20,1.93,106,370,[10,8],2,10,90,'优先击落三路空军。最多揭露并碎甲三个目标，飞行者承受双倍伤害。')
 union('冥河契兰','生死公约',445,32,3.17,148,395,[48,52,53],4,48,170,'三路最强两敌共担伤害，封锁死亡技能并签下欠条。4 秒后追加期间一半伤害。')
 const SLAYER=allies.length
-card('弑神者','三相神裁',1000,20,0,1880,'占 3×3 格，全场唯一。点空地中心种植，五路死线汇聚神眼。不可升阶。',65)
+card('弑神者','三相神裁',5000,20,0,1880,'占 3×3 格，全场唯一。点空地中心种植，五路死线汇聚神眼。不可升阶。',65)
 byRole[7].push(SLAYER)
 function divineReady(owned,seen){return unions.every(u=>owned.includes(u.k))&&(seen&4095)===4095}
 const recipe=k=>unions[k-unionStart]
@@ -926,9 +926,10 @@ class Battle {
   return this.plants.find(a=>a.r===r&&a.c===c)
  }
  divineSpace(r,c){
-  if(this.divine||!Number.isInteger(r)||!Number.isInteger(c)||r<1||r>3||c<1||c>6)return false
+  // Terminus seals the entire board for the Slayer, even outside the crater.
+  if(this.terminus||this.divine||!Number.isInteger(r)||!Number.isInteger(c)||r<1||r>3||c<1||c>6)return false
   for(let i=r-1;i<=r+1;i++)for(let j=c-1;j<=c+1;j++)
-   if(this.crater(i,j)||this.rocks.includes(i*8+j)||this.plantAt(i,j))return false
+   if(this.rocks.includes(i*8+j)||this.plantAt(i,j))return false
   return true
  }
  effect(kind,x,y,color,life=.48,extra={}){
@@ -4649,12 +4650,21 @@ if(typeof window!=='undefined'){
 // Newest first. Keep each published ID stable so the badge only returns for a new issue.
 const bulletins=[
  {
+  id:'20261224-slayer-seal',date:'2026.12.24',category:'联合体',art:'union',chains:true,
+  label:'弑神者与终焉封锁',title:'弑神者的再临条件',lead:'四链尽断后，弑神者要等终焉消散才能再次降临。',
+  notes:[
+   ['部署费用调整','弑神者现在需要 5000 体力。请留出完整的 3×3 空地，点击中心格种植。','冷却仍为 65 秒，全场限一株，无法升阶。'],
+   ['终焉期间全图禁种弑神者','即使冷却结束、体力充足，深坑之外的空地也无法再种弑神者。','其他植物仍可种在深坑之外。普通和极限关卡的终焉会持续到本关结束。'],
+   ['无尽模式的封锁持续 25 波','引爆当波计入时长。弑神者的卡牌会显示剩余波数，换卡和读档不会重置。','终焉消散后，深坑消失，弑神者恢复正常种植规则。']
+  ]
+ },
+ {
   id:'20261223-lord-groups',date:'2026.12.23',category:'无尽挑战',art:'crown',
   label:'多位魔王同场作战',title:'魔王联手，庭院告急',lead:'从第 16 轮起，守住一条路后还得留意其他路线。',
   notes:[
    ['每位魔王越线扣一颗心','魔王攻入庭院时扣一颗心并离场。只要还有心，战斗就会继续。','安魂萤无法抵挡魔王。魔王离场后，它的权柄解除，其他魔王仍能施法。'],
    ['第 16 轮起可多位同场','第 16～20 轮随机出现 1～2 位，第 21 轮起每轮随机出现 2～3 位。','同一波中，每隔 3 秒从不同路线登场。点击任意魔王的血条可查看对应权柄。'],
-   ['隐藏联合体降价','获得认可后，部署弑神者只需 1000 体力。仍需留出完整的九格空地。','全场限一株，冷却 65 秒，无法升阶。回收不会退还体力。']
+   ['隐藏联合体的部署','获得认可后，留出完整的九格空地，将弑神者种在中心格。','全场限一株，冷却 65 秒，无法升阶。回收不会退还体力。']
   ]
  },
  {
@@ -4999,7 +5009,7 @@ function divineCard(x,y,slot,swap,hover){
   else icon('lock',x+167,y+24,.65,gold)
  }
  txt(known?'弑神者':'未知',x+96,y+164,27,cream,3)
- txt(known?'奇术 · 三相神裁':'？？？',x+96,y+194,19,'#ff9e89')
+ txt(!known?'？？？':packing?.run?.terminus?'终焉期间禁种':'奇术 · 三相神裁',x+96,y+194,19,'#ff9e89')
  bloodTrail(x,y)
 }
 let divineView=0
@@ -5028,12 +5038,12 @@ function divineInfo(){
  txt('联合体   /   全场唯一',1269,short?226:244,22,cream,0,K,'left')
  txt(allies[SLAYER][2]+' 体力  ·  3×3 格  ·  不可升阶',x,short?282:317,22,'#ffcf97')
  if(mode==='released'&&!short){
-  const rows=['弑神者·解    /    四条锁链全部破坏','上下路先攻击锁链，每条 400 生命。','开启引击，可让锁链替本体承受攻击。','爆炸抹杀敌我双方，包括魔王。','九格化为深坑，终焉地图持续至关底。','无尽持续 25 波，含引爆当波。','敌方移速与攻速 30%，攻击 10%，','生命 50%，护甲归零。魔王同样生效。']
+  const rows=['弑神者·解    /    四条锁链全部破坏','上下路先攻击锁链，每条 400 生命。','开启引击，可让锁链替本体承受攻击。','爆炸抹杀敌我双方，包括魔王。','九格化为深坑，终焉期间无法再种。','持续至关底，无尽含引爆当波共 25 波。','敌方移速与攻速 30%，攻击 10%，','生命 50%，护甲归零。魔王同样生效。']
   rows.forEach((a,i)=>txt(a,1133,357+i*38,21,i%3===0?gold:cream,0,K,'left',800,408))
   return
  }
  const data=short?[
-  '五路激光汇聚，受击降维，阵亡引爆黑洞。','友军在神威下停手，沉睡 10 秒时恢复。','点击本体开启引击，四链尽断时解放。'
+  '五路激光汇聚，受击降维，阵亡引爆黑洞。','友军在神威下停手，沉睡 10 秒时恢复。',packing?.run?.terminus?endDuration(packing.run)+'，消散后才能种植。':'点击本体开启引击，四链尽断时解放。'
  ]:[
   '死线激光    /    五路汇聚',
   '持续 10 秒，每秒造成 14% 最大生命真伤。点本体可切换蓄势。',
@@ -6376,6 +6386,7 @@ function selectCard(k){
  if(!d)return
  if(!g.deck.includes(k))return
  if(instant(k)&&!g.running){hint('开战后可使用一次性技能');return}
+ if(k===SLAYER&&g.terminus){choose=-1;hint(endDuration(g)+'  ·  弑神者暂时无法种植');return}
  if(k===SLAYER&&g.divine){hint('弑神者只能同时存在一株');return}
  if(g.cd[k]>0){hint('冷却中，还需 '+ceil(g.cd[k])+' 秒');return}
  if(d[2]>g.energy){hint('还差 '+ceil(d[2]-g.energy)+(k===SLAYER?' 体力':' 能量'));return}
@@ -6630,7 +6641,7 @@ function cards(g){
  if(g.elite){heart(58,119,true);txt(g.plants.length+'/16 株',137,119,22,gold)}else for(let j=0;j<3;j++)heart(66+j*48,119,j<g.hp,1.02)
  for(let slot=0;slot<7;slot++){
   let k=g.deck[slot],x=227+slot*131,y=15,d=allies[k],sel=choose===k
-  const locked=!unlock(g.n,k,g.owned),can=g.cd[k]<=0&&g.energy>=d[2]&&!(k===SLAYER&&g.divine)&&(!instant(k)||g.running)
+  const locked=!unlock(g.n,k,g.owned),can=g.cd[k]<=0&&g.energy>=d[2]&&!(k===SLAYER&&(g.terminus||g.divine))&&(!instant(k)||g.running)
   const hover=zone('card'+slot,x,y,122,153,()=>selectCard(k))
   y+=sel?-5:hover?-3:0
   rect(x,y+6,122,144,18,'#111e39',K,5)
@@ -6646,7 +6657,11 @@ function cards(g){
    rect(x+18,y+108,86,32,12,'#172139');img('bolt',x+39,y+124,.39)
    num(d[2],x+73,y+125,k===SLAYER?20:25,can?cream:'#ff9379')
    if(!can)rect(x+2,y+2,118,140,16,'#10102357')
-   if(k===SLAYER&&g.divine){
+   if(k===SLAYER&&g.terminus){
+    rect(x+6,y+29,110,52,11,'#350e20f5','#ff785d',2)
+    txt('终焉封锁',x+61,y+45,22,'#ffc681',3)
+    txt(g.n===30?'剩余 '+g.endWaves+' 波':'至本关结束',x+61,y+67,17,cream)
+   }else if(k===SLAYER&&g.divine){
     rect(x+9,y+43,104,40,12,'#28102de5');txt('已降临',x+61,y+63,23,gold,3)
    }else if(g.cd[k]>0){
     let h=clamp(g.cd[k]/d[3])*119

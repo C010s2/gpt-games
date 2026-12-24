@@ -17,11 +17,13 @@ assert b'group OK three lords' in browser
 assert b'OK 220 lord trios' in Path('lord.log').read_bytes()
 assert b'OK lord odds:' in Path('lord.log').read_bytes()
 assert b'OK 12 rolling caps' in Path('lord.log').read_bytes()
-assert b'OK divine gates, 3x3, 1000, no upgrades, five beams' in Path('divine.log').read_bytes()
+assert b'OK divine gates, 3x3, 5000, no upgrades, five beams' in Path('divine.log').read_bytes()
 assert b'divinity OK sealed / recognition / three forms' in browser
 assert b'iris OK four chains, five animated beams' in browser
 assert b'OK four damageable chains' in Path('terminus.log').read_bytes()
 assert b'terminus OK release' in browser
+assert b'Slayer seal' in Path('terminus.log').read_bytes()
+assert b'Slayer seal OK' in browser
 assert b'bulletins OK navigation' in browser
 assert b'monarchs drawn 12' in browser and b'lord breach' in browser and b'resume OK draft' in browser
 assert b'OK 12 laws, 1416' in Path('lord.log').read_bytes()
