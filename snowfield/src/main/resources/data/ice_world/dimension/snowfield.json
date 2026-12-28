@@ -1,0 +1,48 @@
+{
+  "type": "ice_world:snowfield",
+  "generator": {
+    "type": "minecraft:noise",
+    "settings": "ice_world:snowfield",
+    "biome_source": {
+      "type": "minecraft:multi_noise",
+      "biomes": [
+        {
+          "biome": "ice_world:snowfield",
+          "parameters": {
+            "continentalness": 0.0,
+            "depth": 0.0,
+            "erosion": 0.0,
+            "humidity": 0.0,
+            "offset": 0.0,
+            "temperature": 0.0,
+            "weirdness": 0.0
+          }
+        },
+        {
+          "biome": "ice_world:rime_grove",
+          "parameters": {
+            "continentalness": 0.0,
+            "depth": 0.0,
+            "erosion": 0.0,
+            "humidity": 0.0,
+            "offset": 0.0,
+            "temperature": -0.42,
+            "weirdness": 0.0
+          }
+        },
+        {
+          "biome": "ice_world:prism_valley",
+          "parameters": {
+            "continentalness": 0.0,
+            "depth": 0.0,
+            "erosion": 0.0,
+            "humidity": 0.0,
+            "offset": 0.0,
+            "temperature": 0.48,
+            "weirdness": 0.0
+          }
+        }
+      ]
+    }
+  }
+}

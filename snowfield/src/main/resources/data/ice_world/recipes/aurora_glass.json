@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "key": {
+    "A": {
+      "item": "minecraft:glass"
+    },
+    "S": {
+      "item": "ice_world:aurora_bloom"
+    }
+  },
+  "pattern": [
+    "AAA",
+    "ASA",
+    "AAA"
+  ],
+  "result": {
+    "count": 8,
+    "item": "ice_world:aurora_glass"
+  }
+}

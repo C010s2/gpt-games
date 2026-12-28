@@ -1,0 +1,19 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:froststone",
+    "ice_world:frost_bricks",
+    "ice_world:cracked_frost_bricks",
+    "ice_world:inscribed_frost_bricks",
+    "ice_world:rune_pillar",
+    "ice_world:night_marble",
+    "ice_world:night_bricks",
+    "ice_world:star_tile",
+    "ice_world:glacier_ice",
+    "ice_world:twilight_ice",
+    "ice_world:star_ice_ore",
+    "ice_world:star_ice",
+    "ice_world:dawn_lantern",
+    "ice_world:aurora_glass"
+  ]
+}

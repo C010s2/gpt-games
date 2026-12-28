@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:star_tile",
+    "ice_world:twilight_ice",
+    "ice_world:night_marble",
+    "ice_world:rune_pillar",
+    "ice_world:dawn_lantern",
+    "ice_world:star_ice"
+  ]
+}

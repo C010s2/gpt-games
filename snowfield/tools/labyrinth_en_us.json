@@ -1,0 +1,18 @@
+{
+  "item.ice_world.cinder_scale": "Molten Scale",
+  "item.ice_world.cinder_scale.info": "Hold flint and steel offhand. Touch the fire altar with the scale.",
+  "structure.ice_world.cinder_bastion": "Cinder Bastion",
+  "item.ice_world.bell_clapper": "Echo Clapper",
+  "item.ice_world.bell_clapper.info": "Chime the west, east and center plinths in that order.",
+  "structure.ice_world.bell_abbey": "Abbey of Bells",
+  "item.ice_world.thorn_bud": "Thorn Bud",
+  "item.ice_world.thorn_bud.info": "Offer a poppy offhand. Use the bud on the flower altar.",
+  "structure.ice_world.thorn_manor": "Thorn Manor",
+  "item.ice_world.prism_lens": "Refraction Lens",
+  "item.ice_world.prism_lens.info": "Stand on the amethyst three blocks south of the altar. Use the lens on it.",
+  "structure.ice_world.prism_nest": "Prism Nest",
+  "msg.ice_world.lab_way": "Use to travel, sneak to locate. Climb the lit east or west stairs, then head north.",
+  "msg.ice_world.lab_goal": "%s · stairs x=%s or %s, z=%s · upper altar %s / %s / %s",
+  "msg.ice_world.lab_order": "Wrong chord. Chime west, east, then center.",
+  "msg.ice_world.lab_note": "Echo %s / 3"
+}

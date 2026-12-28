@@ -1,0 +1,23 @@
+{
+  "hud.ice_world.rise": "Arrival",
+  "hud.ice_world.fall": "Last breath",
+  "hud.ice_world.unseal": "Ascension",
+  "hud.ice_world.night": "Eclipse",
+  "hud.ice_world.true": "Divine",
+  "hud.ice_world.veil": "Mortal",
+  "hud.ice_world.wings": "Unfurling · Invulnerable",
+  "hud.ice_world.ward": "Ice veil · Projectile immunity",
+  "hud.ice_world.blade": "Millennial Ice Sword",
+  "hud.ice_world.bow": "Crystal Bow",
+  "hud.ice_world.quake": "Quake",
+  "hud.ice_world.claw": "Sweep",
+  "hud.ice_world.boulder": "Boulder",
+  "hud.ice_world.arrival": "The moon gate opens",
+  "hud.ice_world.cocoon": "The frozen chrysalis",
+  "hud.ice_world.awaken": "Coronation of winter",
+  "hud.ice_world.fracture": "The firmament fractures",
+  "hud.ice_world.silence": "The long stillness",
+  "hud.ice_world.afterglow": "A new dawn over the ice",
+  "msg.ice_world.unique": "The goddess is already present. Use the mirror outside this sanctum to return to her.",
+  "msg.ice_world.outside_dome": "The veil blocks your strike. Fight within 42 blocks of the centre and 12 blocks of the floor."
+}

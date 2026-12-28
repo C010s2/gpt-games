@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "item": "ice_world:imperial_signet"
+    },
+    "title": {
+      "translate": "adv.ice_world.imperial_signet"
+    },
+    "description": {
+      "translate": "adv.ice_world.imperial_signet.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:imperial_signet"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "ice_world:journey/troll_tusk"
+}

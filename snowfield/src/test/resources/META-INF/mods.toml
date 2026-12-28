@@ -1,0 +1,7 @@
+modLoader="javafml"
+loaderVersion="[47,)"
+license="All rights reserved"
+[[mods]]
+modId="ice_check"
+version="1.0"
+displayName="Snowfield integration checks"

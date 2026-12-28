@@ -1,0 +1,38 @@
+{
+  "structures": [
+    {
+      "structure": "ice_world:tusk_keep",
+      "weight": 1
+    },
+    {
+      "structure": "ice_world:golden_court",
+      "weight": 1
+    },
+    {
+      "structure": "ice_world:sky_sanctum",
+      "weight": 1
+    },
+    {
+      "structure": "ice_world:cinder_bastion",
+      "weight": 1
+    },
+    {
+      "structure": "ice_world:bell_abbey",
+      "weight": 1
+    },
+    {
+      "structure": "ice_world:thorn_manor",
+      "weight": 1
+    },
+    {
+      "structure": "ice_world:prism_nest",
+      "weight": 1
+    }
+  ],
+  "placement": {
+    "type": "minecraft:random_spread",
+    "spacing": 29,
+    "separation": 16,
+    "salt": 3075916
+  }
+}

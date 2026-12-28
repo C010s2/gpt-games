@@ -1,0 +1,6 @@
+{
+  "message_id": "freeze",
+  "scaling": "never",
+  "effects": "freezing",
+  "exhaustion": 0.0
+}

@@ -1,0 +1,156 @@
+<!doctype html>
+<html lang="zh-CN">
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>雪原 · 探险图鉴 1.7.0</title>
+<style>
+:root{color-scheme:dark;--ocean:#081421;--ice:#95ebe3;--fog:#b2c7da;--line:#284059;--gold:#f8d39c}
+*{box-sizing:border-box}body{margin:0;color:#edf7ff;background:var(--ocean);font:16px/1.85 "Microsoft YaHei","PingFang SC",sans-serif}a{color:inherit;text-decoration:none}nav,main,header,footer{width:min(1230px,92%);margin:auto}nav,.menu,.controls,#filters,.track,.actions,h4,.animal,.blockgrid>div{display:flex;align-items:center}nav{justify-content:space-between;height:74px}.brand{font-size:18px;letter-spacing:3px;color:var(--ice);font-weight:700}.menu{gap:25px;font-size:14px;color:var(--fog)}.menu a:hover{color:white}header{--scene:url("@@HERO@@");background:linear-gradient(90deg,#071321,transparent),var(--scene) center right/77% auto no-repeat,#071321;box-shadow:0 0 0 1px var(--line);min-height:clamp(422px,40vw,532px);display:grid;align-items:center;padding:4% 5%}h1,h2,h3,h4,p,figure{margin:0}h1,h2,h3{font-family:"Songti SC","SimSun",serif;line-height:1.25}h1{font-size:clamp(64px,7vw,105px);letter-spacing:.11em;margin:11px 0 24px}header p{font-size:17px;max-width:385px;color:#e4effb}small,.num{font:600 13px/1.55 Consolas,"Microsoft YaHei",sans-serif;color:var(--gold);letter-spacing:1.6px}.actions{gap:16px;margin-top:30px}.go{padding:10px 21px;background:var(--ice);color:#0c2637;font-weight:bold;font-size:15px;border-radius:3px}.quiet{color:var(--fog);font-size:14px}.track{gap:24px;justify-content:flex-end;padding:18px 0;border-bottom:1px solid var(--line);color:var(--fog);font-size:14px}.track span:first-child{margin-right:auto}audio{height:34px;width:265px}h2{font-size:clamp(31px,3vw,42px);margin:70px 0 18px;scroll-margin-top:24px}h2 .num{color:var(--ice);font-size:18px;padding-right:18px}h3{font-size:32px;margin:10px 0 15px}h4{gap:9px;font-size:18px;margin:6px 0}p{color:var(--fog);max-width:900px}p b{color:white}main>p{margin-bottom:15px}.start,.palace,.wear{display:grid;grid-template-columns:1.28fr 1fr;gap:4%;align-items:center;padding:35px 0;border-bottom:1px solid var(--line)}.start{padding-top:8px}.start p+p,.wear p+p{margin-top:10px}.photo{width:100%;display:block;cursor:zoom-in}.gallery{align-self:center}.gallery figure+figure{display:none}.gallery figure{background:#13293d;aspect-ratio:16/9}.controls,#filters{gap:6px;flex-wrap:wrap;margin:13px 0}button,input{background:#132639;border:1px solid #2a425a;color:var(--fog);padding:9px 15px;font-size:14px;font-family:inherit;border-radius:4px}button{cursor:pointer}button:hover,button:focus-visible{border-color:var(--ice);color:white}button.on{background:var(--ice);color:#102b38;border-color:var(--ice);font-weight:700}.loot{margin:12px 0 17px;font-size:14px}.loot b{font-weight:500;color:var(--gold);margin-right:15px}article{background:#102339;display:grid;grid-template-columns:132px 1fr;gap:18px;padding:20px;border:1px solid var(--line);align-items:center;border-radius:6px}article p{font-size:14px;line-height:1.65}article p+p{color:#7dd4d5;font-size:13px;margin-top:5px}article small{letter-spacing:1px;font-size:12px}.recipe{display:grid;grid-template-columns:repeat(3,42px);gap:3px}.slot{width:42px;height:42px;display:grid;place-items:center;background:#1d3850;box-shadow:inset 0 2px #0c1c30;color:#eff7ff;text-align:center;font-size:12px;line-height:1.32}.slot.base{background:#26435b;padding:2px}.slot img{width:32px;height:32px;object-fit:cover;object-position:top;image-rendering:pixelated}h4 .slot{background:none;box-shadow:none;width:33px;height:33px}.plates{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin:25px 0 18px}.plates .photo{aspect-ratio:1.15;object-fit:cover;object-position:top}.plates figcaption{text-align:center;color:var(--ice);font-size:14px;padding:8px 2px}.animals,#recipes{display:grid;grid-template-columns:1fr 1fr;column-gap:30px}.animal{font-size:14px;gap:15px;min-height:42px;border-bottom:1px solid var(--line)}.animal b{min-width:80px}.animal span{color:var(--fog)}.animal em{font-size:12px;margin-left:auto;color:var(--gold);font-style:normal}#filters{margin:26px 0 19px}#filters input{margin-left:auto;width:255px;padding:10px 14px}#recipes{gap:14px}.blockgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;padding:12px 0}.blockgrid>div{gap:12px;font-size:14px;color:var(--fog)}footer{margin-top:65px;border-top:1px solid var(--line);padding:26px 0 55px;color:var(--fog);font-size:13px}footer a{float:right;color:var(--ice)}dialog{background:transparent;padding:0;border:0;max-width:98vw;max-height:96vh}dialog::backdrop{background:#000d}dialog img{max-width:96vw;display:block;cursor:zoom-out}dialog button{position:fixed;right:20px;top:20px;background:#071321}article[hidden]{display:none}
+@media(max-width:990px){header{background-size:auto,auto 100%;background-position:center,35% center}.start,.palace,.wear{gap:22px;grid-template-columns:1fr}.animals,#recipes{grid-template-columns:1fr}.track span:first-child{display:none}.track{justify-content:space-between}.palace .gallery{grid-row:2}.menu{gap:15px}.plates{gap:8px}.plates figcaption{font-size:12px}}
+@media(max-width:650px){header{background-size:cover,auto 100%;background-position:center,56% center;box-shadow:inset 0 0 0 500px #06142948;padding:24px}.brand{font-size:14px;letter-spacing:1px}.menu{gap:11px;font-size:13px}header p{font-size:15px}.track{flex-wrap:wrap;gap:5px}.track audio{width:100%}#filters input{margin-left:0;width:100%}h2{margin-top:44px}h3{font-size:28px}article{padding:13px;gap:10px;grid-template-columns:116px 1fr}.slot{width:36px;height:36px;font-size:11px}.slot img{width:28px;height:28px}.recipe{grid-template-columns:repeat(3,36px)}h4{font-size:16px;gap:4px}article p{font-size:12px}.animal{gap:5px;font-size:13px}.animal em{max-width:90px}.animal b{min-width:68px}.plates{grid-template-columns:1fr 1fr}.plates figure:first-child{grid-column:1/-1}.plates .photo{aspect-ratio:auto}}
+header{background-image:linear-gradient(90deg,#071321 23%,#071321a8 40%,transparent 67%),var(--scene)}
+@media(max-width:650px){#filters button{padding:9px 0;flex:1}#filters input{flex-basis:100%}.slot.base{font-size:10px;padding:1px}article p{text-wrap:pretty}}
+details{border-block:1px solid var(--line);padding:10px 0;margin:0 0 15px;font-size:14px}details p{margin:10px 0}
+summary{cursor:pointer;color:var(--gold)}summary:hover{color:white}
+.rite{border-left:2px solid var(--ice);background:#102339;padding:11px 15px;margin:0 0 14px;color:#c6e8f3;font-size:15px}
+.rite b{display:block;color:var(--ice);letter-spacing:1px}
+.sets{display:grid;grid-template-columns:repeat(auto-fit,minmax(206px,1fr));gap:9px;margin:20px 0 27px}
+.sets>div,.techniques figcaption{display:flex;align-items:center;background:#102339;border:1px solid var(--line);padding:10px;gap:10px;font-size:14px;color:var(--fog)}
+.sets .slot,.techniques .slot{flex:none}
+.techniques{max-width:960px;margin:auto}.techniques figure{aspect-ratio:auto}
+.techniques figcaption b{flex:none;color:white}.techniques .controls{justify-content:center}
+#field{display:flex;gap:7px;flex-wrap:wrap;align-items:center;margin:22px 0 11px}
+#field select,#field input,#score{font-size:14px;color:#d3e2ef;background:#132639;border:1px solid #2a425a;border-radius:4px;padding:10px 12px;font-family:inherit}
+.track label{display:flex;align-items:center;gap:12px}#score{cursor:pointer;padding:7px 12px;color:var(--ice)}
+#score:hover,#score:focus-visible{border-color:var(--ice)}
+#field output{color:var(--ice);font-size:14px;margin-left:auto}
+.animal{padding:9px 0;min-height:64px;gap:14px}.animal b{color:var(--ice)}
+.animal small{display:block;font-size:11px;letter-spacing:2px;color:inherit;font-weight:400}
+.animal[data-cat="敌对"] b{color:#ffb8a6}.animal[data-cat="中立"] b{color:#b7baff}
+.animal em{min-width:84px;max-width:112px;text-align:right}
+.animal[hidden]{display:none}.plates .photo{object-fit:contain;background:#0c1d2e;aspect-ratio:16/10;object-position:center}
+.palace>*{min-width:0}
+@media(max-width:650px){
+ .plates figure:first-child{grid-column:auto}.plates figure:nth-child(3):last-child{grid-column:1/-1}
+ #field button{flex:1;padding:8px 1px}#field select{flex:1}#field input{width:100%;order:3}
+ #field output{width:100%;order:4}.animal{gap:8px}.animal b{min-width:67px}.animal em{min-width:54px;max-width:78px}
+ .sets{grid-template-columns:1fr}.techniques figcaption{flex-wrap:wrap}.techniques figcaption span{width:100%}
+ .controls button{padding:8px 10px}.actions{flex-wrap:wrap}
+}
+/* The frame and full-health strip are two regions of the in-game 640 x 128 atlas. */
+.crest{position:relative;width:min(100%,440px);aspect-ratio:640/84;margin:0 auto 16px;background:var(--atlas) left top/100% auto no-repeat;image-rendering:pixelated;text-align:center}
+.crest:before{content:"";position:absolute;inset:47.619% 0 auto;height:19.048%;background:var(--atlas) 0 78.57143%/100% auto no-repeat}
+.crest b{position:absolute;top:8%;left:32%;width:36%;background:#090d21e6;font-size:clamp(11px,2.6vw,14px);line-height:1.2;letter-spacing:1px}
+#divine{padding:34px 0 12px;scroll-margin-top:12px}.samples,.moves{display:grid;grid-template-columns:repeat(3,1fr);gap:14px;margin:19px 0}
+.samples figcaption{margin-top:5px;color:var(--ice);font-size:14px}.moves{grid-template-columns:repeat(2,1fr)}
+.spell{border-left:2px solid var(--ice);padding:5px 14px}.spell b,.maze span{color:var(--ice)}.spell p{margin:3px 0}
+.night .spell{border-color:#ff9aca}.night .spell b{color:#ff9aca}
+.approach,#divine>p{margin:0 0 14px}.hazard{margin-top:10px;font-size:15px}.hazard b{color:#ffbc98}
+#divine .lore{font:18px/1.9 "Songti SC","SimSun",serif;color:var(--gold);border-left:2px solid var(--gold);padding-left:16px;margin:18px 0}
+.featured{gap:24px}.featured .spell{padding:0;border:0;min-width:0}
+.featured .photo{aspect-ratio:16/9;object-fit:contain;background:#0d1d31;margin-bottom:9px}
+.featured b{font-size:18px;letter-spacing:1px}.featured p{font-size:15px}
+.prize{margin:16px 0 20px}.prize h4{font-size:16px}.prize p{font-size:14px}
+.maze svg{width:100%;display:block;background:#0d1d31}.maze figcaption{padding:10px 0}
+.maze b{color:#ffcf69;font-weight:400}.maze em{color:#ff778b;font-style:normal}
+@media(max-width:990px){.folio{grid-row:2}}
+@media(max-width:650px){
+ nav{height:auto;flex-wrap:wrap;gap:7px;padding:14px 0}.menu{width:100%;gap:4px;justify-content:space-between}
+ .track label{width:100%;justify-content:space-between;margin-bottom:5px}#score{width:66%}
+ .moves{grid-template-columns:1fr}.samples{gap:8px}.samples figcaption{font-size:12px}
+}
+</style>
+<nav id="top"><a class="brand" href="#top">❄ 雪原图鉴</a><div class="menu"><a href="#route">启程</a><a href="#halls">宫殿</a><a href="#divine">神格</a><a href="#maze">迷宫</a><a href="#animals">生物</a><a href="#gear">装备</a><a href="#craft">配方</a></div></nav>
+<header><div><small>SNOWFIELD &nbsp; / &nbsp; 1.7.0</small><h1>雪原</h1><p>三座宫殿，四座迷宫，七位首领。<br>穿过金顶王宫，去云端见证真神觉醒。</p><div class="actions"><a class="go" href="#route">制作第一枚罗盘 ↓</a><a href="#craft">查看配方 ↗</a></div></div></header>
+<main>
+<div class="track"><span>Java 1.20.1　 / 　Forge 47.4.10　 / 　模组 1.7.0</span>
+<label for="score">雪原配乐<select id="score"><option value="polar">极夜微光 · 探索</option>@@RECORDINGS@@</select></label>
+<audio controls preload="metadata" aria-label="播放雪原配乐" src="@@AUDIO@@"></audio></div>
+<h2 id="route"><span class="num">01</span>指南针指向北方</h2>
+<div class="start"><div><p>把模组 JAR 放进 Forge 实例的 <b>mods</b> 文件夹。开启生成结构，选择非和平难度。旧存档请先备份，去尚未生成的区块寻找宫殿。</p><p>在主世界手持罗盘右键进入雪原，3 秒后可再次使用返回原处。带上石镐、骨头、金锭和纸。到棱晶谷敲下晶簇顶端的<b>星辉冰晶</b>，或挖掘 Y=4 至 97 的星辉冰矿。沿路采 4 朵极光花，留给最后一面镜子。</p></div>@@COMPASS@@</div>
+<h2 id="halls"><span class="num">02</span>雪线上的三座宫殿</h2>
+<p>在雪原中，手持对应宫殿的信物潜行右键可查看宫门坐标，直接右键可抵达外庭。进入领地后，用信物右键空气，沿星尘向北走约 <b>122 格</b> 到达内殿。首领会在内殿更深处现身，距入口约 151 格。</p>
+<p>七位首领各有专属血条和战斗配乐。三座宫殿各有 <b>20 名守卫和 16 个宝箱</b>。前后两进侧厅的底层共有 8 箱，其他宝箱分散在上层和暗门后。点开各宫的「宝箱路线与暗门机关」可查看解法。</p>
+<p>召唤成功才会消耗一件信物，复战时需要重新完成仪式。召唤受阻时，先等战场区块载入，清除场内搭建物，并让开首领的出生点。旧区块中的宫殿不会自动扩建。</p>
+<p>巨魔与四位迷宫领主留下的方块会保留到下一场战斗。带上剪刀收集蜘蛛网，用镐清理石柱与岩浆块。关闭生物破坏规则（mobGriefing）后，首领不会再放置新方块。</p>
+@@BOSSES@@
+@@DIVINE@@
+<div class="wear">@@BOW@@<div><small>金顶王宫　/　首领战利品</small><h3>冰晶弓</h3><p>拉弓时法阵凝聚，松弦后箭矢留下螺旋光轨。满弦时，落点会引爆半径 3.5 格的星晶霜环，震伤并冰缚视线内的周围敌怪。保留原本的箭种与弓附魔。</p></div></div>
+<h2 id="maze"><span class="num">03</span>四把钥匙，四座双层迷宫</h2>
+<p>从地下裂谷到云上断岛，四座迷宫可以任选顺序挑战。在雪原手持钥匙右键前往外门，潜行右键查看方位。入内后，手持钥匙右键空气查看楼梯与祭台坐标。找东侧或西侧的亮阶登上二层，穿过北侧出口前往各自的祭台。新地貌只会出现在新生成的区域。</p>
+<p>每层有 <b>10 名守卫和 8 个宝箱</b>。迷路时可展开实拍图下方的路线图。祭台召唤成功会消耗一把钥匙。领主半血后，招式间隔从 33 刻缩到 21 刻，伤害提高 1 点。手持战利品右键发动技能，同一种战利品共享冷却。</p>
+@@LABYRINTH@@
+<h2 id="animals"><span class="num">04</span>@@SPECIES@@ 种雪原生物</h2>
+<p>友好生物可以投喂，中立生物遇袭时会反击，敌对生物会主动进攻。每行右侧列出该物种生成权重最高的群系，筛选群系时会显示该地可能遇到的全部物种。</p>
+<div class="plates">@@GALLERY@@</div>
+<div id="field"><button class="on">全部</button><button>友好</button><button>中立</button><button>敌对</button>
+<select aria-label="筛选群系"><option value="">所有群系</option>@@HABITATS@@</select>
+<input type="search" placeholder="搜索生物、食物、招式或 ID" aria-label="搜索生物、食物、招式或 ID">
+<output aria-live="polite"></output></div>
+<div class="animals">@@BESTIARY@@</div><p id="missing" hidden>没有符合条件的生物。试试其他阵营、群系或关键词。</p>
+<h2 id="gear"><span class="num">05</span>五套护甲，十八件武器</h2>
+<div class="wear">@@ARMOR@@<div><h3>宫殿工坊</h3>
+<p>拾取星辉冰晶后查看配方书，拿到材料即可解锁对应的装备配方。合成整套护甲共需 24 份同系列材料，穿齐四件触发套装效果。用铁砧和同系列材料可以修理装备。</p>
+<p><b>赤烬</b>套装会升起金红色的火羽，<b>月影</b>套装则有两颗星辰环绕。切到第三人称视角就能看见。</p>
+<p>帝王掉落<b>千年冰剑</b>和<b>冰晶弓</b>。剑击附加 3 秒霜蚀，右键释放 7 格扇形冰棱，造成 4 秒霜蚀。其余十六件武器可在工作台合成。</p>
+<p>右键使用冰雪之神掉落的<b>凛冬之心</b>，解除冰缚、霜蚀、缓慢和冻结，获得再生 II 与抗性提升 II，冷却 45 秒。</p></div></div>
+<div class="sets">@@SETS@@</div>
+@@TECHNIQUES@@
+<h2 id="craft"><span class="num">06</span>配方手册</h2>
+<p>共 @@COUNTER@@ 条配方。把鼠标移到材料图标上可查看名称。无序合成可任意摆放。</p>
+<div id="filters"><button class="on">全部</button><button>启程</button><button>材料</button><button>武器</button><button>盔甲</button><button>建筑</button><input type="search" placeholder="搜索物品、材料或英文 ID" aria-label="搜索物品、材料或英文 ID"></div>
+<div id="recipes">@@RECIPES@@</div><p id="empty" hidden>当前分类下没有匹配配方，请更换关键词或选择全部。</p>
+<h2><span class="num">07</span>@@NUMBLOCKS@@ 种雪原方块</h2><div class="blockgrid">@@BLOCKS@@</div>
+</main>
+<footer><a href="#top">返回顶部 ↑</a>雪原　/　ICE WORLD　·　宫殿和装备为游戏实拍，生物图板含模型渲染图。拍摄时固定了视角与首领位置。</footer>
+<dialog><img alt="放大预览"><button>关闭 ×</button></dialog>
+<script>
+const score=document.querySelector('#score'),player=document.querySelector('.track audio')
+const polar=player.getAttribute('src')
+score.selectedIndex=0
+score.onchange=()=>{
+ const resume=!player.paused
+ player.src=score.selectedOptions[0].dataset.src||polar
+ if(resume)player.play().catch(()=>{})
+}
+document.querySelectorAll('.gallery').forEach(g=>{
+ const list=g.querySelectorAll('figure'),buttons=g.querySelectorAll('button');
+ buttons.forEach((b,i)=>b.onclick=()=>{list.forEach((v,n)=>v.style.display=i===n?'block':'none');buttons.forEach((v,n)=>v.classList.toggle('on',n===i))})
+})
+const modal=document.querySelector('dialog'),big=modal.querySelector('img')
+document.querySelectorAll('.photo').forEach(pic=>{
+ pic.onclick=()=>{big.src=pic.src;big.alt=pic.alt;modal.showModal();modal.scrollTop=0}
+ pic.onkeydown=e=>{if(e.key==='Enter')pic.click()}
+})
+modal.onclick=()=>modal.close()
+const field=document.querySelector('#field'),keyword=field.querySelector('input'),habitat=field.querySelector('select')
+const creatures=[...document.querySelectorAll('.animal')]
+function filterAnimals(){
+ const group=field.querySelector('.on').textContent,query=keyword.value.trim().toLowerCase()
+ let seen=0
+ for(const row of creatures){
+   const livesHere=!habitat.value||row.dataset.habitat.split(',').includes(habitat.value)
+   const matches=(row.textContent+row.dataset.key).toLowerCase().includes(query)
+   row.hidden=!(livesHere&&matches&&(group==='全部'||row.dataset.cat===group))
+   if(!row.hidden)seen++
+ }
+ field.querySelector('output').textContent=seen+' / '+creatures.length+' 种'
+ document.querySelector('#missing').hidden=seen>0
+}
+keyword.oninput=habitat.onchange=filterAnimals
+field.querySelectorAll('button').forEach(b=>b.onclick=()=>{
+ field.querySelector('.on').classList.remove('on')
+ b.classList.add('on')
+ filterAnimals()
+})
+filterAnimals()
+const filters=document.querySelector('#filters'),search=filters.querySelector('input'),cards=[...document.querySelectorAll('#recipes article')]
+function refresh(){
+ const group=filters.querySelector('.on').textContent,query=search.value.trim().toLowerCase()
+ for(const card of cards)card.hidden=(group!=='全部'&&group!==card.dataset.cat)||!(card.textContent+card.dataset.key).toLowerCase().includes(query)
+ document.querySelector('#empty').hidden=cards.some(c=>!c.hidden)
+}
+search.oninput=refresh
+filters.querySelectorAll('button').forEach(b=>b.onclick=()=>{filters.querySelector('.on').classList.remove('on');b.classList.add('on');refresh()})
+</script>
+</html>

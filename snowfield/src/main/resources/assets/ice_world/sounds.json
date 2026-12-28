@@ -1,0 +1,89 @@
+{
+  "music.polar_light": {
+    "sounds": [
+      {
+        "name": "ice_world:music/polar_light",
+        "stream": true
+      }
+    ]
+  },
+  "music.roam": {
+    "sounds": [
+      {
+        "name": "ice_world:music/roam",
+        "stream": true
+      }
+    ]
+  },
+  "music.hall": {
+    "sounds": [
+      {
+        "name": "ice_world:music/hall",
+        "stream": true
+      }
+    ]
+  },
+  "music.duel": {
+    "sounds": [
+      {
+        "name": "ice_world:music/duel",
+        "stream": true
+      }
+    ]
+  },
+  "music.crown": {
+    "sounds": [
+      {
+        "name": "ice_world:music/crown",
+        "stream": true
+      }
+    ]
+  },
+  "music.wyrm": {
+    "sounds": [
+      {
+        "name": "ice_world:music/wyrm",
+        "stream": true
+      }
+    ]
+  },
+  "music.knell": {
+    "sounds": [
+      {
+        "name": "ice_world:music/knell",
+        "stream": true
+      }
+    ]
+  },
+  "music.rose": {
+    "sounds": [
+      {
+        "name": "ice_world:music/rose",
+        "stream": true
+      }
+    ]
+  },
+  "music.silk": {
+    "sounds": [
+      {
+        "name": "ice_world:music/silk",
+        "stream": true
+      }
+    ]
+  },
+  "music.scepter": {
+    "sounds": [
+      {
+        "name": "ice_world:music/scepter",
+        "stream": true
+      }
+    ]
+  },
+  "weather.gale": {
+    "sounds": [
+      {
+        "name": "ice_world:weather/gale"
+      }
+    ]
+  }
+}

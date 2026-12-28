@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:sunsteel_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:sunsteel_helmet",
+      "ice_world:sunsteel_chestplate",
+      "ice_world:sunsteel_leggings",
+      "ice_world:sunsteel_boots",
+      "ice_world:dawn_saber",
+      "ice_world:corona_staff"
+    ]
+  }
+}

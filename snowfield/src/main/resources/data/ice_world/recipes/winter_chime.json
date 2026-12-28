@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " X ",
+    "XLX",
+    " F "
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "L": {
+      "item": "ice_world:dawn_lantern"
+    },
+    "X": {
+      "item": "ice_world:lunar_prism"
+    }
+  },
+  "result": {
+    "item": "ice_world:winter_chime"
+  }
+}

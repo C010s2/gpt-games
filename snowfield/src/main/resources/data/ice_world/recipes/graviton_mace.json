@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XXX",
+    "XPX",
+    " P "
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:rime_planks"
+    },
+    "X": {
+      "item": "ice_world:lunar_prism"
+    }
+  },
+  "result": {
+    "item": "ice_world:graviton_mace"
+  }
+}

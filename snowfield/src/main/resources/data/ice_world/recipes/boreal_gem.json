@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:diamond"
+    },
+    {
+      "item": "ice_world:star_ice"
+    },
+    {
+      "item": "minecraft:amethyst_shard"
+    },
+    {
+      "item": "ice_world:aurora_bloom"
+    }
+  ],
+  "result": {
+    "item": "ice_world:boreal_gem",
+    "count": 2
+  }
+}

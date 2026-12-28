@@ -1,0 +1,14 @@
+{
+  "entity.ice_world.rime_stag": "Rime Stag",
+  "item.ice_world.rime_stag_spawn_egg": "Rime Stag Spawn Egg",
+  "entity.ice_world.amber_marmot": "Amber Marmot",
+  "item.ice_world.amber_marmot_spawn_egg": "Amber Marmot Spawn Egg",
+  "entity.ice_world.lantern_owl": "Lantern Owl",
+  "item.ice_world.lantern_owl_spawn_egg": "Lantern Owl Spawn Egg",
+  "entity.ice_world.glacier_yak": "Glacier Yak",
+  "item.ice_world.glacier_yak_spawn_egg": "Glacier Yak Spawn Egg",
+  "entity.ice_world.shard_hound": "Shard Hound",
+  "item.ice_world.shard_hound_spawn_egg": "Shard Hound Spawn Egg",
+  "entity.ice_world.drift_wraith": "Drift Wraith",
+  "item.ice_world.drift_wraith_spawn_egg": "Drift Wraith Spawn Egg"
+}

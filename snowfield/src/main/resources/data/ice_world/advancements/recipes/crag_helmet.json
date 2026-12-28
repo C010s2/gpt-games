@@ -1,0 +1,26 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:crag_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:crag_helmet",
+      "ice_world:crag_chestplate",
+      "ice_world:crag_leggings",
+      "ice_world:crag_boots",
+      "ice_world:seismic_maul",
+      "ice_world:rime_cleaver"
+    ]
+  }
+}

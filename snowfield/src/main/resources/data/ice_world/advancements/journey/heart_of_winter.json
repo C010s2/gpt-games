@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "item": "ice_world:heart_of_winter"
+    },
+    "title": {
+      "translate": "adv.ice_world.heart_of_winter"
+    },
+    "description": {
+      "translate": "adv.ice_world.heart_of_winter.desc"
+    },
+    "frame": "challenge"
+  },
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:heart_of_winter"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "ice_world:journey/imperial_signet"
+}

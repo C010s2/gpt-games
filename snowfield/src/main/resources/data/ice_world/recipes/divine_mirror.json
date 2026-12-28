@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "ASA",
+    "SRS",
+    "ASA"
+  ],
+  "key": {
+    "A": {
+      "item": "ice_world:aurora_bloom"
+    },
+    "S": {
+      "item": "ice_world:star_ice"
+    },
+    "R": {
+      "item": "ice_world:imperial_signet"
+    }
+  },
+  "result": {
+    "item": "ice_world:divine_mirror"
+  }
+}

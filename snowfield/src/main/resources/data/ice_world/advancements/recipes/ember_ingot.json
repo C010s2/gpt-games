@@ -1,0 +1,25 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:star_ice"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:ember_ingot",
+      "ice_world:lunar_prism",
+      "ice_world:crag_ingot",
+      "ice_world:sunsteel_ingot",
+      "ice_world:boreal_gem"
+    ]
+  }
+}

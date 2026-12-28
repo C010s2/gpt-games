@@ -1,0 +1,29 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:lunar_prism"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:lunar_helmet",
+      "ice_world:lunar_chestplate",
+      "ice_world:lunar_leggings",
+      "ice_world:lunar_boots",
+      "ice_world:moon_scythe",
+      "ice_world:graviton_mace",
+      "ice_world:eclipse_dagger",
+      "ice_world:winter_chime",
+      "ice_world:arc_wand"
+    ]
+  }
+}

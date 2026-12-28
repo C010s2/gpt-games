@@ -1,0 +1,18 @@
+{
+  "item.ice_world.cinder_scale": "熔心龙鳞",
+  "item.ice_world.cinder_scale.info": "副手拿打火石，主手持龙鳞右键焰台",
+  "structure.ice_world.cinder_bastion": "熔脉龙堡",
+  "item.ice_world.bell_clapper": "回响钟槌",
+  "item.ice_world.bell_clapper.info": "持钟槌按西、东、中的顺序敲响三座钟台",
+  "structure.ice_world.bell_abbey": "沉钟修院",
+  "item.ice_world.thorn_bud": "荆棘花苞",
+  "item.ice_world.thorn_bud.info": "副手奉上一朵虞美人，主手持花苞右键花台",
+  "structure.ice_world.thorn_manor": "荆庭冬苑",
+  "item.ice_world.prism_lens": "折光透镜",
+  "item.ice_world.prism_lens.info": "站在棱镜台正南第三格紫水晶上，持透镜右键棱镜台",
+  "structure.ice_world.prism_nest": "镜丝迷巢",
+  "msg.ice_world.lab_way": "右键前往外门，潜行右键定位。找东西两端的亮阶登上二层，向北穿过迷宫。",
+  "msg.ice_world.lab_goal": "%s · 阶梯 x=%s 或 %s，z=%s · 二层祭台 %s / %s / %s",
+  "msg.ice_world.lab_order": "钟声错乱。依次敲响西台、东台、中央台。",
+  "msg.ice_world.lab_note": "回响 %s / 3"
+}

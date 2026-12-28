@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " BS",
+    "BS ",
+    "S  "
+  ],
+  "key": {
+    "S": {
+      "item": "ice_world:star_ice"
+    },
+    "B": {
+      "item": "minecraft:bone"
+    }
+  },
+  "result": {
+    "item": "ice_world:troll_horn"
+  }
+}

@@ -1,0 +1,21 @@
+{
+  "type": "ice_world:labyrinth",
+  "style": "cinder_bastion",
+  "biomes": [
+    "ice_world:snowfield",
+    "ice_world:rime_grove",
+    "ice_world:prism_valley"
+  ],
+  "step": "surface_structures",
+  "spawn_overrides": {
+    "monster": {
+      "bounding_box": "full",
+      "spawns": []
+    },
+    "creature": {
+      "bounding_box": "full",
+      "spawns": []
+    }
+  },
+  "terrain_adaptation": "none"
+}

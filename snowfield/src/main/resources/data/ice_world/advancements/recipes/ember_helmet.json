@@ -1,0 +1,29 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:ember_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:ember_helmet",
+      "ice_world:ember_chestplate",
+      "ice_world:ember_leggings",
+      "ice_world:ember_boots",
+      "ice_world:ember_rapier",
+      "ice_world:magma_axe",
+      "ice_world:solar_disc",
+      "ice_world:phoenix_rod",
+      "ice_world:flare_lance"
+    ]
+  }
+}

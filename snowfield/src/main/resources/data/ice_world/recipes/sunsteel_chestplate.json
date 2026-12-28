@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "X X",
+    "XXX",
+    "XXX"
+  ],
+  "key": {
+    "X": {
+      "item": "ice_world:sunsteel_ingot"
+    }
+  },
+  "result": {
+    "item": "ice_world:sunsteel_chestplate"
+  }
+}

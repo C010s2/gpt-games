@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "FXF",
+    " P ",
+    " P "
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "P": {
+      "item": "ice_world:rime_planks"
+    },
+    "X": {
+      "item": "ice_world:ember_ingot"
+    }
+  },
+  "result": {
+    "item": "ice_world:phoenix_rod"
+  }
+}
