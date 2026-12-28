@@ -1,0 +1,22 @@
+{
+  "block.ice_world.stripped_rime_log": "去皮雾凇松原木",
+  "block.ice_world.rime_wood": "雾凇松木",
+  "block.ice_world.stripped_rime_wood": "去皮雾凇松木",
+  "block.ice_world.rime_stairs": "雾凇松木楼梯",
+  "block.ice_world.rime_slab": "雾凇松木台阶",
+  "block.ice_world.rime_fence": "雾凇松木栅栏",
+  "block.ice_world.rime_fence_gate": "雾凇松木栅栏门",
+  "block.ice_world.rime_door": "雾凇松木门",
+  "block.ice_world.rime_trapdoor": "雾凇松木活板门",
+  "block.ice_world.rime_button": "雾凇松木按钮",
+  "block.ice_world.rime_pressure_plate": "雾凇松木压力板",
+  "block.ice_world.rime_seeds": "雾凇松幼芽",
+  "item.ice_world.rime_seeds": "雾凇松果",
+  "block.ice_world.aurora_seeds": "极光花幼芽",
+  "item.ice_world.aurora_seeds": "极光花种子",
+  "block.ice_world.hoarfrost_seeds": "白霜蕨幼芽",
+  "item.ice_world.hoarfrost_seeds": "白霜蕨孢子",
+  "block.ice_world.frostroot_seeds": "霜根植株",
+  "item.ice_world.frostroot_seeds": "霜根种子",
+  "item.ice_world.frostroot": "霜根"
+}

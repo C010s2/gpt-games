@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_musk_ox"
+  },
+  "result": "ice_world:cooked_musk_ox",
+  "experience": 0.35,
+  "cookingtime": 200
+}

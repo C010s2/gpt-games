@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ice_world:sunsteel_ingot"
+    }
+  },
+  "result": {
+    "item": "ice_world:sunsteel_block"
+  }
+}

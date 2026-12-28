@@ -1,0 +1,36 @@
+{
+  "variants": {
+    "facing=north,lit=false": {
+      "model": "ice_world:block/thawing_furnace",
+      "y": 0
+    },
+    "facing=east,lit=false": {
+      "model": "ice_world:block/thawing_furnace",
+      "y": 90
+    },
+    "facing=south,lit=false": {
+      "model": "ice_world:block/thawing_furnace",
+      "y": 180
+    },
+    "facing=west,lit=false": {
+      "model": "ice_world:block/thawing_furnace",
+      "y": 270
+    },
+    "facing=north,lit=true": {
+      "model": "ice_world:block/thawing_furnace_on",
+      "y": 0
+    },
+    "facing=east,lit=true": {
+      "model": "ice_world:block/thawing_furnace_on",
+      "y": 90
+    },
+    "facing=south,lit=true": {
+      "model": "ice_world:block/thawing_furnace_on",
+      "y": 180
+    },
+    "facing=west,lit=true": {
+      "model": "ice_world:block/thawing_furnace_on",
+      "y": 270
+    }
+  }
+}

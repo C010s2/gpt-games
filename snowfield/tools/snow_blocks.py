@@ -47,10 +47,10 @@ def write(path, obj):
     path.write_text(json.dumps(obj, ensure_ascii=False, indent=2) + "\n", encoding="utf-8")
 
 
-def png(name, frames):
+def png(name, frames, folder="block"):
     def chunk(tag, b):
         return struct.pack(">I", len(b)) + tag + b + struct.pack(">I", zlib.crc32(tag + b))
-    path = ASSETS / "textures/block" / (name + ".png")
+    path = ASSETS / "textures" / folder / (name + ".png")
     path.parent.mkdir(parents=True, exist_ok=True)
     header = struct.pack(">IIBBBBB", 16, 16 * len(frames), 8, 6, 0, 0, 0)
     stream = b"".join(b"\0" + b"".join(row) for frame in frames for row in frame)
@@ -279,7 +279,7 @@ def assets():
                         "axis=z": dict(model=path, x=90)}
         if name in plants:
             model = dict(parent="minecraft:block/cross", textures=dict(cross=path), render_type="minecraft:cutout")
-            held = dict(parent="minecraft:item/generated", textures=dict(layer0=path))
+            held = dict(loader="ice_world:pixel_item", parent="minecraft:item/generated", textures=dict(layer0=path))
         if name in ("rime_leaves", "aurora_glass"):
             model["render_type"] = "minecraft:cutout"
         write(ASSETS/"blockstates"/(name+".json"), dict(variants=variants))
@@ -305,12 +305,19 @@ def assets():
             entry = dict(type="minecraft:alternatives", children=[entry, drops])
         else:
             entry["conditions"] = [survives]
-        write(DATA/"loot_tables/blocks"/(name+".json"),
-              dict(type="minecraft:block", pools=[dict(rolls=1, entries=[entry])]))
+        pools = [dict(rolls=1, entries=[entry])]
+        if name == "rime_leaves":
+            # Cones drop independently of the occasional full sapling.
+            pools.append(dict(rolls=1, conditions=[
+                dict(condition="minecraft:inverted", term=entry["children"][0]["conditions"][0]),
+                survives, dict(condition="minecraft:table_bonus", enchantment="minecraft:fortune",
+                               chances=[0.035, 0.05, 0.065, 0.085])],
+                entries=[dict(type="minecraft:item", name=item("rime_seeds"))]))
+        write(DATA/"loot_tables/blocks"/(name+".json"), dict(type="minecraft:block", pools=pools))
 
     tag("blocks/mineable/shovel", ["windpack", "permafrost"])
     tag("blocks/mineable/pickaxe", [name for name in NAMES if not name.startswith("rime_")
-                                   and name not in ("windpack", "permafrost", *plants)])
+                                   and name not in ("windpack", "permafrost", *plants)] + ["thawing_furnace"])
     tag("blocks/needs_stone_tool", ["star_ice_ore"])
     tag("blocks/mineable/axe", ["rime_log", "rime_planks"])
     tag("blocks/mineable/hoe", ["rime_leaves"])
@@ -333,7 +340,7 @@ def recipes():
                           result=dict(count=n, item=item(name))))
 
     recipe("rime_planks", dict(type="minecraft:crafting_shapeless", category="building", group="planks",
-                               ingredients=[dict(item=item("rime_log"))], result=dict(count=4, item=item("rime_planks"))))
+                               ingredients=[dict(tag=item("rime_logs"))], result=dict(count=4, item=item("rime_planks"))))
     shaped("frost_bricks", 4, ["AA", "AA"], A=item("froststone"))
     shaped("night_bricks", 4, ["AA", "AA"], A=item("night_marble"))
     shaped("rune_pillar", 2, ["A", "A"], A=item("frost_bricks"))
@@ -351,7 +358,9 @@ def recipes():
 
 
 if __name__ == "__main__":
+    from flora import generate as nursery_and_wood
     generate()
     assets()
     recipes()
+    nursery_and_wood()
 

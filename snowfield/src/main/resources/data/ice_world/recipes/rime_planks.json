@@ -4,7 +4,7 @@
   "group": "planks",
   "ingredients": [
     {
-      "item": "ice_world:rime_log"
+      "tag": "ice_world:rime_logs"
     }
   ],
   "result": {

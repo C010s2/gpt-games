@@ -1,5 +1,6 @@
 package io.github.n1ming.iceworld.world;
 
+import io.github.n1ming.iceworld.flora.Flora;
 import net.minecraft.core.BlockPos;
 import net.minecraft.core.registries.Registries;
 import net.minecraft.resources.ResourceKey;
@@ -57,8 +58,7 @@ public final class SnowWorld {
     public static final RegistryObject<Block> DAWN_LANTERN = lit("dawn_lantern", Blocks.SEA_LANTERN, 15);
     public static final RegistryObject<Block> AURORA_GLASS = register("aurora_glass", () ->
             new GlassBlock(BlockBehaviour.Properties.copy(Blocks.GLASS).lightLevel(s -> 6)));
-    public static final RegistryObject<Block> RIME_LOG = register("rime_log", () ->
-            new RotatedPillarBlock(BlockBehaviour.Properties.copy(Blocks.SPRUCE_LOG)));
+    public static final RegistryObject<Block> RIME_LOG = register("rime_log", Flora::rimeLog);
     public static final RegistryObject<Block> RIME_PLANKS = block("rime_planks", Blocks.SPRUCE_PLANKS);
     public static final RegistryObject<Block> RIME_LEAVES = register("rime_leaves", () ->
             new LeavesBlock(BlockBehaviour.Properties.copy(Blocks.SPRUCE_LEAVES)));
@@ -107,12 +107,16 @@ public final class SnowWorld {
         }
     }
 
-    private static class SnowPlant extends BushBlock {
+    public static class SnowPlant extends BushBlock {
         private final VoxelShape shape;
 
         SnowPlant(int light, int height) {
-            super(BlockBehaviour.Properties.of().noCollission().instabreak().sound(SoundType.GRASS)
-                    .lightLevel(s -> light));
+            this(light, height, false);
+        }
+
+        protected SnowPlant(int light, int height, boolean grows) {
+            super((grows ? BlockBehaviour.Properties.of().randomTicks() : BlockBehaviour.Properties.of())
+                    .noCollission().instabreak().sound(SoundType.GRASS).lightLevel(s -> light));
             shape = Block.box(2, 0, 2, 14, height, 14);
         }
 
@@ -130,7 +134,15 @@ public final class SnowWorld {
 
     private static final class RimeSapling extends SnowPlant implements BonemealableBlock {
         RimeSapling() {
-            super(0, 14);
+            super(0, 14, true);
+        }
+
+        @Override
+        public void randomTick(BlockState state, ServerLevel world, BlockPos pos, RandomSource random) {
+            if (world.getMaxLocalRawBrightness(pos.above()) >= 9 && random.nextInt(7) == 0
+                    && world.isAreaLoaded(pos, 4)) {
+                SnowfieldFeature.growPine(world, pos, random);
+            }
         }
 
         @Override
@@ -145,7 +157,7 @@ public final class SnowWorld {
 
         @Override
         public void performBonemeal(ServerLevel world, RandomSource random, BlockPos pos, BlockState state) {
-            SnowfieldFeature.growPine(world, pos, random);
+            if (world.isAreaLoaded(pos, 4)) SnowfieldFeature.growPine(world, pos, random);
         }
     }
 }

@@ -1,0 +1,22 @@
+{
+  "block.ice_world.stripped_rime_log": "Stripped Rime Pine Log",
+  "block.ice_world.rime_wood": "Rime Pine Wood",
+  "block.ice_world.stripped_rime_wood": "Stripped Rime Pine Wood",
+  "block.ice_world.rime_stairs": "Rime Pine Stairs",
+  "block.ice_world.rime_slab": "Rime Pine Slab",
+  "block.ice_world.rime_fence": "Rime Pine Fence",
+  "block.ice_world.rime_fence_gate": "Rime Pine Fence Gate",
+  "block.ice_world.rime_door": "Rime Pine Door",
+  "block.ice_world.rime_trapdoor": "Rime Pine Trapdoor",
+  "block.ice_world.rime_button": "Rime Pine Button",
+  "block.ice_world.rime_pressure_plate": "Rime Pine Pressure Plate",
+  "block.ice_world.rime_seeds": "Rime Pine Sprout",
+  "item.ice_world.rime_seeds": "Rime Pine Cone",
+  "block.ice_world.aurora_seeds": "Aurora Bloom Sprout",
+  "item.ice_world.aurora_seeds": "Aurora Bloom Seeds",
+  "block.ice_world.hoarfrost_seeds": "Hoarfrost Fern Sprout",
+  "item.ice_world.hoarfrost_seeds": "Hoarfrost Fern Spores",
+  "block.ice_world.frostroot_seeds": "Frostroot Plant",
+  "item.ice_world.frostroot_seeds": "Frostroot Seeds",
+  "item.ice_world.frostroot": "Frostroot"
+}

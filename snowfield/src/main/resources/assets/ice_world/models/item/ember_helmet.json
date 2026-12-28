@@ -1,4 +1,5 @@
 {
+  "loader": "ice_world:pixel_item",
   "parent": "minecraft:item/generated",
   "textures": {
     "layer0": "ice_world:item/ember_helmet"

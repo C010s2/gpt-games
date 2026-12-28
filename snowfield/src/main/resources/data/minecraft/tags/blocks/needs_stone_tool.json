@@ -1,6 +1,12 @@
 {
   "replace": false,
   "values": [
-    "ice_world:star_ice_ore"
+    "ice_world:star_ice_ore",
+    "ice_world:crag_ore",
+    "ice_world:deepslate_crag_ore",
+    "ice_world:crag_block",
+    "ice_world:raw_crag_block",
+    "ice_world:deepslate_star_ice_ore",
+    "ice_world:star_ice_block"
   ]
 }

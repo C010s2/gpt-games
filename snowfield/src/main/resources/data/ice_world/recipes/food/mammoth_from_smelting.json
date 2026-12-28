@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_mammoth"
+  },
+  "result": "ice_world:cooked_mammoth",
+  "experience": 0.35,
+  "cookingtime": 200
+}

@@ -1,4 +1,37 @@
 {
+  "inlay": [
+    [
+      10,
+      3,
+      2
+    ],
+    [
+      8,
+      4,
+      2
+    ],
+    [
+      9,
+      4,
+      2
+    ],
+    [
+      7,
+      5,
+      2
+    ],
+    [
+      8,
+      5,
+      3
+    ],
+    [
+      8,
+      6,
+      2
+    ]
+  ],
+  "loader": "ice_world:pixel_item",
   "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "ice_world:item/magma_axe"

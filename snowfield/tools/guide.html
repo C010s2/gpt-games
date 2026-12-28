@@ -2,7 +2,7 @@
 <html lang="zh-CN">
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>雪原 · 探险图鉴 1.7.0</title>
+<title>雪原 · 探险图鉴 1.8.0</title>
 <style>
 :root{color-scheme:dark;--ocean:#081421;--ice:#95ebe3;--fog:#b2c7da;--line:#284059;--gold:#f8d39c}
 *{box-sizing:border-box}body{margin:0;color:#edf7ff;background:var(--ocean);font:16px/1.85 "Microsoft YaHei","PingFang SC",sans-serif}a{color:inherit;text-decoration:none}nav,main,header,footer{width:min(1230px,92%);margin:auto}nav,.menu,.controls,#filters,.track,.actions,h4,.animal,.blockgrid>div{display:flex;align-items:center}nav{justify-content:space-between;height:74px}.brand{font-size:18px;letter-spacing:3px;color:var(--ice);font-weight:700}.menu{gap:25px;font-size:14px;color:var(--fog)}.menu a:hover{color:white}header{--scene:url("@@HERO@@");background:linear-gradient(90deg,#071321,transparent),var(--scene) center right/77% auto no-repeat,#071321;box-shadow:0 0 0 1px var(--line);min-height:clamp(422px,40vw,532px);display:grid;align-items:center;padding:4% 5%}h1,h2,h3,h4,p,figure{margin:0}h1,h2,h3{font-family:"Songti SC","SimSun",serif;line-height:1.25}h1{font-size:clamp(64px,7vw,105px);letter-spacing:.11em;margin:11px 0 24px}header p{font-size:17px;max-width:385px;color:#e4effb}small,.num{font:600 13px/1.55 Consolas,"Microsoft YaHei",sans-serif;color:var(--gold);letter-spacing:1.6px}.actions{gap:16px;margin-top:30px}.go{padding:10px 21px;background:var(--ice);color:#0c2637;font-weight:bold;font-size:15px;border-radius:3px}.quiet{color:var(--fog);font-size:14px}.track{gap:24px;justify-content:flex-end;padding:18px 0;border-bottom:1px solid var(--line);color:var(--fog);font-size:14px}.track span:first-child{margin-right:auto}audio{height:34px;width:265px}h2{font-size:clamp(31px,3vw,42px);margin:70px 0 18px;scroll-margin-top:24px}h2 .num{color:var(--ice);font-size:18px;padding-right:18px}h3{font-size:32px;margin:10px 0 15px}h4{gap:9px;font-size:18px;margin:6px 0}p{color:var(--fog);max-width:900px}p b{color:white}main>p{margin-bottom:15px}.start,.palace,.wear{display:grid;grid-template-columns:1.28fr 1fr;gap:4%;align-items:center;padding:35px 0;border-bottom:1px solid var(--line)}.start{padding-top:8px}.start p+p,.wear p+p{margin-top:10px}.photo{width:100%;display:block;cursor:zoom-in}.gallery{align-self:center}.gallery figure+figure{display:none}.gallery figure{background:#13293d;aspect-ratio:16/9}.controls,#filters{gap:6px;flex-wrap:wrap;margin:13px 0}button,input{background:#132639;border:1px solid #2a425a;color:var(--fog);padding:9px 15px;font-size:14px;font-family:inherit;border-radius:4px}button{cursor:pointer}button:hover,button:focus-visible{border-color:var(--ice);color:white}button.on{background:var(--ice);color:#102b38;border-color:var(--ice);font-weight:700}.loot{margin:12px 0 17px;font-size:14px}.loot b{font-weight:500;color:var(--gold);margin-right:15px}article{background:#102339;display:grid;grid-template-columns:132px 1fr;gap:18px;padding:20px;border:1px solid var(--line);align-items:center;border-radius:6px}article p{font-size:14px;line-height:1.65}article p+p{color:#7dd4d5;font-size:13px;margin-top:5px}article small{letter-spacing:1px;font-size:12px}.recipe{display:grid;grid-template-columns:repeat(3,42px);gap:3px}.slot{width:42px;height:42px;display:grid;place-items:center;background:#1d3850;box-shadow:inset 0 2px #0c1c30;color:#eff7ff;text-align:center;font-size:12px;line-height:1.32}.slot.base{background:#26435b;padding:2px}.slot img{width:32px;height:32px;object-fit:cover;object-position:top;image-rendering:pixelated}h4 .slot{background:none;box-shadow:none;width:33px;height:33px}.plates{display:grid;grid-template-columns:repeat(3,1fr);gap:17px;margin:25px 0 18px}.plates .photo{aspect-ratio:1.15;object-fit:cover;object-position:top}.plates figcaption{text-align:center;color:var(--ice);font-size:14px;padding:8px 2px}.animals,#recipes{display:grid;grid-template-columns:1fr 1fr;column-gap:30px}.animal{font-size:14px;gap:15px;min-height:42px;border-bottom:1px solid var(--line)}.animal b{min-width:80px}.animal span{color:var(--fog)}.animal em{font-size:12px;margin-left:auto;color:var(--gold);font-style:normal}#filters{margin:26px 0 19px}#filters input{margin-left:auto;width:255px;padding:10px 14px}#recipes{gap:14px}.blockgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(155px,1fr));gap:10px;padding:12px 0}.blockgrid>div{gap:12px;font-size:14px;color:var(--fog)}footer{margin-top:65px;border-top:1px solid var(--line);padding:26px 0 55px;color:var(--fog);font-size:13px}footer a{float:right;color:var(--ice)}dialog{background:transparent;padding:0;border:0;max-width:98vw;max-height:96vh}dialog::backdrop{background:#000d}dialog img{max-width:96vw;display:block;cursor:zoom-out}dialog button{position:fixed;right:20px;top:20px;background:#071321}article[hidden]{display:none}
@@ -59,11 +59,14 @@ summary{cursor:pointer;color:var(--gold)}summary:hover{color:white}
  .track label{width:100%;justify-content:space-between;margin-bottom:5px}#score{width:66%}
  .moves{grid-template-columns:1fr}.samples{gap:8px}.samples figcaption{font-size:12px}
 }
+.photo[alt*=物品],.photo[alt*=工具],.photo[alt*=冻肉],dialog img{image-rendering:pixelated}
+.survival-photos{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,320px),1fr));gap:14px;margin:16px 0}
+#filters{flex-wrap:wrap}.animal span{overflow-wrap:anywhere}
 </style>
 <nav id="top"><a class="brand" href="#top">❄ 雪原图鉴</a><div class="menu"><a href="#route">启程</a><a href="#halls">宫殿</a><a href="#divine">神格</a><a href="#maze">迷宫</a><a href="#animals">生物</a><a href="#gear">装备</a><a href="#craft">配方</a></div></nav>
-<header><div><small>SNOWFIELD &nbsp; / &nbsp; 1.7.0</small><h1>雪原</h1><p>三座宫殿，四座迷宫，七位首领。<br>穿过金顶王宫，去云端见证真神觉醒。</p><div class="actions"><a class="go" href="#route">制作第一枚罗盘 ↓</a><a href="#craft">查看配方 ↗</a></div></div></header>
+<header><div><small>SNOWFIELD &nbsp; / &nbsp; 1.8.0</small><h1>雪原</h1><p>三座宫殿，四座迷宫，七位首领。<br>穿过金顶王宫，去云端见证真神觉醒。</p><div class="actions"><a class="go" href="#route">制作第一枚罗盘 ↓</a><a href="#craft">查看配方 ↗</a></div></div></header>
 <main>
-<div class="track"><span>Java 1.20.1　 / 　Forge 47.4.10　 / 　模组 1.7.0</span>
+<div class="track"><span>Java 1.20.1　 / 　Forge 47.4.10　 / 　模组 1.8.0</span>
 <label for="score">雪原配乐<select id="score"><option value="polar">极夜微光 · 探索</option>@@RECORDINGS@@</select></label>
 <audio controls preload="metadata" aria-label="播放雪原配乐" src="@@AUDIO@@"></audio></div>
 <h2 id="route"><span class="num">01</span>指南针指向北方</h2>
@@ -88,17 +91,37 @@ summary{cursor:pointer;color:var(--gold)}summary:hover{color:white}
 <input type="search" placeholder="搜索生物、食物、招式或 ID" aria-label="搜索生物、食物、招式或 ID">
 <output aria-live="polite"></output></div>
 <div class="animals">@@BESTIARY@@</div><p id="missing" hidden>没有符合条件的生物。试试其他阵营、群系或关键词。</p>
-<h2 id="gear"><span class="num">05</span>五套护甲，十八件武器</h2>
+<h2 id="gear"><span class="num">05</span>雪原武库与工坊</h2>
 <div class="wear">@@ARMOR@@<div><h3>宫殿工坊</h3>
 <p>拾取星辉冰晶后查看配方书，拿到材料即可解锁对应的装备配方。合成整套护甲共需 24 份同系列材料，穿齐四件触发套装效果。用铁砧和同系列材料可以修理装备。</p>
 <p><b>赤烬</b>套装会升起金红色的火羽，<b>月影</b>套装则有两颗星辰环绕。切到第三人称视角就能看见。</p>
-<p>帝王掉落<b>千年冰剑</b>和<b>冰晶弓</b>。剑击附加 3 秒霜蚀，右键释放 7 格扇形冰棱，造成 4 秒霜蚀。其余十六件武器可在工作台合成。</p>
+<p>帝王掉落<b>千年冰剑</b>和<b>冰晶弓</b>。剑击附加 3 秒霜蚀，右键释放 7 格扇形冰棱，造成 4 秒霜蚀。集齐两颗星辉冰晶和一枚帝王印玺后，也能制作四根王庭冰晶柄，够做一把剑和一张弓。</p>
 <p>右键使用冰雪之神掉落的<b>凛冬之心</b>，解除冰缚、霜蚀、缓慢和冻结，获得再生 II 与抗性提升 II，冷却 45 秒。</p></div></div>
 <div class="sets">@@SETS@@</div>
+<div class="wear">@@INVENTORY@@<div><h3>王庭的剑与弓</h3>
+<p>在工作台中间一列从上到下放星辉冰晶、帝王印玺、星辉冰晶。用两颗极光宝石和一根王庭冰晶柄竖排合成千年冰剑。按原版弓的摆法，用另三根柄和三根线合成冰晶弓，左右两种朝向都可以。</p>
+<p>星辉冰晶能在铁砧上修复这两件武器。若还没制作无冬之镜，记得为它留一枚印玺。</p></div></div>
+<div class="wear">@@TOOLS@@<div><h3>五种矿材，二十五件工具</h3>
+<p>玄霜、曜金、极光、赤烬、月影各有剑、镐、斧、锹和锄。按原版形状摆放矿材与木棍。玄霜与曜金的镐能采钻石，另三把还能挖黑曜石。</p>
+<p>赤烬工具掉进火里也能保住，曜金工具挖得快，月影工具容易获得好附魔。用同材质在铁砧上修复。</p></div></div>
 @@TECHNIQUES@@
 <h2 id="craft"><span class="num">06</span>配方手册</h2>
+<div class="wear">@@HARVEST@@<div><h3>从林地到厨房</h3>
+<p>用斧头给雾凇松去皮，原木或木头都可制成木板。两块木板竖放能做木棍。松树、极光花、白霜蕨和霜根都有种子，可以用骨粉催熟。</p>
+<p>生吃冻肉会受到一分钟的缓慢和虚弱。把冻肉放进解冻炉，上格放肉，下格放燃料。解冻得到生肉，再用熔炉、烟熏炉或营火烹饪。火焰附加与燃烧中的箭也能在狩猎时解冻。</p></div></div>
+<div class="wear">@@ORE@@<div><h3>下矿带哪把镐</h3>
+<p>在新生成的雪原区块里，石镐能采玄霜和星辉冰，铁镐能采曜金和极光，钻石镐能采赤烬和月影。开 F3 查看 Y 坐标。</p>
+<p>试试在 Y 36 找玄霜、12 找曜金、−8 找极光、−23 找月影、−46 找赤烬。星辉冰在 4 到 97 较常见，往下在 −24 附近还有深层矿。</p>
+<p>三种粗矿可用熔炉或高炉冶炼。九份同种矿材可以合成一块储存块，拆开仍是九份。</p></div></div>
+<div class="wear">@@OVEN@@<div><h3>给冻鹿肉生一炉火</h3>
+<p>上排中央放铜锭，中排左右各一铜锭，正中放熔炉，底排三块普通石头。每块冻肉用时 4 秒。</p>
+<p>也可以主手拿冻肉，副手持有火焰附加的武器，潜行对空气右键。若没有附魔武器，把冻肉丢在点燃的营火旁等 5 秒。熟肉、碗和霜根能做成一碗炖肉。</p></div></div>
+<div class="wear">@@CROPS@@<div><h3>播种与木作</h3>
+<p>雾凇松树苗、极光花、白霜蕨、霜根都可以单独放进合成栏，分别得到两个松果、种子、孢子或霜根种子。种在雪块、冻土或耕地上。雾凇松从松果长成树苗后，还需要上方有足够的空间。</p>
+<p>四块原木摆成方形能制作三块雾凇松木。斧头右键去皮，木板加工沿用原版摆法。</p></div></div>
+<details><summary>展开木屋、冻肉与熟食对照图</summary><div class="survival-photos">@@TIMBER@@@@MEAT@@@@CUTS@@</div></details>
 <p>共 @@COUNTER@@ 条配方。把鼠标移到材料图标上可查看名称。无序合成可任意摆放。</p>
-<div id="filters"><button class="on">全部</button><button>启程</button><button>材料</button><button>武器</button><button>盔甲</button><button>建筑</button><input type="search" placeholder="搜索物品、材料或英文 ID" aria-label="搜索物品、材料或英文 ID"></div>
+<div id="filters"><button class="on">全部</button><button>启程</button><button>材料</button><button>武器</button><button>盔甲</button><button>工具</button><button>矿物</button><button>林业</button><button>食物</button><button>建筑</button><input type="search" placeholder="搜索物品、材料或英文 ID" aria-label="搜索物品、材料或英文 ID"></div>
 <div id="recipes">@@RECIPES@@</div><p id="empty" hidden>当前分类下没有匹配配方，请更换关键词或选择全部。</p>
 <h2><span class="num">07</span>@@NUMBLOCKS@@ 种雪原方块</h2><div class="blockgrid">@@BLOCKS@@</div>
 </main>

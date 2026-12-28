@@ -892,4 +892,235 @@ public class Probe {
             });
         });
     }
+
+    private static ItemStack craft(ServerLevel level, FakePlayer player, String... cells) {
+        var grid = new net.minecraft.world.inventory.TransientCraftingContainer(player.inventoryMenu,3,3);
+        for (int i = 0; i < cells.length; i++) {
+            if (cells[i].isEmpty()) continue;
+            var key = cells[i].contains(":") ? ResourceLocation.parse(cells[i]) : id(cells[i]);
+            var item = ForgeRegistries.ITEMS.getValue(key);
+            if (item == null || item == net.minecraft.world.item.Items.AIR)
+                throw new AssertionError("Unknown ingredient " + key);
+            grid.setItem(i, new ItemStack(item));
+        }
+        var type = net.minecraft.world.item.crafting.RecipeType.CRAFTING;
+        return level.getRecipeManager().getRecipeFor(type, grid, level)
+                .orElseThrow(() -> new AssertionError("No recipe for " + Arrays.toString(cells)))
+                .assemble(grid, level.registryAccess());
+    }
+
+    @GameTest(templateNamespace="ice_check",template="armory")
+    public static void workbench(GameTestHelper test) {
+        ServerLevel level = test.getLevel();
+        var player = mock(level);
+        String stick="minecraft:stick";
+        for (String material : List.of("crag_ingot","sunsteel_ingot","boreal_gem","ember_ingot","lunar_prism")) {
+            String name = material.substring(0, material.indexOf('_'));
+            var results = List.of(
+                craft(level, player, "",material,"","",material,"","",stick),
+                craft(level, player, material,material,material,"",stick,"","",stick),
+                craft(level, player, "",material,material,"",stick,material,"",stick),
+                craft(level, player, material,"","",stick,"","",stick),
+                craft(level, player, material,material,"","",stick,"","",stick)
+            );
+            int i=0;
+            for (String kind : List.of("sword","pickaxe","axe","shovel","hoe")) {
+                var tool=results.get(i++);
+                var key=name+"_"+kind;
+                test.assertTrue(tool.is(stack(key).getItem()), "Wrong crafting result for "+key);
+                test.assertTrue(tool.getItem().isValidRepairItem(tool,stack(material)) && tool.isDamageableItem(),
+                        "Missing repair material or durability for "+key);
+            }
+            var pickaxe=results.get(1);
+            test.assertTrue(pickaxe.isCorrectToolForDrops(Blocks.DIAMOND_ORE.defaultBlockState()),"Can't mine diamond "+name);
+            test.assertTrue(pickaxe.isCorrectToolForDrops(Blocks.OBSIDIAN.defaultBlockState()) ==
+                    !(name.equals("crag") || name.equals("sunsteel")), "Wrong obsidian tier "+name);
+        }
+        String stone="froststone";
+        test.assertTrue(craft(level,player,stone,stone,stone,"",stick,"","",stick).is(net.minecraft.world.item.Items.STONE_PICKAXE),
+                "Vanilla stone tools");
+        test.assertTrue(craft(level,player,stone,stone,stone,stone,"",stone,stone,stone,stone).is(Blocks.FURNACE.asItem()),"Vanilla furnace");
+        var rods = craft(level,player, "star_ice","","","imperial_signet","","","star_ice");
+        String rod="royal_crystal_rod", string="minecraft:string";
+        test.assertTrue(rods.is(stack(rod).getItem()) && rods.getCount()==4, "Crystal grip recipe");
+        var bow = craft(level,player, "",rod,string,rod,"",string,"",rod,string);
+        var mirror = craft(level,player, string,rod,"",string,"",rod,string,rod);
+        var sword = craft(level,player, "boreal_gem","","","boreal_gem","","",rod);
+        test.assertTrue(bow.is(stack("crystal_bow").getItem()) && mirror.is(bow.getItem()) &&
+                sword.is(stack("millennial_ice_sword").getItem()), "Ice arms, including mirrored bow");
+        for(var weapon : List.of(bow,sword)) {
+            test.assertTrue(weapon.getItem().isValidRepairItem(weapon,stack("star_ice")), "Star ice repair");
+        }
+        System.out.println("ICE_PROBE 25 crafted tools, tiers, repairs, royal grips, sword and mirrored bow OK");
+        test.succeed();
+    }
+
+    @GameTest(templateNamespace="ice_check",template="armory")
+    public static void quarry(GameTestHelper test) {
+        var level=snow(test);
+        var player=mock(level);
+        String[] types={"crag","sunsteel","boreal","ember","lunar","star_ice"};
+        String[] materials={"raw_crag","raw_sunsteel","boreal_gem","raw_ember","lunar_prism","star_ice"};
+        var at=new BlockPos(0,100,0);
+        for(int i=0; i<types.length; i++) {
+            for(String prefix:List.of("","deepslate_")) {
+                String name=prefix+types[i]+"_ore";
+                var state=ForgeRegistries.BLOCKS.getValue(id(name)).defaultBlockState();
+                var tool=stack("boreal_pickaxe");
+                test.assertTrue(tool.isCorrectToolForDrops(state),"Boreal pickaxe cannot mine "+name);
+                test.assertTrue(stack("crag_pickaxe").isCorrectToolForDrops(state)==(i!=3 && i!=4),"Iron tier "+name);
+                var loot=net.minecraft.world.level.block.Block.getDrops(state,level,at,null,player,tool);
+                test.assertTrue(!loot.isEmpty() && loot.get(0).is(stack(materials[i]).getItem()),"Wrong drop "+name+" "+loot);
+                tool.enchant(net.minecraft.world.item.enchantment.Enchantments.SILK_TOUCH,1);
+                var silk=net.minecraft.world.level.block.Block.getDrops(state,level,at,null,player,tool);
+                test.assertTrue(silk.size()==1 && silk.get(0).is(stack(name).getItem()), "Silk touch "+name);
+            }
+            String mat=materials[i];
+            if (mat.startsWith("raw_")) {
+                var input=new net.minecraft.world.SimpleContainer(stack(mat));
+                var furnace=net.minecraft.world.item.crafting.RecipeType.SMELTING;
+                var blast=net.minecraft.world.item.crafting.RecipeType.BLASTING;
+                var recipes=level.getRecipeManager();
+                var ingot=stack(types[i]+"_ingot").getItem();
+                test.assertTrue(recipes.getRecipeFor(furnace,input,level).orElseThrow().assemble(input,level.registryAccess()).is(ingot),"Smelting "+mat);
+                test.assertTrue(recipes.getRecipeFor(blast,input,level).orElseThrow().assemble(input,level.registryAccess()).is(ingot),"Blasting "+mat);
+            }
+            String[] nine=new String[9];
+            Arrays.fill(nine,mat);
+            String cube=mat.startsWith("raw_")?mat+"_block":types[i]+"_block";
+            test.assertTrue(craft(level,player,nine).is(stack(cube).getItem()),"Compression "+mat);
+            var back=craft(level,player,cube);
+            test.assertTrue(back.is(stack(mat).getItem()) && back.getCount()==9,"Unpacking "+mat);
+        }
+        System.out.println("ICE_PROBE 12 ore drops and silk touch, 6 storage cycles and dual furnaces OK");
+        test.succeed();
+    }
+
+    @GameTest(templateNamespace="ice_check",template="armory")
+    public static void harvest(GameTestHelper test) {
+        var level=test.getLevel();
+        var player=mock(level);
+        var pos=test.absolutePos(new BlockPos(1,2,1));
+        var backup=level.getBlockState(pos);
+        var below=level.getBlockState(pos.below());
+        try {
+            for(String key:List.of("rime_log","rime_wood")) {
+                var state=ForgeRegistries.BLOCKS.getValue(id(key)).defaultBlockState()
+                        .setValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS,net.minecraft.core.Direction.Axis.X);
+                level.setBlockAndUpdate(pos,state);
+                player.setItemInHand(InteractionHand.MAIN_HAND,stack("crag_axe"));
+                var hit=new net.minecraft.world.phys.BlockHitResult(pos.getCenter(),net.minecraft.core.Direction.UP,pos,false);
+                var context=new net.minecraft.world.item.context.UseOnContext(player,InteractionHand.MAIN_HAND,hit);
+                player.getMainHandItem().useOn(context);
+                var stripped=level.getBlockState(pos);
+                test.assertTrue(stripped.is(ForgeRegistries.BLOCKS.getValue(id("stripped_"+key)))
+                        && stripped.getValue(net.minecraft.world.level.block.RotatedPillarBlock.AXIS)==net.minecraft.core.Direction.Axis.X,"Axe strip "+key);
+                for(String k : List.of(key, "stripped_"+key)) {
+                    var boards=craft(level,player,k);
+                    test.assertTrue(boards.is(stack("rime_planks").getItem()) && boards.getCount()==4,"Planks "+k);
+                }
+            }
+            String plank="rime_planks";
+            var sticks=craft(level,player,plank,"","",plank);
+            test.assertTrue(sticks.is(net.minecraft.world.item.Items.STICK) && sticks.getCount()==4,"Vanilla sticks");
+            test.assertTrue(craft(level,player,plank,plank,"",plank,plank).is(net.minecraft.world.item.Items.CRAFTING_TABLE),"Plank tag");
+            level.setBlockAndUpdate(pos.below(),Blocks.DIRT.defaultBlockState());
+            for (String[] pair:new String[][]{{"rime_seeds","rime_sapling"},{"aurora_seeds","aurora_bloom"},{"hoarfrost_seeds","hoarfrost_fern"},{"frostroot_seeds","frostroot_seeds"}}) {
+                var sprout=ForgeRegistries.BLOCKS.getValue(id(pair[0]));
+                level.setBlockAndUpdate(pos,sprout.defaultBlockState());
+                for(int i=0; i<3 && level.getBlockState(pos).is(sprout); i++)
+                    net.minecraft.world.item.BoneMealItem.growCrop(new ItemStack(net.minecraft.world.item.Items.BONE_MEAL),level,pos);
+                var grown=level.getBlockState(pos);
+                test.assertTrue(grown.is(ForgeRegistries.BLOCKS.getValue(id(pair[1]))), "Seed growth "+pair[0]);
+                if(pair[0].equals(pair[1]))test.assertTrue(grown.getValue(net.minecraft.world.level.block.state.properties.BlockStateProperties.AGE_2)==2,"Root maturity");
+            }
+        } finally {
+            level.setBlockAndUpdate(pos,backup);
+            level.setBlockAndUpdate(pos.below(),below);
+        }
+        System.out.println("ICE_PROBE Axe stripping, 4 log conversions, vanilla wooden recipes and 4 seed cycles OK");
+        test.succeed();
+    }
+
+    @GameTest(templateNamespace="ice_check",template="armory",timeoutTicks=250)
+    public static void kitchen(GameTestHelper test) {
+        var level=test.getLevel();
+        var player=mock(level);
+        var meat=stack("frozen_venison");
+        meat.finishUsingItem(level,player);
+        for(var effect:List.of(MobEffects.MOVEMENT_SLOWDOWN,MobEffects.WEAKNESS))
+            test.assertTrue(player.hasEffect(effect) && player.getEffect(effect).getDuration()==1200,"Frozen food duration");
+        var sword=stack("boreal_sword");
+        sword.enchant(net.minecraft.world.item.enchantment.Enchantments.FIRE_ASPECT,1);
+        player.setItemInHand(InteractionHand.MAIN_HAND,stack("frozen_venison"));
+        player.setItemInHand(InteractionHand.OFF_HAND,sword);
+        player.setShiftKeyDown(true);
+        var result=player.getMainHandItem().use(level,player,InteractionHand.MAIN_HAND);
+        test.assertTrue(result.getObject().is(stack("raw_venison").getItem()) && sword.getDamageValue()==1,"Fire-aspect thaw");
+        var pos=test.absolutePos(new BlockPos(1,1,1));
+        player.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        player.setItemInHand(InteractionHand.OFF_HAND,ItemStack.EMPTY);
+        var hunting=snow(test);
+        hunting.getChunk(5,5);
+        var hunter=mock(hunting);
+        hunter.setItemInHand(InteractionHand.MAIN_HAND,sword);
+        for (boolean hot: List.of(false,true)) {
+            var deer=mob(test,hunting,"rime_stag");
+            deer.moveTo(94.5,185,94.5,0,0);
+            hunting.addFreshEntity(deer);
+            var source=hot?hunting.damageSources().playerAttack(hunter):hunting.damageSources().generic();
+            // The Snowfield is a secondary dimension. Newly loaded entity sections may
+            // not be queryable yet, so inspect the actual final Forge drop event.
+            var drops=new ArrayList<ItemEntity>();
+            java.util.function.Consumer<net.minecraftforge.event.entity.living.LivingDropsEvent> listener=event->{
+                if (event.getEntity()==deer) drops.addAll(event.getDrops());
+            };
+            var bus=net.minecraftforge.common.MinecraftForge.EVENT_BUS;
+            bus.addListener(net.minecraftforge.eventbus.api.EventPriority.LOWEST,false,
+                    net.minecraftforge.event.entity.living.LivingDropsEvent.class,listener);
+            try {
+                deer.hurt(source,1000);
+            } finally {
+                bus.unregister(listener);
+            }
+            var expected=stack(hot?"raw_venison":"frozen_venison").getItem();
+            test.assertTrue(drops.stream().anyMatch(e->e.getItem().is(expected))
+                    && drops.stream().noneMatch(e->e.getItem().is(net.minecraft.world.item.Items.MUTTON)),
+                    "Expected "+expected+" from deer, got "+drops);
+            drops.forEach(ItemEntity::discard);
+            deer.discard();
+        }
+        var recipe=net.minecraft.world.item.crafting.RecipeType.SMELTING;
+        var container=new net.minecraft.world.SimpleContainer(stack("frozen_venison"));
+        test.assertTrue(level.getRecipeManager().getRecipeFor(recipe,container,level).isEmpty(),"Frozen food bypassed thawing");
+        var backup=level.getBlockState(pos);
+        level.setBlockAndUpdate(pos,ForgeRegistries.BLOCKS.getValue(id("thawing_furnace")).defaultBlockState());
+        var oven=(net.minecraft.world.Container)level.getBlockEntity(pos);
+        test.assertTrue(oven!=null && oven.canPlaceItem(0,stack("frozen_venison")) && !oven.canPlaceItem(0,stack("raw_venison")),"Thawing oven slots");
+        oven.setItem(0,stack("frozen_venison"));
+        oven.setItem(1,new ItemStack(net.minecraft.world.item.Items.COAL));
+        test.runAfterDelay(35,()->{
+            var entity=level.getBlockEntity(pos);
+            var saved=entity.saveWithFullMetadata();
+            test.assertTrue(saved.getInt("FuelDuration") > 0 && saved.getShort("CookTime") > 0, "Missing stored fuel or progress");
+            entity.load(saved);
+        });
+        test.runAfterDelay(100,()->{
+            try {
+                test.assertTrue(oven.getItem(2).is(stack("raw_venison").getItem()), "Thawing furnace output "+oven.getItem(2));
+                container.setItem(0,oven.getItem(2).copy());
+                var cooked=level.getRecipeManager().getRecipeFor(recipe,container,level).orElseThrow().assemble(container,level.registryAccess());
+                test.assertTrue(cooked.is(stack("cooked_venison").getItem()),"Cooked venison");
+                var stew=craft(level,player,"minecraft:bowl","cooked_venison","frostroot");
+                test.assertTrue(stew.is(stack("frostroot_stew").getItem()), "Frostroot stew");
+                var bowl=stew.finishUsingItem(level,player);
+                test.assertTrue(bowl.is(net.minecraft.world.item.Items.BOWL), "Return bowl");
+                System.out.println("ICE_PROBE Cold and fire kills, 1200 tick penalties, Fire Aspect, fueled thawing and cooking OK");
+            } finally {
+                oven.clearContent();
+                level.setBlockAndUpdate(pos,backup);
+            }
+            test.succeed();
+        });
+    }
 }

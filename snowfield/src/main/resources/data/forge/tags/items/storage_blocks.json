@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:storage_blocks/crag",
+    "#forge:storage_blocks/raw_crag",
+    "#forge:storage_blocks/sunsteel",
+    "#forge:storage_blocks/raw_sunsteel",
+    "#forge:storage_blocks/boreal",
+    "#forge:storage_blocks/lunar",
+    "#forge:storage_blocks/ember",
+    "#forge:storage_blocks/raw_ember",
+    "#forge:storage_blocks/star_ice"
+  ]
+}

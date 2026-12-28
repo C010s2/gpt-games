@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_tortoise"
+  },
+  "result": "ice_world:cooked_tortoise",
+  "experience": 0.35,
+  "cookingtime": 100
+}

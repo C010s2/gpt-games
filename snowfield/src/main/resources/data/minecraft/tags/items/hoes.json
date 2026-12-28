@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:crag_hoe",
+    "ice_world:sunsteel_hoe",
+    "ice_world:boreal_hoe",
+    "ice_world:ember_hoe",
+    "ice_world:lunar_hoe"
+  ]
+}

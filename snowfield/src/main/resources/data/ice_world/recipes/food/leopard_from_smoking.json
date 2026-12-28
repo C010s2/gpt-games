@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_leopard"
+  },
+  "result": "ice_world:cooked_leopard",
+  "experience": 0.35,
+  "cookingtime": 100
+}

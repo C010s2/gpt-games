@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "SPS",
+    "SPS"
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:rime_planks"
+    },
+    "S": {
+      "tag": "forge:rods/wooden"
+    }
+  },
+  "group": "wooden_fence_gate",
+  "category": "redstone",
+  "result": {
+    "item": "ice_world:rime_fence_gate",
+    "count": 1
+  }
+}

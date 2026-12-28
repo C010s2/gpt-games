@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_toad_leg"
+  },
+  "result": "ice_world:cooked_toad_leg",
+  "experience": 0.35,
+  "cookingtime": 200
+}

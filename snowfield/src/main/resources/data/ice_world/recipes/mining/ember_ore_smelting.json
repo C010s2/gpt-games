@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:ember_ore"
+  },
+  "result": "ice_world:ember_ingot",
+  "group": "ice_world:ember_ingot",
+  "cookingtime": 200,
+  "experience": 1.2
+}

@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:star_ice_ore"
+  },
+  "result": "ice_world:star_ice",
+  "group": "ice_world:star_ice",
+  "cookingtime": 200,
+  "experience": 0.4
+}

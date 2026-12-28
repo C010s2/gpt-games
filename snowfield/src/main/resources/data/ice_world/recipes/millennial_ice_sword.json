@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "G",
+    "G",
+    "R"
+  ],
+  "key": {
+    "G": {
+      "item": "ice_world:boreal_gem"
+    },
+    "R": {
+      "item": "ice_world:royal_crystal_rod"
+    }
+  },
+  "result": {
+    "item": "ice_world:millennial_ice_sword",
+    "count": 1
+  }
+}

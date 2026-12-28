@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ice_world:block/rime_seeds_stage2"
+  },
+  "render_type": "minecraft:cutout"
+}

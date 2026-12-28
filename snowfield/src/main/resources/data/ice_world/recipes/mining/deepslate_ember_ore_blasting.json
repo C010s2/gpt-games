@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:deepslate_ember_ore"
+  },
+  "result": "ice_world:ember_ingot",
+  "group": "ice_world:ember_ingot",
+  "cookingtime": 100,
+  "experience": 1.2
+}

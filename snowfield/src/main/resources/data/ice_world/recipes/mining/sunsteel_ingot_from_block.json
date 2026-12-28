@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "ice_world:sunsteel_block"
+    }
+  ],
+  "result": {
+    "item": "ice_world:sunsteel_ingot",
+    "count": 9
+  }
+}

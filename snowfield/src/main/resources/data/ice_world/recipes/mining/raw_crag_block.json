@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ice_world:raw_crag"
+    }
+  },
+  "result": {
+    "item": "ice_world:raw_crag_block"
+  }
+}

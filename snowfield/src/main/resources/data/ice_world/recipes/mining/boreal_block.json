@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ice_world:boreal_gem"
+    }
+  },
+  "result": {
+    "item": "ice_world:boreal_block"
+  }
+}

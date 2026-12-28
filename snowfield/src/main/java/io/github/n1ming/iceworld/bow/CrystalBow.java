@@ -1,6 +1,7 @@
 package io.github.n1ming.iceworld.bow;
 
 import io.github.n1ming.iceworld.IceWorld;
+import io.github.n1ming.iceworld.world.SnowWorld;
 import io.github.n1ming.iceworld.boss.Bosses;
 import net.minecraft.ChatFormatting;
 import net.minecraft.core.BlockPos;
@@ -36,6 +37,10 @@ public final class CrystalBow extends BowItem {
     private static final String IMPERIAL = "ice_world:imperial_shot";
     private static final String BURST = "ice_world:burst_spent";
     private static SimpleChannel channel;
+
+    @Override public boolean isValidRepairItem(ItemStack stack, ItemStack material) {
+        return material.is(SnowWorld.STAR_ICE.get().asItem()) || super.isValidRepairItem(stack, material);
+    }
 
     public CrystalBow() {
         super(new Properties().durability(1076).fireResistant().rarity(Rarity.EPIC));

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_shale_maw"
+  },
+  "result": "ice_world:cooked_shale_maw",
+  "experience": 0.35,
+  "cookingtime": 100
+}

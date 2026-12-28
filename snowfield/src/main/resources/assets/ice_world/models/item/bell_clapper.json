@@ -1,5 +1,6 @@
 {
-  "parent": "minecraft:item/generated",
+  "loader": "ice_world:pixel_item",
+  "parent": "minecraft:item/handheld",
   "textures": {
     "layer0": "ice_world:item/bell_clapper"
   }

@@ -1,0 +1,25 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:crag_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:crag_sword",
+      "ice_world:crag_axe",
+      "ice_world:crag_pickaxe",
+      "ice_world:crag_shovel",
+      "ice_world:crag_hoe"
+    ]
+  }
+}

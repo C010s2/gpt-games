@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:deepslate_boreal_ore"
+  },
+  "result": "ice_world:boreal_gem",
+  "group": "ice_world:boreal_gem",
+  "cookingtime": 200,
+  "experience": 1.0
+}

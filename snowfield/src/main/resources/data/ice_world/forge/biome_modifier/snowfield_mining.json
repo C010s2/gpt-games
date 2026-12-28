@@ -1,0 +1,19 @@
+{
+  "type": "forge:add_features",
+  "step": "underground_ores",
+  "features": [
+    "ice_world:crag_ore",
+    "ice_world:sunsteel_ore",
+    "ice_world:boreal_ore",
+    "ice_world:lunar_ore",
+    "ice_world:ember_ore",
+    "ice_world:deepslate_star_ice_ore",
+    "ice_world:ember_ore_lower",
+    "ice_world:snowfield_emerald"
+  ],
+  "biomes": [
+    "ice_world:snowfield",
+    "ice_world:rime_grove",
+    "ice_world:prism_valley"
+  ]
+}

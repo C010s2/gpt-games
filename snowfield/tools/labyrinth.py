@@ -2,7 +2,6 @@
 from pathlib import Path
 from collections import defaultdict,deque
 import random,json,math,struct,sys
-from PIL import Image,ImageDraw
 tools=Path(__file__).resolve().parent
 root=tools.parent/'src/main/resources'
 d=root/'data/ice_world'
@@ -32,37 +31,11 @@ ice('aurora_bloom'),'boreal_gem','shard_hound','#ff89a4'),
 '站在棱镜台正南第三格紫水晶上，持透镜右键棱镜台','Stand on the amethyst three blocks south of the altar. Use the lens on it.',
 'purpur_block quartz_bricks amethyst_block polished_blackstone sea_lantern magenta_stained_glass purpur_stairs chiseled_quartz_block polished_diorite tinted_glass',
 'amethyst_shard','lunar_prism','shard_spider','#c78aff')]
-def draw_key(key,color):
-    im=Image.new('RGBA',(32,32));dr=ImageDraw.Draw(im)
-    def shape(pts,c):
-        dr.polygon(pts,fill=c,outline='#191529',width=1)
-    dark='#834b42';white='#fffbd9'
-    if t==0:
-        shape([(2,18),(6,6),(12,2),(14,8),(26,2),(29,17),(21,27),(14,31),(7,27)],dark)
-        shape([(4,19),(8,9),(14,13),(24,5),(26,16),(19,24),(14,28)],color)
-        shape([(7,18),(12,11),(14,17),(20,9),(21,15),(15,25)],'#ffd25f')
-    elif t==1:
-        shape([(3,26),(19,10),(22,14),(7,30)],dark)
-        shape([(10,9),(16,3),(24,3),(29,9),(26,18),(20,20)],color)
-        shape([(11,7),(14,4),(28,15),(25,19)],white)
-        dr.line((6,26,16,16),color,2)
-    elif t==2:
-        shape([(5,28),(14,19),(14,28),(24,20),(30,20),(22,29),(7,30)],'#29ac83')
-        shape([(5,5),(13,10),(17,1),(22,10),(28,5),(26,17),(19,23),(11,22),(5,14)],color)
-        shape([(12,16),(18,8),(21,16),(17,20)],'#fee263')
-    else:
-        for r,c in [(14,'#191529'),(13,'#ffba55'),(11,'#291948'),(9,color),(7,'#3e52a2')]:
-            dr.regular_polygon((16,16,r),8,fill=c)
-        dr.polygon([(10,18),(16,8),(21,14),(16,24)],fill='#67eaff')
-    dr.line((15,10,15,16),white);dr.line((12,13,18,13),white)
-    im.save(a/'textures/item'/f'{key}.png')
-    dump(a/'models/item'/f'{key}.json',{'parent':'minecraft:item/generated','textures':{'layer0':ice('item/'+key)}})
 def assets():
     name,cn,en,key,cnkey,enkey,how,hint,_,mat,loot,guard,color=themes[t]
     tr('item.ice_world.'+key,cnkey,enkey)
     tr('item.ice_world.'+key+'.info',how,hint)
     tr('structure.ice_world.'+name,cn,en)
-    draw_key(key,color)
     dump(d/f'recipes/{key}.json',dict(type='minecraft:crafting_shaped',pattern=[' S ','MBM',' S '],key={x:{'item':mc(v)} for x,v in zip('SMB',[ice('star_ice'),mat,'iron_ingot'])},result={'item':ice(key)}))
     dump(d/f'advancements/recipes/{key}.json',{'criteria':{'gem':{'trigger':'minecraft:inventory_changed','conditions':{'items':[{'items':[ice('star_ice')]}]}}},'rewards':{'recipes':[ice(key)]}})
     template=json.loads((d/'worldgen/structure/tusk_keep.json').read_text())

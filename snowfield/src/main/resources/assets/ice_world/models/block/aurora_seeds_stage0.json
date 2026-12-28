@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cross",
+  "textures": {
+    "cross": "ice_world:block/aurora_seeds_stage0"
+  },
+  "render_type": "minecraft:cutout"
+}

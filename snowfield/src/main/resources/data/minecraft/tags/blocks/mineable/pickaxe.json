@@ -14,6 +14,27 @@
     "ice_world:star_ice_ore",
     "ice_world:star_ice",
     "ice_world:dawn_lantern",
-    "ice_world:aurora_glass"
+    "ice_world:aurora_glass",
+    "ice_world:thawing_furnace",
+    "ice_world:crag_ore",
+    "ice_world:deepslate_crag_ore",
+    "ice_world:crag_block",
+    "ice_world:raw_crag_block",
+    "ice_world:sunsteel_ore",
+    "ice_world:deepslate_sunsteel_ore",
+    "ice_world:sunsteel_block",
+    "ice_world:raw_sunsteel_block",
+    "ice_world:boreal_ore",
+    "ice_world:deepslate_boreal_ore",
+    "ice_world:boreal_block",
+    "ice_world:lunar_ore",
+    "ice_world:deepslate_lunar_ore",
+    "ice_world:lunar_block",
+    "ice_world:ember_ore",
+    "ice_world:deepslate_ember_ore",
+    "ice_world:ember_block",
+    "ice_world:raw_ember_block",
+    "ice_world:deepslate_star_ice_ore",
+    "ice_world:star_ice_block"
   ]
 }

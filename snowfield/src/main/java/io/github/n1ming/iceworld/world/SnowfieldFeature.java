@@ -1,5 +1,6 @@
 package io.github.n1ming.iceworld.world;
 
+import io.github.n1ming.iceworld.flora.Flora;
 import io.github.n1ming.iceworld.labyrinth.Labyrinth;
 import net.minecraft.core.BlockPos;
 import net.minecraft.tags.BlockTags;
@@ -57,7 +58,8 @@ final class SnowfieldFeature extends Feature<NoneFeatureConfiguration> {
             for (int i = 0; i < count; i++) {
                 BlockPos base = nearby(world, patch, random, 3);
                 if (!land(world, base)) continue;
-                BlockState plant = (random.nextInt(4) == 0 ? AURORA_BLOOM : HOARFROST_FERN).get().defaultBlockState();
+                BlockState plant = random.nextInt(12) == 0 ? Flora.matureFrostroot()
+                        : (random.nextInt(4) == 0 ? AURORA_BLOOM : HOARFROST_FERN).get().defaultBlockState();
                 if (plant.canSurvive(world, base)) {
                     world.setBlock(base, plant, Block.UPDATE_CLIENTS);
                     changed = true;

@@ -1,0 +1,10 @@
+{
+  "type": "ice_world:thawing",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:frozen_rhino"
+  },
+  "result": "ice_world:raw_rhino",
+  "experience": 0.1,
+  "cookingtime": 80
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ice_world:aurora_bloom"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "item": "ice_world:aurora_seeds",
+    "count": 2
+  }
+}

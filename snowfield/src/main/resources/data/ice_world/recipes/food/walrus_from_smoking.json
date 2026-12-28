@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_walrus"
+  },
+  "result": "ice_world:cooked_walrus",
+  "experience": 0.35,
+  "cookingtime": 100
+}

@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_marten"
+  },
+  "result": "ice_world:cooked_marten",
+  "experience": 0.35,
+  "cookingtime": 200
+}

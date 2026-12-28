@@ -6,7 +6,7 @@
       "entries": [
         {
           "type": "minecraft:item",
-          "name": "minecraft:spider_eye",
+          "name": "minecraft:bone_meal",
           "functions": [
             {
               "function": "minecraft:set_count",

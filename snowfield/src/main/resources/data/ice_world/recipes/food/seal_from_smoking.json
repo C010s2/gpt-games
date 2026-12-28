@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_seal"
+  },
+  "result": "ice_world:cooked_seal",
+  "experience": 0.35,
+  "cookingtime": 100
+}

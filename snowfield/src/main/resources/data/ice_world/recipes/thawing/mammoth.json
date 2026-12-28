@@ -1,0 +1,10 @@
+{
+  "type": "ice_world:thawing",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:frozen_mammoth"
+  },
+  "result": "ice_world:raw_mammoth",
+  "experience": 0.1,
+  "cookingtime": 80
+}

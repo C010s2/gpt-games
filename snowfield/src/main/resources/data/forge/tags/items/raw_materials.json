@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:raw_materials/crag",
+    "#forge:raw_materials/sunsteel",
+    "#forge:raw_materials/ember"
+  ]
+}

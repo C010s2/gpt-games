@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:lunar_ore"
+  },
+  "result": "ice_world:lunar_prism",
+  "group": "ice_world:lunar_prism",
+  "cookingtime": 200,
+  "experience": 1.0
+}

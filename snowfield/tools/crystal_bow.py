@@ -1,109 +1,78 @@
-"""Clockwork crystal recurve. Model local -X faces the target, +X points to the archer."""
+"""Ice-crystal bow on the native bow model. Four original 16px poses."""
 from pathlib import Path
-import json,math
-from PIL import Image, ImageDraw
-root=Path(__file__).resolve().parents[1]/'src/main/resources/assets/ice_world'
-tex=root/'textures/item'
-palette=['#101532','#294884','#4671a5','#ebaa45','#ffea99','#173973','#258cd0','#67f3ff',
-         '#efffff','#6136b8','#b28bff','#6a3859','#13264b','#53bde7','#b2fbff','#df7230']
-atlas=Image.new('RGB',(64,64))
-paint=ImageDraw.Draw(atlas)
-for n,c in enumerate(palette):
-    x=(n%4)*16;y=(n//4)*16
-    rgb=tuple(bytes.fromhex(c[1:]))
-    for i in range(16):
-        for j in range(16):
-            light=(.85+.2*(1-j/16)+.07*((i+2*j)%11<3))*(.78 if i==0 or j==15 else 1)
-            atlas.putpixel((x+i,y+j),tuple(min(255,round(a*light)) for a in rgb))
-atlas.save(tex/'crystal_frame.png')
-def display(a,b,c,d=1):
-    return dict(rotation=a,translation=b,scale=[c,c,c*d])
-for stage in range(4):
-    key='crystal_bow'+('' if not stage else '_'+str(stage-1))
-    elements=[]
-    def box(x,y,z,w,h,d,k,a=0):
-        u=(k%4)*4;v=(k//4)*4
-        position=[8+x,8+y,8+z]
-        size=[w,h,d]
-        face=dict(uv=[u+.05,v+.05,u+3.95,v+3.95],texture='#skin')
-        element={'from':[round(p-s/2,4) for p,s in zip(position,size)],
-                 'to':[round(p+s/2,4) for p,s in zip(position,size)],
-                 'faces':{q:face for q in ['up','down','north','south','west','east']}}
-        if a:element['rotation']=dict(origin=position,axis='z',angle=a)
-        if k in (7,8,10,14):
-            element['shade']=False
-            element['forge_data']={'block_light':15,'sky_light':15}
-        elements.append(element)
-    # Leather grip, rings and paired frost gems
-    box(0,0,0,1.03,3.86,.89,0)
-    for y in [-1,-.5,0,.5,1]:box(0,y,0,1.09,.24,.94,11,-22.5)
-    flex=[0,.16,.37,.57][stage]
-    tip=4.4+flex
-    high=(tip-.82)+3.88+1.18
-    nock=tip+[0,1.0,2.65,4.55][stage]
-    for s in [-1,1]:
-        box(0,s*1.55,0,1.47,.52,1.22,3)
-        box(0,s*1.82,0,1.39,.16,1.25,4)
-        box(.15,s*2.69,0,1.75,1.72,1.47,0,45)
-        box(.15,s*2.69,0,1.51,1.51,1.59,3,45)
-        box(.15,s*2.69,0,1.18,1.18,1.69,5,45)
-        box(.15,s*2.69,0,.78,.78,1.74,10 if stage<3 else 7,45)
-        box(.15,s*2.69,0,.34,.34,1.78,8,45)
-        box(.48,s*3.99,0,1.28,2.15,1.16,1,-22.5*s)
-        box(.48,s*3.99,0,.67,2.16,1.21,6,-22.5*s)
-        box(.36,s*4.01,0,.24,2.17,1.24,7,-22.5*s)
-        # Fanned, split ice blades on the leading edge
-        for i in [0,1]:
-            x=-.81+i*.85; y=3.76+i*1.8
-            box(x,s*y,0,.64,2.65,.83,5,22.5*s)
-            box(x,s*y,0,.44,2.66,.89,13,22.5*s)
-            box(x-.44,s*(y+1.08),0,.22,1.54,.62,7,22.5*s)
-        h=tip-.82
-        box((.82+tip)/2,s*(4.65+h/2),0,1.04,1.415*h+.39,.98,0,-45*s)
-        box((.82+tip)/2,s*(4.65+h/2),0,.72,1.415*h+.35,1.04,6,-45*s)
-        box((.82+tip)/2-.12,s*(4.77+h/2),0,.27,1.415*h+.19,1.09,7,-45*s)
-        box(tip-.21,s*(high-.74),0,.64,1.8,.82,2,-22.5*s)
-        box(tip,s*high,0,.78,.78,.91,3,45)
-        box(tip,s*high,0,.43,.43,.96,7,45)
-        box(tip-.17,s*(high+.9),0,.32,1.29,.43,14,22.5*s)
-        # The string is divided only when the exact bend is not representable
-        # by Minecraft's 22.5 degree model rotations.
-        count=[1,6,11,1][stage]
-        if stage==3:nock=tip+high*math.tan(math.pi/8)
-        for i in range(count):
-            k=(i+.5)/count
-            box(nock+(tip-nock)*k,s*high*k,.39,.15,high/count*(1.085 if stage==3 else 1)+.028,.15,7 if stage else 10,22.5*s if stage==3 else 0)
-    if stage:
-        end=-7.4+1.35*stage
-        box((end+nock)/2,0,.57,nock-end,.22,.23,7)
-        box(nock,0,.49,.18,.26,.34,14)
-        box(end,0,.57,.93,.93,.53,6,45)
-        box(end-.1,0,.57,.58,.58,.64,8,45)
-        for s in (-1,1):
-            box(end+.45,s*.37,.57,1.27,.17,.26,14,s*22.5)
-            box(nock-.74,s*.18,.57,1.02,.19,.34,10,s*22.5)
-    data={'textures':{'skin':'ice_world:item/crystal_frame','particle':'ice_world:item/crystal_frame'},
-          'ambientocclusion':False,'gui_light':'front','elements':elements,
-          'display':{'gui':display([0,0,-43],[-1.6,1.6,0],.82),'ground':display([0,0,-40],[-1.1,2,0],.49),
-                     'fixed':display([0,180,-43],[1.5,1.5,0],.83)}}
-    for hand,sign in [('righthand',1),('lefthand',-1)]:
-        data['display']['firstperson_'+hand]=display([0,-90*sign+11,-18*sign],[.28,3.0,-1.5],.55)
-        data['display']['thirdperson_'+hand]=display([-80,260 if sign>0 else -280,-85*sign],[0,0,.5],.94)
-    if stage==0:
-        data['overrides']=[{'predicate':{'pulling':1,'pull':t},'model':'ice_world:item/crystal_bow_'+str(i)}
-                          for i,t in enumerate([0,.65,.9])]
-    (root/'models/item'/f'{key}.json').write_text(json.dumps(data,separators=(',',':')))
-    print(key,len(elements))
-    # Companion hand-book icon, projected onto the same diagonal as inventory.
-    art=Image.new('RGBA',(64,64));pen=ImageDraw.Draw(art)
-    for e in sorted(elements,key=lambda f:f['to'][2]):
-        a=e['from'];b=e['to'];uv=e['faces']['up']['uv'];k=int(uv[0]/4)+4*int(uv[1]/4)
-        center=complex((a[0]+b[0])/2-8,(a[1]+b[1])/2-8)
-        angle=math.radians(e.get('rotation',{}).get('angle',0))
-        poly=[]
-        for i,j in [(-1,-1),(1,-1),(1,1),(-1,1)]:
-            t=center+complex((b[0]-a[0])*i/2,(b[1]-a[1])*j/2)*complex(math.cos(angle),math.sin(angle))
-            t=(t-2.5)*complex(.707,-.707)*3.46
-            poly.append((round(32+t.real),round(32-t.imag)))
-        pen.polygon(poly,fill=palette[k])
-    art.save(tex/(key+'.png'))
+import json
+from PIL import Image
+from inlays import detail
+
+ASSETS = Path(__file__).resolve().parents[1] / 'src/main/resources/assets/ice_world'
+COLORS = {
+    '0':'092138','1':'134063','2':'11718F','3':'4ED7EC','4':'4ED7EC','5':'EBFFFF',
+    'k':'322132','r':'693a38','l':'aa6542','g':'e3a54f','h':'ffe494',
+    'i':'464680','v':'8686cb','s':'c0daf7','f':'f3ffff',
+}
+
+# The limbs share the same grip and string seats mirror around the shaft.
+UPPER = [
+    (5,1, ['.....554', '..5443223','g4321...g4','gh1']),
+    (5,1, ['....54', '..5454332','g43211223','gh1.....g4']),
+    (5,1, ['...54', '..544332', 'g43211232','gh1...213', '.......g4']),
+    (5,1, ['...5','..54532','g4321332','gh1..123','......12','.......g4']),
+]
+NOTCHES = [(14,3,9),(14,4,10),(13,5,12),(13,6,14)]
+
+
+def generate():
+    for stage, (x0,y0,rows) in enumerate(UPPER):
+        points={}
+        for j,row in enumerate(rows):
+            for i,c in enumerate(row):
+                if c=='.':continue
+                x,y=i+x0,j+y0
+                points[x,y]=c
+                points[y,x]={'5':'4','4':'3','3':'2'}.get(c,c)
+        for i in range(3,7):
+            points[i,9-i]='l' if i in (4,6) else 'r'
+            points[i,10-i]='k'
+        for x,y in [(3,6),(6,3)]:
+            points[x,y]='h'
+            points[x+1,y]='g'
+            points[x,y+1]='r'
+        # Paired ice tines and the gold nock seats stay with the limbs when drawn.
+        for xx,yy,m in [(5,1,'5'),(5,2,'4'),(6,2,'2'),(7,3,'5'),(9,3,'h')]:
+            points[xx,yy]=points[yy,xx]=m
+        img=Image.new('RGBA',(16,16))
+        def dot(x,y,m):
+            img.putpixel((x,y),(*bytes.fromhex(COLORS[m]),255))
+        for x,y in points:
+            for xx,yy in ((x,y+1),(x,y-1),(x-1,y),(x+1,y)):
+                dot(xx,yy,'0')
+        for xy,c in points.items():dot(*xy,c)
+        tip,top,nock=NOTCHES[stage]
+        for y in range(top+1,nock+1):
+            x=round(tip+(nock-tip)*(y-top)/(nock-top))
+            for a,b in [(x,y),(y,x)]:dot(a,b,'4' if stage==3 else 's')
+        if stage:
+            head=stage-1
+            for t in range(head+1,nock+1):
+                dot(t+1,t,'1')
+                dot(t,t,'s' if stage<3 else '5')
+            for j,row in enumerate(['154','542','42.']):
+                for i,c in enumerate(row):
+                    if c!='.':dot(i+head,j+head,c)
+            for j in (0,1):
+                dot(nock-1+j,nock-2+j,'v')
+                dot(nock-2+j,nock-1+j,'i')
+            dot(nock,nock,'f')
+        name='crystal_bow'+('' if not stage else '_'+str(stage-1))
+        img.save(ASSETS/'textures/item'/(name+'.png'))
+        # The built-in model handles handed poses, GUI projection and drops.
+        obj={**detail(name),'loader':'ice_world:pixel_item','parent':'minecraft:item/bow','textures':{'layer0':'ice_world:item/'+name}}
+        if not stage:
+            obj['overrides']=[{'predicate':{'pulling':1,'pull':v},
+                               'model':'ice_world:item/crystal_bow_'+str(i)}
+                              for i,v in enumerate((0,.65,.9))]
+        (ASSETS/'models/item'/(name+'.json')).write_text(json.dumps(obj,indent=2)+'\n',encoding='utf8')
+
+
+if __name__=='__main__':
+    generate()

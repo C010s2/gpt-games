@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:raw_musk_ox"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:food/musk_ox_from_smelting",
+      "ice_world:food/musk_ox_from_smoking"
+    ]
+  }
+}

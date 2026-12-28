@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PP",
+    "PP"
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:stripped_rime_log"
+    }
+  },
+  "group": "bark",
+  "category": "building",
+  "result": {
+    "item": "ice_world:stripped_rime_wood",
+    "count": 3
+  }
+}

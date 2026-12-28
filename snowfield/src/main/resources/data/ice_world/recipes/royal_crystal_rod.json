@@ -1,0 +1,21 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "I",
+    "D",
+    "I"
+  ],
+  "key": {
+    "I": {
+      "item": "ice_world:star_ice"
+    },
+    "D": {
+      "item": "ice_world:imperial_signet"
+    }
+  },
+  "result": {
+    "item": "ice_world:royal_crystal_rod",
+    "count": 4
+  }
+}

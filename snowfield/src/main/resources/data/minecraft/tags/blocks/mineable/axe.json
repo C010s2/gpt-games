@@ -2,6 +2,17 @@
   "replace": false,
   "values": [
     "ice_world:rime_log",
-    "ice_world:rime_planks"
+    "ice_world:rime_planks",
+    "ice_world:stripped_rime_log",
+    "ice_world:rime_wood",
+    "ice_world:stripped_rime_wood",
+    "ice_world:rime_stairs",
+    "ice_world:rime_slab",
+    "ice_world:rime_fence",
+    "ice_world:rime_fence_gate",
+    "ice_world:rime_door",
+    "ice_world:rime_trapdoor",
+    "ice_world:rime_button",
+    "ice_world:rime_pressure_plate"
   ]
 }

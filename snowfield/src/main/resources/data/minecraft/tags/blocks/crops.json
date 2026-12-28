@@ -1,0 +1,9 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:rime_seeds",
+    "ice_world:aurora_seeds",
+    "ice_world:hoarfrost_seeds",
+    "ice_world:frostroot_seeds"
+  ]
+}

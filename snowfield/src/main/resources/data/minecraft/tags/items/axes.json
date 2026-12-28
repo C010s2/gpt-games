@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:crag_axe",
+    "ice_world:sunsteel_axe",
+    "ice_world:boreal_axe",
+    "ice_world:ember_axe",
+    "ice_world:lunar_axe",
+    "ice_world:rime_cleaver"
+  ]
+}

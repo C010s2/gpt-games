@@ -1,0 +1,20 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:frozen_alpaca",
+    "ice_world:frozen_leopard",
+    "ice_world:frozen_mammoth",
+    "ice_world:frozen_musk_ox",
+    "ice_world:frozen_mutton",
+    "ice_world:frozen_rabbit",
+    "ice_world:frozen_ray",
+    "ice_world:frozen_rhino",
+    "ice_world:frozen_seal",
+    "ice_world:frozen_venison",
+    "ice_world:frozen_walrus",
+    "ice_world:frozen_wildfowl",
+    "ice_world:frozen_wolf",
+    "ice_world:frozen_wyvern",
+    "ice_world:frozen_yak"
+  ]
+}

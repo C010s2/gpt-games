@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "ice_world:boreal_block"
+    }
+  ],
+  "result": {
+    "item": "ice_world:boreal_gem",
+    "count": 9
+  }
+}

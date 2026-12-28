@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:royal_crystal_rod"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:millennial_ice_sword",
+      "ice_world:crystal_bow"
+    ]
+  }
+}

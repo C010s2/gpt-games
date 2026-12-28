@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_wildfowl"
+  },
+  "result": "ice_world:cooked_wildfowl",
+  "experience": 0.35,
+  "cookingtime": 100
+}

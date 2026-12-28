@@ -2,6 +2,7 @@
 from pathlib import Path
 import json,math
 from PIL import Image,ImageDraw
+from item_art import generate as generate_items
 root=Path(__file__).resolve().parents[1]
 a=root/'src/main/resources/assets/ice_world'
 d=root/'src/main/resources/data/ice_world'
@@ -38,7 +39,6 @@ for key,cn,en in [('frost_troll','冰雪巨魔','Frost Troll'),('ice_emperor','�
     t('entity.ice_world.'+key,cn,en)
     if key=='frost_orb':continue
     t('item.ice_world.'+key+'_spawn_egg',cn+' · 旧日信物',en+' Relic')
-    dump(a/('models/item/'+key+'_spawn_egg.json'),{'parent':'minecraft:item/template_spawn_egg'})
 for key,cn,en,info,hint in [
  ('snow_compass','雪原罗盘','Snow Compass','右键往返主世界与雪原，可重复使用','Use to travel between the Overworld and Snowfield'),
  ('troll_horn','霜骨号角','Rimebone Horn','右键前往獠牙石堡，潜行查看方位','Travel to Tusk Keep. Sneak to locate.'),
@@ -52,98 +52,6 @@ for key,cn,en,info,hint in [
 ]:
     t('item.ice_world.'+key,cn,en)
     if info:t('item.ice_world.'+key+'.info',info,hint)
-def item(key):
-    o={'parent':'minecraft:item/handheld' if 'sword' in key else 'minecraft:item/generated','textures':{'layer0':ice('item/'+key)}}
-    if 'bow' in key:o['parent']='minecraft:item/bow'
-    if key=='crystal_bow':
-        o['overrides']=[{'predicate':{'pulling':1,'pull':p},'model':ice('item/crystal_bow_'+str(i))} for i,p in enumerate([0,.65,.9])]
-    dump(a/('models/item/'+key+'.json'),o)
-    f=a/('textures/item/'+key+'.png')
-    f.parent.mkdir(parents=True,exist_ok=True)
-    im.save(f)
-def blank():
-    global im,draw
-    im=Image.new('RGBA',(32,32))
-    draw=ImageDraw.Draw(im)
-N='#101934';B='#243963';J='#28638b';T='#25b8d2';I='#90f8ff';W='#f3ffff'
-D='#763f35';G='#ef9c4d';Y='#ffe79a';P='#9b3754';L='#576eb5';F='#c8eeff'
-def shape(c,*pts):draw.polygon(pts,fill=c)
-def line(c,w,*pts):draw.line(pts,fill=c,width=w,joint='curve')
-def orb(c,x,y,r):draw.ellipse((x-r,y-r,x+r,y+r),fill=c)
-def gem(x,y,r):
-    for size,col in [(r,N),(r-1,G),(r-2,I)]:
-        if size>=1:shape(col,(x-size,y),(x,y-size),(x+size,y),(x,y+size))
-    shape(T,(x,y-r+2),(x+r-2,y),(x,y+r-2))
-    orb(W,x-1,y-1,1)
-def star(x,y,r):
-    line(W,1,(x-r,y),(x+r,y));line(W,1,(x,y-r),(x,y+r))
-for key in ['snow_compass','divine_mirror','imperial_signet']:
-    blank()
-    if key=='imperial_signet':
-        for r,c in [(10,N),(9,D),(8,Y),(6,G),(4,N),(3,'#00000000')]:orb(c,15,20,r)
-        shape(N,(2,8),(8,2),(23,2),(29,8),(25,18),(6,18))
-        shape(G,(4,9),(9,4),(22,4),(27,9),(23,16),(7,16))
-        shape(P,(6,9),(10,5),(21,5),(25,9),(22,14),(8,14))
-        gem(15,10,7)
-    elif key=='snow_compass':
-        for r,c in [(13,N),(12,D),(11,G),(10,Y),(9,B),(8,J),(7,N)]:orb(c,15,16,r)
-        for k in range(8):
-            x,y=round(15+10*math.cos(k*math.pi/4)),round(16+10*math.sin(k*math.pi/4))
-            orb(B,x,y,1);orb(I,x,y,0)
-        shape(T,(6,25),(12,13),(18,18));shape(W,(24,7),(12,13),(18,18));shape(I,(24,7),(15,16),(18,18))
-        orb(D,15,16,3);orb(Y,15,16,2);orb(W,14,15,1)
-    else:
-        line(N,6,(16,16),(16,30));line(G,3,(16,16),(16,29))
-        for r,c in [(11,N),(10,G),(9,Y),(8,L),(7,J),(6,I)]:orb(c,16,13,r)
-        shape(F,(10,14),(17,7),(21,9),(12,18))
-        for x in [5,27]:gem(x,13,5)
-        gem(16,4,4);gem(16,23,5);star(15,12,4)
-    item(key)
-blank()
-for c,w in [(N,5),(D,3),(G,1)]:line(c,w,(3,28),(13,18))
-shape(N,(7,18),(23,2),(31,0),(29,9),(13,25))
-shape(J,(9,18),(24,3),(29,2),(28,8),(13,23))
-shape(I,(9,18),(24,3),(29,2),(12,21))
-line(W,1,(10,18),(25,3),(29,2))
-line(T,2,(14,20),(26,8))
-line(N,5,(4,17),(6,17),(14,25),(14,28));line(G,3,(4,17),(6,17),(14,25),(14,28));line(Y,1,(4,16),(6,16),(15,25))
-gem(10,21,5);orb(G,3,28,2);orb(Y,2,27,1);star(23,8,3)
-item('millennial_ice_sword')
-for idx in range(-1,3):
-    blank()
-    v=6-idx*2 if idx>=0 else 13
-    line(F,1,(1,26),(v,31-v),(26,1))
-    if idx>=0:
-        line(D,3,(v,31-v),(24,7));line(Y,1,(v,31-v),(24,7));gem(25,6,4)
-    arc=((1,26),(10,26),(21,21),(26,10),(26,1))
-    for w,c in [(6,N),(4,J),(2,I)]:line(c,w,*arc)
-    line(D,5,(17,23),(21,21),(23,17));line(G,2,(17,22),(21,20),(22,17))
-    gem(10,26,4);gem(26,10,4);star(24,14,2)
-    item('crystal_bow' if idx<0 else 'crystal_bow_'+str(idx))
-for key in ['troll_tusk','troll_horn']:
-    blank()
-    shape(N,(1,29),(8,19),(10,13),(10,6),(18,2),(28,5),(30,11),(24,21),(15,27),(7,30))
-    shape(G,(3,28),(10,18),(12,7),(18,4),(28,7),(28,10),(22,20),(15,25))
-    shape(Y,(4,28),(10,18),(12,7),(18,4),(25,7),(17,20))
-    line(W,2,(6,26),(12,16),(14,9))
-    if key=='troll_horn':
-        line(D,5,(9,17),(19,22));line(G,3,(9,17),(19,22))
-        line(N,8,(11,5),(28,12));line(J,6,(11,5),(28,12));line(I,2,(11,4),(28,11))
-        gem(20,10,5);gem(6,25,4)
-    item(key)
-blank()
-for w,c in [(17,N),(15,G),(13,Y)]:line(c,w,(11,10),(20,22))
-for i in range(3):line(D,1,(8+i*2,12+i*2),(15+i*2,7+i*2))
-for x,y in [(11,9),(21,22)]:
-    for w,c in [(6,N),(4,D),(2,G)]:line(c,w,(x-8,y+6),(x+8,y-6))
-line(P,4,(9,20),(23,10));gem(16,15,5)
-item('royal_decree')
-blank()
-for i in range(6):
-    x,y=round(15+13*math.sin(math.pi*i/3)),round(15+13*math.cos(math.pi*i/3))
-    for w,c in [(5,N),(3,T),(1,I)]:line(c,w,(15,15),(x,y))
-    star(x,y,2)
-gem(15,15,10);star(14,13,4);item('heart_of_winter')
 
 seal=Image.new('RGBA',(256,256))
 trace=ImageDraw.Draw(seal)
@@ -237,9 +145,17 @@ for k,cn,en in [
  ("need_seals","请先持信物点亮左右两侧的印台。","Use the relic at both flanking seals first."),
  ("awake","✦  誓约已成  ·  %s 降临","Oath fulfilled  ·  %s awakens")
 ]: t("msg.ice_world."+k,cn,en)
+# Keep the names of legacy arena blocks when rebuilding the language tables.
+for key,cn,en in [
+    ('wyrm_crust','熔脉余烬','Cinder Crust'),('knell_pillar','钟狱石柱','Knell Pillar'),
+    ('rose_briar','刺血荆棘','Sanguine Briar'),('mirror_web','镜丝蛛网','Prism Web'),
+    ('troll_ridge','地裂冰脊','Rimefault Ridge')
+]: t('block.ice_world.'+key,cn,en)
 for i,lang in enumerate(('zh_cn','en_us')):
     data={k:v[i] for k,v in translations.items()}
-    for frag in ('wild','blocks','fauna','fiends','ecology','gear','divine','wardens','labyrinth','heraldry'):
+    for frag in ('wild','blocks','fauna','fiends','ecology','gear','divine','wardens','labyrinth','heraldry','workshop','mining','flora','thawing'):
         if not (root/'tools'/(frag+'_'+lang+'.json')).exists():continue
         data.update(json.loads((root/'tools'/(frag+'_'+lang+'.json')).read_text(encoding='utf-8-sig')))
     dump(a/('lang/'+lang+'.json'),data)
+
+generate_items()

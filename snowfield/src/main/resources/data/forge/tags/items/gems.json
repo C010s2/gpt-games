@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:gems/boreal",
+    "#forge:gems/lunar",
+    "#forge:gems/star_ice"
+  ]
+}

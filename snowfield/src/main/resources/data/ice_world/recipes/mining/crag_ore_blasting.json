@@ -1,0 +1,11 @@
+{
+  "type": "minecraft:blasting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:crag_ore"
+  },
+  "result": "ice_world:crag_ingot",
+  "group": "ice_world:crag_ingot",
+  "cookingtime": 100,
+  "experience": 0.7
+}

@@ -1,6 +1,9 @@
 {
   "replace": false,
   "values": [
-    "ice_world:rime_log"
+    "ice_world:rime_log",
+    "ice_world:stripped_rime_log",
+    "ice_world:rime_wood",
+    "ice_world:stripped_rime_wood"
   ]
 }

@@ -33,18 +33,51 @@ def recordings():
     return ''.join(f'<option value="{key}" data-src="{uri(track(key),"audio/mpeg")}">{label}</option>'
                    for key,label in tracks)
 vanilla=dict(cobweb='蜘蛛网',magma_block='岩浆块',chiseled_deepslate='錾制深板岩',amethyst_shard='紫水晶碎片',blaze_powder='烈焰粉',bone='骨头',compass='指南针',diamond='钻石',feather='羽毛',glass='玻璃',glowstone='荧石',gold_ingot='金锭',iron_ingot='铁锭',paper='纸',snowball='雪球')
+vanilla.update({
+    'cooked_meat':'任一熟肉',
+    'stick':'木棍','string':'线','rods/wooden':'木棍','rime_logs':'雾凇松原木类','planks':'木板',
+    'logs':'原木','rods':'杆','ingots/iron':'铁锭','cobblestone':'圆石','stone':'石头','furnace':'熔炉',
+    'campfire':'营火','charcoal':'木炭','coal':'煤炭','lava_bucket':'熔岩桶','iron_bars':'铁栏杆',
+    'copper_ingot':'铜锭','coal_block':'煤炭块','flint':'燧石','torch':'火把','chains':'锁链',
+    'rabbit':'生兔肉','cooked_rabbit':'熟兔肉','mutton':'生羊肉','cooked_mutton':'熟羊肉',
+    'wheat':'小麦','bowl':'碗','dried_kelp':'干海带','baked_potato':'烤马铃薯','sugar':'糖',
+    'rabbit_stew':'兔肉煲','bread':'面包','bone_meal':'骨粉','crafting_table':'工作台',
+    'leather':'皮革','emerald':'绿宝石','paper':'纸','barrel':'木桶','bricks':'红砖块',
+    'brick':'红砖','netherrack':'下界岩','cobbled_deepslate':'深板岩圆石','blackstone':'黑石',
+    'smooth_stone':'平滑石头','coal_ores':'煤矿石','sand':'沙子','snow_block':'雪块',
+})
 def title(key):
     return vanilla.get(key) or lang.get('item.ice_world.'+key) or lang['block.ice_world.'+key]
+
+def icon_path(key):
+    for kind in ('item','block'):
+        path=assets/('textures/'+kind+'/'+key+'.png')
+        if path.exists():return path
+    # Steps, gates, machine fronts and slabs share their placed block's material.
+    path=assets/'models/item'/(key+'.json')
+    visited=set()
+    while path.is_file() and path not in visited:
+        visited.add(path)
+        model=read(path)
+        tex=model.get('textures',{})
+        for name in ('layer0','front','all','side','texture','top','end','particle','cross','bottom'):
+            value=tex.get(name,'')
+            if value.startswith('ice_world:'):
+                icon=assets/'textures'/(key_of(value)+'.png')
+                if icon.exists():return icon
+        path=assets/'models'/(key_of(model.get('parent',''))+'.json')
+    raise KeyError('Missing icon for '+key)
+
 def icon(key):
     if key=='':return '<span class="slot"></span>'
     label=title(key)
     if key in vanilla:
         return f'<span class="slot base" title="{label}">{label}</span>'
-    path=assets/('textures/item/'+key+'.png')
-    if not path.exists():path=assets/('textures/block/'+key+'.png')
-    return f'<span class="slot" title="{label}"><img src="{uri(path)}" alt="{label}"></span>'
+    return f'<span class="slot" title="{label}"><img src="{uri(icon_path(key))}" alt="{label}"></span>'
+
 def key_of(ingredient):
-    if isinstance(ingredient,dict):ingredient=ingredient['item']
+    if isinstance(ingredient,list):ingredient=ingredient[0]
+    if isinstance(ingredient,dict):ingredient=ingredient.get('item') or ingredient['tag']
     return ingredient.split(':')[-1]
 domains=[
  ('cinder_bastion','cinder_scale','cinder_wyrm','cinder_fang','slag_shaman','錾制磨制黑石','副手拿打火石，主手持龙鳞右键焰台。打火石可在堡内宝箱中找到。'),
@@ -63,7 +96,8 @@ weapons=['seismic_maul','rime_cleaver','dawn_saber','corona_staff','aurora_glaiv
 materials=['crag_ingot','sunsteel_ingot','boreal_gem','ember_ingot','lunar_prism']
 armor=[s+'_'+t for s in ['crag','sunsteel','boreal','ember','lunar'] for t in ['helmet','chestplate','leggings','boots']]
 order=routes+materials+weapons+armor
-recipes={f.stem:read(f) for f in (data/'recipes').glob('*.json')}
+recipes={f.relative_to(data/'recipes').with_suffix('').as_posix():read(f)
+         for f in (data/'recipes').rglob('*.json')}
 assert set(order)<=set(recipes)
 def entry(name):
     rec=recipes[name]
@@ -76,13 +110,20 @@ def entry(name):
         method='无序合成'
         keys=[key_of(d) for d in rec['ingredients']]
     else:
-        method='切石机' if rec['type'].endswith('stonecutting') else '熔炉'
+        method={'stonecutting':'切石机','smelting':'熔炉','blasting':'高炉','smoking':'烟熏炉',
+                'campfire_cooking':'营火','thawing':'解冻炉'}[key_of(rec['type'])]
         keys=[key_of(rec['ingredient'])]
     grid=''.join(icon(k) for k in keys+['']*(9-len(keys)))
     costs=' · '.join(title(k)+' ×'+str(n) for k,n in Counter(keys).items() if k)
     info=lang.get('item.ice_world.'+result+'.info','')
     if name in armor:info=lang['armor.ice_world.'+name.split('_')[0]]
     family='启程' if name in routes else '材料' if name in materials else '武器' if name in weapons else '盔甲' if name in armor else '建筑'
+    if name.startswith('food/') or method in ('营火','烟熏炉','解冻炉') or 'thawing' in name or result.startswith(('raw_venison','cooked_','thawing_','frostroot')):family='食物'
+    elif name.startswith('mining/') or result.startswith('raw_'):family='矿物'
+    elif name.startswith(('flora/','rime_','stripped_rime_')) and name!='rime_cleaver' or result.endswith(('_seeds','_wood','_log')):family='林业'
+    elif result.endswith(('_pickaxe','_hoe','_axe','_shovel','_sword')) and result not in weapons:family='工具'
+    if result in ('royal_crystal_rod','crystal_bow','millennial_ice_sword'):family='武器'
+    if rec.get('cookingtime'):method+=f" · {rec['cookingtime']/20:g} 秒"
     count=' ×'+str(qty) if qty>1 else ''
     return f'<article data-cat="{family}" data-key="{result} {" ".join(dict.fromkeys(keys))}"><div class="recipe">{grid}</div><div><small>{method}</small><h4>{icon(result)}{title(result)}{count}</h4><p>{costs}</p><p>{info}</p></div></article>'
 allrecipes=''.join(entry(k) for k in order+sorted(set(recipes)-set(order)))
@@ -243,6 +284,20 @@ for bio,biome in biomes:
         for item in biome['spawners'][category]:
             weights.setdefault(key_of(item['type']),{})[bio]=item['weight']
 assert len(entries)==len(weights) and {k for k,_,_ in entries}==set(weights)
+def hunt(key):
+    table=data/'loot_tables/entities'/(key+'.json')
+    if not table.is_file():return ''
+    def meat(node):
+        if isinstance(node,list):
+            for entry in node:yield from meat(entry)
+        if isinstance(node,dict):
+            if node.get('type')=='minecraft:item':
+                name=key_of(node['name'])
+                if name.startswith(('frozen_','raw_')) or name in ('mutton','rabbit'):yield name
+            for item in node.values():yield from meat(item)
+    item=next(meat(read(table)),None)
+    return ' · 雪原掉落'+title(item) if item else ''
+
 def beasts():
     rows=[]
     for category in ('友好','中立','敌对'):
@@ -250,7 +305,7 @@ def beasts():
             if kind!=category:continue
             locations=weights[key]
             place='、'.join(n for n,w in locations.items() if w==max(locations.values()))
-            rows.append(f'<div class="animal" data-cat="{kind}" data-key="{key}" data-habitat="{",".join(locations)}"><b>{lang["entity.ice_world."+key]}<small>{kind}</small></b><span>{note.rstrip("。")}</span><em>{place}</em></div>')
+            rows.append(f'<div class="animal" data-cat="{kind}" data-key="{key}" data-habitat="{",".join(locations)}"><b>{lang["entity.ice_world."+key]}<small>{kind}</small></b><span>{note.rstrip("。")}{hunt(key)}</span><em>{place}</em></div>')
     return ''.join(rows)
 def gallery():
     art=root/'art'
@@ -277,7 +332,12 @@ def techniques():
     return '<div class="gallery techniques">'+''.join(images)+'<div class="controls">'+''.join(buttons)+'</div></div>'
 blocks=''.join(f'<div>{icon(k.split(".")[-1])}{v}</div>' for k,v in lang.items() if k.startswith('block.ice_world.') and k.split('.')[-1] not in {'troll_ridge','wyrm_crust','knell_pillar','rose_briar','mirror_web'})
 template=(root/'tools/guide.html').read_text(encoding='utf8')
-keys={'BOW':capture('full','冰晶弓满弦法阵'),'HERO':uri(shots/'shot-divine.png'),'AUDIO':uri(root/'art/PolarLight.mp3','audio/mpeg'),'RECORDINGS':recordings(),
+keys={'INVENTORY':capture('inventory','雪原武库 · 旧有 58 件物品重绘'),
+      'CROPS':capture('crops','四类植物的生长阶段'), 'ORE':capture('mines','矿石、深层矿和矿物块'),
+      'OVEN':capture('furnace','燃料、解冻进度和出炉的生肉'), 'TIMBER':capture('timber','雾凇松木作'),
+      'MEAT':capture('food','冻肉、生肉与熟肉'), 'CUTS':capture('cuts','其余生肉与熟肉'),
+      'TOOLS':capture('tools','五种材料的原版式工具'), 'HARVEST':capture('harvest','林业、冻肉与矿产'),
+      'BOW':capture('full','冰晶弓满弦法阵'),'HERO':uri(shots/'shot-divine.png'),'AUDIO':uri(root/'art/PolarLight.mp3','audio/mpeg'),'RECORDINGS':recordings(),
       'DIVINE':spells(),'LABYRINTH':labyrinth(),
       'COMPASS':entry(routes[0]),'BOSSES':''.join(palace(i,b) for i,b in enumerate(bosses)),
       'ARMOR':capture('armory','宫殿工坊护甲展示'),'BESTIARY':beasts(),'BLOCKS':blocks,

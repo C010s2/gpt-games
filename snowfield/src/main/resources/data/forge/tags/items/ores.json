@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#forge:ores/crag",
+    "#forge:ores/sunsteel",
+    "#forge:ores/boreal",
+    "#forge:ores/lunar",
+    "#forge:ores/ember",
+    "#forge:ores/star_ice"
+  ]
+}

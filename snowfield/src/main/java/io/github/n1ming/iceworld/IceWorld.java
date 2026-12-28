@@ -1,5 +1,9 @@
 package io.github.n1ming.iceworld;
 
+import io.github.n1ming.iceworld.armory.Workshop;
+import io.github.n1ming.iceworld.flora.Flora;
+import io.github.n1ming.iceworld.food.Thawing;
+import io.github.n1ming.iceworld.mining.Mining;
 import io.github.n1ming.iceworld.boss.Bosses;
 import io.github.n1ming.iceworld.labyrinth.Labyrinth;
 import io.github.n1ming.iceworld.wardens.Wardens;
@@ -52,6 +56,10 @@ public final class IceWorld {
         Ecology.register(bus);
         Fiends.register(bus);
         Armory.register(bus);
+        Workshop.register(bus);
+        Flora.register(bus);
+        Thawing.register(bus);
+        Mining.register(bus);
         Bosses.register(bus);
         Gear.register(bus);
         Wardens.register(bus);
@@ -65,6 +73,10 @@ public final class IceWorld {
                     Labyrinth.KEYS.forEach(it -> output.accept(it.get()));
                     Wardens.REWARDS.forEach(it -> output.accept(it.get()));
                     Armory.GEAR.forEach(it -> output.accept(it.get()));
+                    Workshop.items(output);
+                    Mining.items(output);
+                    Flora.items(output);
+                    Thawing.items(output);
                     SnowWorld.BLOCKS.forEach(block -> output.accept(block.get()));
                     Wildlife.EGGS.forEach(egg -> output.accept(egg.get()));
                     Fauna.EGGS.forEach(egg -> output.accept(egg.get()));

@@ -125,6 +125,9 @@ public final class Gear {
     }
 
     private static final class IceBlade extends SwordItem {
+        @Override public boolean isValidRepairItem(ItemStack stack, ItemStack material) {
+            return material.is(SnowWorld.STAR_ICE.get().asItem()) || super.isValidRepairItem(stack, material);
+        }
         IceBlade() { super(Tiers.NETHERITE,5,-2.0f,new Properties().fireResistant().rarity(Rarity.EPIC)); }
         @Override public boolean hurtEnemy(ItemStack stack, LivingEntity victim, LivingEntity owner) {
             victim.addEffect(new MobEffectInstance(Bosses.FROSTBITE.get(),60),owner);

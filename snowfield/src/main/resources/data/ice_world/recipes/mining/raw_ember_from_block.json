@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "ice_world:raw_ember_block"
+    }
+  ],
+  "result": {
+    "item": "ice_world:raw_ember",
+    "count": 9
+  }
+}

@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:deepslate_sunsteel_ore"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:mining/deepslate_sunsteel_ore_smelting",
+      "ice_world:mining/deepslate_sunsteel_ore_blasting"
+    ]
+  }
+}

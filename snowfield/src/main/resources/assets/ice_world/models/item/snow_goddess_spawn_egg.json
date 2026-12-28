@@ -1,3 +1,4 @@
 {
-  "parent": "minecraft:item/template_spawn_egg"
+  "loader": "ice_world:pixel_item",
+  "parent": "ice_world:item/divine_mirror"
 }

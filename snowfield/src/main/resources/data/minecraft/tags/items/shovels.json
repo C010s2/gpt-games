@@ -1,0 +1,10 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:crag_shovel",
+    "ice_world:sunsteel_shovel",
+    "ice_world:boreal_shovel",
+    "ice_world:ember_shovel",
+    "ice_world:lunar_shovel"
+  ]
+}

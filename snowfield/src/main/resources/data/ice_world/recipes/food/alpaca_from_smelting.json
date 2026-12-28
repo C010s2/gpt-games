@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_alpaca"
+  },
+  "result": "ice_world:cooked_alpaca",
+  "experience": 0.35,
+  "cookingtime": 200
+}
