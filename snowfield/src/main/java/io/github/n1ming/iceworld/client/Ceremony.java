@@ -162,7 +162,7 @@ final class Ceremony {
             gem(top.add(0,-h*.21,.15),top.add(0,-h*.4,.15),.18,.6,GOLD,WHITE,.87,0);
         }
         double slash=ease(.29,.56,t);
-        for(int i=0;i<42;i++) {
+        for(int i=0;i<19;i++) {
             double a=slash*4.5-2.08-i*.051;
             Vec3 l=point(a,3.25,1.6+.5*Math.cos(a));
             Vec3 b=point(a+.051,3.25,1.6+.5*Math.cos(a+.051));
@@ -218,7 +218,7 @@ final class Ceremony {
         // Three helices with a translucent aurora curtain and a luminous leading edge.
         for (int band=0;band<3;band++) {
             int tint=band==0 ? MINT : band==1 ? VIOLET : AQUA;
-            for(int i=0;i<42;i++) {
+            for(int i=0;i<19;i++) {
                 double q=i/42., d=1/42., a=t*5+TAU*(band/3.+q*.81);
                 double h=7.9;
                 double r=radius*(.42+.61*Math.sin(q*Math.PI));
@@ -343,7 +343,7 @@ final class Ceremony {
             }
         }
         // Fountains sweep up the outside of the shell. Sparkle density is independent of FPS.
-        for(int i=0;i<208;i++) {
+        for(int i=0;i<19;i++) {
             double f=(i*.618+t*1.86)%1;
             double a=i*2.4+f*4.4;
             double r=radius*(.94+.38*Math.sin(f*Math.PI))+(i%7)*.094;
@@ -353,7 +353,7 @@ final class Ceremony {
         }
         double spread=ease(.56,.8,t);
         if(spread>0) {
-            for(int k=0;k<3;k++)rim(1+(14-k*1.6)*spread,.16+k*.22,.06,0,92,0,k==0?WHITE:VIOLET,1-spread);
+            rim(1+14*spread,.16,.055,0,72,0,VIOLET,.64*(1-spread));
         }
         coronation(center+1.14+1.73*ease(.85,.61,t),.48+.73*ease(.85,.61,t),t*2,
                 ease(.47,.68,t)*ease(.97,.86,t));
@@ -378,11 +378,11 @@ final class Ceremony {
         if(f<=0||f>=1)return;
         double k=Math.min(1,r/52);
         rim(r*f,height,k*(.14+.54*(1-f)),0,132,0,color,1-f);
-        for(int i=0;i<54;i++){
-            double angle=i*TAU/54+f*.24;
+        for(int i=0;i<24;i++){
+            double angle=i*TAU/24+f*.24;
             Vec3 tail=point(angle-.051,r*f*.76,height+.5*k);
             Vec3 head=point(angle,r*f,height+(.5+(i%5)*2*f)*k);
-            stroke(tail,head,.17*k,color,1-f);
+            stroke(tail,head,.095*k,color,.64*(1-f));
             gem(head,head.add(0,k*(.6+i%7),0),.46*k,.51,color,WHITE,1-f,angle);
         }
     }
@@ -395,19 +395,13 @@ final class Ceremony {
             Vec3 l=new Vec3(Math.sin(a)*rx,height+ry*Math.cos(a),-2.3);
             Vec3 r=new Vec3(Math.sin(b)*rx,height+ry*Math.cos(b),-2.3);
             Vec3 c=new Vec3(0,height,-2.42);
-            quad(l,r,c,c,j%2==0?BLUE:VIOLET,0x170d44,.57*open,.83*open);
+            quad(l,r,c,c,0x463bb2,0x170d44,.34*open,.73*open);
             stroke(l,r,.024,WHITE,open);
             if(j%4==0){
                 Vec3 point=new Vec3(Math.sin(a)*(rx+.49),height+(ry+2.1)*Math.cos(a),-6);
                 gem(l,point,.112,.38,VIOLET,WHITE,open,t*5);
             }
         }
-        for(int j=0;j<164;j++){
-            double f=(j*.618+t*1.97)%1, a=j*2.396;
-            Vec3 p=point(a,1.5+6.4*ease(1,0,f),.07+f*8.4);
-            stroke(p,p.add(0,.36*(j%3+1),0),.011+j%4*.006,j%2==0?WHITE:VIOLET,Math.sin(f*Math.PI)*.78);
-        }
-        rosette(height,2.8,-t*1.64,open,false);
         nova(t,.7,13,.12,AQUA);
     }
     private void requiem() {
@@ -434,7 +428,7 @@ final class Ceremony {
             coronation(center+1.65,14*reach,t*1.72,reach);
         }
         double density=ease(.08,.24,t)*ease(1,.87,t);
-        for(int i=0;i<420;i++) {
+        for(int i=0;i<35;i++) {
             double f=(t*(.53+(i%7)*.057)+i*.618033)%1;
             double a=i*2.399963+4.21*inward+f*1.36;
             double r=(9+32*f)*k*(1-inward)+explode*(4+i%29);
@@ -455,21 +449,9 @@ final class Ceremony {
             }
         }
         if(explode>0){
-            double flash=ease(.682,.724,t)*ease(.94,.75,t);
-            for(int n=0;n<52;n++){
-                double a=n*2.4;
-                Vec3 dir=point(a,(34+n%15)*explode,(n%19-9)*4*explode);
-                stroke(core.add(dir.scale(.12)),core.add(dir),.065+n%4*.051,n%4==0?GOLD:WHITE,flash);
-            }
             nova(t,.682,61,center,WHITE);
             nova(t,.708,53,1.3,AQUA);
             nova(t,.754,49,2.5,VIOLET);
-            for(int n=0;n<96;n++){
-                double u=ease(.72+n%8*.014,.98,t);
-                double a=n*2.39996;
-                Vec3 head=point(a,(18+n%29)*u,53-51*u*u);
-                stroke(head,head.add(point(a,-1.4,3.1)),.094,n%2==0?MINT:GOLD,u);
-            }
         }
     }
 

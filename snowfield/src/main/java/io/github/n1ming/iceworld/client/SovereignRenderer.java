@@ -23,8 +23,6 @@ import java.util.Map;
 
 final class SovereignRenderer<T extends IceBoss> extends MobRenderer<T, SovereignRenderer.Rig<T>> {
     private static final ResourceLocation SKIN = IceWorld.id("textures/entity/regalia.png");
-    private static final RenderType CIRCLE = RenderType.entityTranslucentEmissive(
-            IceWorld.id("textures/entity/snow_seal.png"), false);
     private static final RenderType ICE_LIGHT = RenderType.entityTranslucentEmissive(SKIN,false);
 
     SovereignRenderer(EntityRendererProvider.Context context, String rig, float radius) {
@@ -64,29 +62,6 @@ final class SovereignRenderer<T extends IceBoss> extends MobRenderer<T, Sovereig
                 order++;
             }
         }
-        if(!queen.transforming())return;
-        float progress = queen.ascension();
-        float time = mob.tickCount + partial;
-        float opacity = Mth.clamp(6 * (1 - progress), 0, 1);
-        VertexConsumer vc = buffers.getBuffer(CIRCLE);
-        // A counter-rotating pair of snow crystals passes up through her wings.
-        seal(poses, vc, .1f, 1.4f + 4.2f * progress, time * .019f, opacity * .9f);
-        seal(poses, vc, Ceremony.lift(2,queen.transitionProgress())+.23f + progress * mob.getBbHeight(), .97f + 1.06f * progress, -time * .038f, opacity * .75f);
-    }
-
-    private static void seal(PoseStack poses, VertexConsumer vc, float y, float r, float angle, float opacity) {
-        poses.pushPose();
-        poses.translate(0, y, 0);
-        poses.mulPose(Axis.YP.rotation(angle));
-        var transform = poses.last();
-        for (int corner=0; corner<4; corner++) {
-            int u = corner >= 2 ? 1 : 0;
-            int v = corner == 1 || corner == 2 ? 1 : 0;
-            vc.vertex(transform.pose(), (2*u-1)*r, 0, (2*v-1)*r).color(1f,1f,1f,opacity).uv(u,v)
-                    .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
-                    .normal(transform.normal(),0,1,0).endVertex();
-        }
-        poses.popPose();
     }
 
     static final class Rig<T extends IceBoss> extends EntityModel<T> {
@@ -165,53 +140,6 @@ final class SovereignRenderer<T extends IceBoss> extends MobRenderer<T, Sovereig
             renderDancer(p,vc,LightTexture.FULL_BRIGHT,OverlayTexture.NO_OVERLAY,
                     order==1?.85f:.39f,order==1?.63f:1f,1,.69f*opacity);
         }
-        // The same matrix that holds the staff transforms the magic seal. This
-        // keeps both rings attached when the upper body banks during a dodge.
-        private void inscription(PoseStack p,VertexConsumer vc){
-            dancer.focus(p);
-            float t=dancer.clock;
-            float charge=dancer.runes;
-            float r=4.6f+7.3f*charge;
-            for(int j=0;j<2;j++){
-                float radius=r*(j==0?1:.79f);
-                float spin=t*(j==0?.074f:-.084f);
-                for(int k=0;k<60;k++){
-                    if(j==1 && k%5==4)continue;
-                    float a=spin+k*Mth.TWO_PI/60;
-                    float b=spin+(k+1)*Mth.TWO_PI/60;
-                    line(p,vc,radius*Mth.cos(a),radius*Mth.sin(a),radius*Mth.cos(b),radius*Mth.sin(b),
-                            .23f+.27f*charge, j==0?.42f:1f, j==0?1:.72f,charge*.95f);
-                    if(k%5==0){
-                        float d=radius+(j==0?1.23f:-.78f);
-                        line(p,vc,radius*Mth.cos(a),radius*Mth.sin(a),d*Mth.cos(a),d*Mth.sin(a),
-                               .44f,1,1,.95f*charge);
-                    }
-                }
-            }
-            for(int k=0;k<6;k++){
-                float a=.074f*t+k*Mth.TWO_PI/6;
-                float b=a+Mth.TWO_PI/3;
-                float d=r*.94f;
-                line(p,vc,d*Mth.cos(a),d*Mth.sin(a),d*Mth.cos(b),d*Mth.sin(b),
-                        .34f,.81f,1,charge*.98f);
-                float f=.31f+.69f*((t*.12f+k*.415f)%1);
-                line(p,vc,f*d*Mth.cos(a),f*d*Mth.sin(a),(f+.11f)*d*Mth.cos(a),(f+.11f)*d*Mth.sin(a),
-                        .61f,1,.9f,charge);
-            }
-        }
-        private static void line(PoseStack p,VertexConsumer vc,float x,float y,float u,float v,
-                                 float width,float red,float green,float alpha) {
-            float k=width*.5f/(float)Math.hypot(u-x,v-y);
-            float dx=(y-v)*k,dy=(u-x)*k;
-            var tr=p.last();
-            for(int i=0;i<4;i++){
-                float sign=i<2?1:-1;
-                vc.vertex(tr.pose(),((i==0||i==3)?x:u)+sign*dx,((i==0||i==3)?y:v)+sign*dy,0)
-                        .color(red,green,1,alpha).uv(24.5f/128,24.5f/64)
-                        .overlayCoords(OverlayTexture.NO_OVERLAY).uv2(LightTexture.FULL_BRIGHT)
-                        .normal(tr.normal(),0,0,-1).endVertex();
-            }
-        }
         private void fracture(PoseStack p,Face[] faces,int index,boolean staff){
             // Each crystal scatters as one solid, not six disconnected faces.
             int seed=(index/6*73+53)%113;
@@ -246,9 +174,6 @@ final class SovereignRenderer<T extends IceBoss> extends MobRenderer<T, Sovereig
                 boolean staff=key.equals("staff");
                 boolean magic=staff||key.equals("shard");
                 boolean morph=(staff&&dancer.fracture>0)||(key.equals("shard")&&dancer.assembly<1);
-                if(staff && dancer.runes>.02f){
-                    p.pushPose();inscription(p,vc);p.popPose();
-                }
                 Face[] faces=bone.getValue();
                 for(int index=0;index<faces.length;index++) {
                     if(morph && index%6==0){

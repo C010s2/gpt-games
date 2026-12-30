@@ -44,6 +44,9 @@ public final class SnowGoddess extends IceBoss {
             SynchedEntityData.defineId(SnowGoddess.class, EntityDataSerializers.BOOLEAN);
     private static final EntityDataAccessor<Integer> SHIELD_FLASH =
             SynchedEntityData.defineId(SnowGoddess.class, EntityDataSerializers.INT);
+    private static final EntityDataAccessor<CompoundTag> ARTS =
+            SynchedEntityData.defineId(SnowGoddess.class, EntityDataSerializers.COMPOUND_TAG);
+    private final BattleTrace arts = new BattleTrace(this, ARTS);
     private static final int[] DIVINE_ORDER={15,14,17,16,0,2,4,15,1,7,17,3,14,5,6,16,8,9};
     private static final int[] DARK_ORDER={12,17,15,10,14,11,16,13,4,17,8,2,6,15,9,5,14,7,1,3,0};
     private DivineCast casting;
@@ -76,9 +79,11 @@ public final class SnowGoddess extends IceBoss {
         entityData.define(SHIELD_FLASH, 0);
         entityData.define(STAFF,-1);
         entityData.define(NIGHTFALL,false);
+        entityData.define(ARTS, new CompoundTag());
     }
 
     public int staffTicks(){return entityData.get(STAFF);}
+    public BattleTrace arts(){return arts;}
     public boolean shielded(){
         return isAlive() && casting!=null && casting.spell()==Spell.AEGIS && spellTicks()<casting.windup();
     }
@@ -265,12 +270,13 @@ public final class SnowGoddess extends IceBoss {
                     rotation=0;
                     addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,100,0));
                     playSound(SoundEvents.WARDEN_SONIC_BOOM,3,.64f);
-                    ring(position(),9,72,ParticleTypes.REVERSE_PORTAL);
+                    arts.begin(BattleTrace.Kind.NIGHTFALL, position(), getLookAngle());
                 }
                 if(casting!=null)tickSpell();
             }
         }
         super.tick();
+        arts.step();
     }
 
     private void transform() {
@@ -286,25 +292,12 @@ public final class SnowGoddess extends IceBoss {
             hoverBase=destination.y;
         }
         entityData.set(STAGE, frame);
-        if (frame % 5 == 0) {
-            ring(position(), 1.9 + 6 * ascension(), 19, ParticleTypes.END_ROD);
-            flurry(position(), 1.8, .16, 5);
-        }
-        // The ordinary 32-block particle cutoff hides the helix above the heads of ground observers.
-        var observers = serverLevel().getPlayers(p -> p.distanceToSqr(this) < 80 * 80);
-        for (int i = 0; i < 3; i++) {
-            double a = frame * 0.16 + i * Math.PI * 2 / 3;
-            double r = 1.89+.33*Math.sin(frame*.11);
-            for (var observer : observers)
-                serverLevel().sendParticles(observer, ParticleTypes.END_ROD, true, getX() + Math.cos(a) * r,
-                        getY() + 1.4 + 3.3 * Math.pow(Math.sin(Math.PI*frame/TRANSITION_TICKS),2), getZ() + Math.sin(a) * r, 1, 0.18, 0.3, 0.18, 0.05);
-        }
+        // Clients derive the ascension effects directly from STAGE.
         if (frame % 20 == 0) playSound(SoundEvents.AMETHYST_BLOCK_CHIME, 4, 0.65f + ascension());
         if (divine()) {
             pose(IDLE);
             cooldown = 24;
             playSound(SoundEvents.TRIDENT_THUNDER, 3, 0.7f);
-            ring(position(), 16, 54, ParticleTypes.CLOUD);
         }
     }
 

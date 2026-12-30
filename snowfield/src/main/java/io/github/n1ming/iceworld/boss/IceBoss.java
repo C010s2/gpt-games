@@ -213,28 +213,22 @@ public abstract class IceBoss extends Monster {
             if (tick==1) playSound(arriving ? SoundEvents.WARDEN_EMERGE : SoundEvents.RAVAGER_DEATH,5,.65f);
             if (tick==(arriving?55:43)) {
                 playSound(SoundEvents.WARDEN_ATTACK_IMPACT,5,.57f);
-                ring(position(),12,48,ParticleTypes.CLOUD);
-                flurry(position(),5,1,160);
+                flurry(position(),5,1,26);
             }
             if (tick==duration-13) playSound(arriving ? SoundEvents.RAVAGER_ROAR : SoundEvents.GLASS_BREAK,4,.7f);
         } else if (this instanceof IceEmperor) {
             if (tick==1) playSound(arriving ? SoundEvents.BEACON_ACTIVATE : SoundEvents.BEACON_DEACTIVATE,3,1.5f);
             if (tick==18 || tick==34 || tick==49) {
                 playSound(arriving ? SoundEvents.TRIDENT_RETURN : SoundEvents.ANVIL_LAND,1.6f,1.55f-tick*.012f);
-                ring(position(),2+tick*.065,24,ParticleTypes.WAX_ON);
             }
             if(tick==duration-8) playSound(SoundEvents.PLAYER_ATTACK_SWEEP,3,.65f);
         } else if(this instanceof SnowGoddess) {
             if (tick==(arriving?128:300))playSound(SoundEvents.TRIDENT_THUNDER,3,.75f);
             if(tick%27==6 && (arriving || tick<264)) {
                 playSound(SoundEvents.AMETHYST_BLOCK_CHIME,3,arriving ? .64f+tick*.005f : 1.8f-tick*.004f);
-                ring(position(),arriving ? 12-tick*.05 : 3+tick*.11,30,ParticleTypes.END_ROD);
             }
         }
-        if (tick==duration-5) {
-            flurry(position(),Math.min(6,1+getBbWidth()*.55f),1.6,100);
-            if (!arriving) playSound(SoundEvents.AMETHYST_BLOCK_BREAK,4,.6f);
-        }
+        if (!arriving && tick==duration-5) playSound(SoundEvents.AMETHYST_BLOCK_BREAK,4,.6f);
     }
 
     @Override

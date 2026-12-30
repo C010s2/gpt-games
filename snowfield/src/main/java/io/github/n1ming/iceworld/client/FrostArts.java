@@ -65,10 +65,10 @@ final class FrostArts {
     /** Small, bounded sprays. The floating ice and swords are always visible on Minimal. */
     static void particles(ClientLevel world,SnowGoddess g,DivineCast cast,int clock,int detail,DustParticleOptions dust){
         var rng=world.random;
-        int remain=(cast.spell()==Spell.BLIZZARD?98:55)>>detail;
+        int remain=(cast.spell()==Spell.BLIZZARD?33:12)>>detail;
         if(cast.spell()==Spell.AEGIS){
             int age=clock-cast.windup();
-            int count=(age==0?52:g.shieldFlash()>=6?26:age<0?6:0)>>detail;
+            int count=(age==0?14:g.shieldFlash()>=6?6:0)>>detail;
             for(int j=0;j<count;j++){
                 double u=rng.nextDouble()*2-1;
                 Vec3 direction=polar(rng.nextDouble()*TAU,sqrt(1-u*u)).add(0,u,0);
@@ -82,7 +82,7 @@ final class FrostArts {
         boolean rain=cast.spell()==Spell.BLIZZARD;
         if(rain && !cast.zones().isEmpty() && clock<cast.duration()-21){
             Vec3 center=cast.zones().get(0).from();
-            for(int i=0;i<(11>>detail);i++){
+            for(int i=0;i<(4>>detail);i++){
                 double a=rng.nextDouble()*TAU;
                 Vec3 at=center.add(polar(a,5+rng.nextDouble()*11)).add(0,rng.nextDouble()*6,0);
                 Vec3 vel=polar(a+2,.23).add(0,.37+rng.nextDouble()*.41,0);
@@ -92,7 +92,7 @@ final class FrostArts {
         for(var z:cast.zones()){
             int age=clock-cast.windup()-z.delay();
             if(age>(rain?6:10) || age<-(rain?22:0))continue;
-            int count=rain?(age<0?2:age<2?8:3):(age<0?4:age<3?24:8);
+            int count=rain?(age<0?1:age<2?3:1):(age<3?7:2);
             count=min(remain,max(1,count>>detail));remain-=count;
             for(int i=0;i<count;i++){
                 double a=rng.nextDouble()*TAU,f=rng.nextDouble();
@@ -154,7 +154,7 @@ final class FrostArts {
         Vec3 crown=center.add(0,14.9+.44*cos(.12*t),0);
         double charge=ease(0,11,t)*fade;
         // Flakes spiral off the ground, collect under a snowflake seal, and condense above each target.
-        int n=detail==0?228:detail==1?132:54;
+        int n=detail==0?72:detail==1?42:18;
         for(int i=0;i<n;i++){
             double f=(t*.026+i*.6180339)%1;
             double a=i*2.399963+4*f;
@@ -299,22 +299,6 @@ final class FrostArts {
             if(row>0)facet(center,view,a,b,lower,k*2+row*20,flash,shatter,vanish);
             if(row<3)facet(center,view,c,d,upper,k*2+row*20+1,flash,shatter,vanish);
         }
-        for(int k=-1;k<=1;k+=2){
-            double tilt=.31*k;
-            Vec3 prev=null;
-            for(int i=0;i<=48;i++){
-                double a=TAU*i/48;
-                Vec3 at=center.add(polar(a,r*1.13+shatter*.67)).add(0,k*.33+tilt*sin(a+t*.09),0);
-                if(prev!=null)silk(prev,at,.021,k>0?MINT:GOLD,.85*vanish);
-                if(i%8==0)twinkle(at,.063+flash*.067,WHITE,vanish);
-                prev=at;
-            }
-        }
-        if(flash>0){
-            double scale=1+(1-flash)*.78;
-            hoop(center,r*scale,.094,WHITE,flash,36);
-            hoop(center.add(0,.14,0),r*scale+.13,.038,MINT,flash,36);
-        }
     }
     private void facet(Vec3 center,Vec3 view,Vec3 a,Vec3 b,Vec3 c,int seed,double flash,double split,double opacity){
         Vec3 normal=a.add(b).add(c).normalize();
@@ -327,10 +311,10 @@ final class FrostArts {
         b=shift.add(b.lerp(ctr,split*.9));
         c=shift.add(c.lerp(ctr,split*.9));
         double visibility=(dot<0?.45:1)*opacity;
-        double alpha=(.055+.31*rim+.17*spec+.27*flash)*visibility;
+        double alpha=(.034+.29*rim+.11*spec+.14*flash)*visibility;
         int tint=flash>.65?WHITE:seed%3==0?ICE:seed%3==1?LAPIS:MINT;
         m.quad(a,b,c,c,tint,alpha*1.18,alpha*.71);
-        double line=(.16+.43*rim+.15*spec+.31*flash)*visibility;
+        double line=(.09+.42*rim+.13*spec+.22*flash)*visibility;
         silk(a,b,.012+flash*.012,WHITE,line);
         silk(b,c,.013+flash*.016,ICE,line);
         silk(c,a,.013+flash*.012,MINT,line);

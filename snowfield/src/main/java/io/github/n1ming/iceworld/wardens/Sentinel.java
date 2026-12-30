@@ -46,7 +46,8 @@ public final class Sentinel extends IceBoss {
     @Override public int departureDuration(){return Wardens.OUT[kind];}
     @Override protected boolean ownCeremony(){return true;}
     public int spellIndex(){return isAlive() && entityData.get(CLOCK)>0?entityData.get(CAST_ID):-1;}
-    public float castProgress(){return spellIndex()<0?0:1-entityData.get(CLOCK)/(float)LENGTH[4*kind+spellIndex()];}
+    public int castDuration(){return castId()<0?0:LENGTH[4*kind+castId()];}
+    public float castProgress(){return spellIndex()<0?0:1-entityData.get(CLOCK)/(float)castDuration();}
     @Override public AABB getBoundingBoxForCulling(){return super.getBoundingBoxForCulling().inflate(castId()>=0?54:7);}
     @Override public boolean isPushable(){return false;}
     @Override public boolean fireImmune(){return kind==0||super.fireImmune();}
@@ -259,7 +260,8 @@ public final class Sentinel extends IceBoss {
         ParticleOptions ink=dust(Wardens.TINT[kind],1.52f), light=dust(Wardens.LIGHT[kind],1.28f);
         ParticleOptions sparks=switch(kind){case 0->ParticleTypes.FLAME;case 1->ParticleTypes.WAX_ON;case 2->ParticleTypes.CHERRY_LEAVES;default->ParticleTypes.END_ROD;};
         double t=arriving?arrivalTicks()/(double)arrivalDuration():departureTicks()/(double)departureDuration();
-        for(int i=0;i<46;i++){
+        // Keep the material flecks between the larger Photon shapes.
+        for(int i=0;i<9;i++){
             double u=random.nextDouble(),a=2*PI*u;
             double r,h;
             switch(kind){

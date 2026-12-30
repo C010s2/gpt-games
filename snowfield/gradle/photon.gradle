@@ -1,0 +1,50 @@
+import java.nio.file.Files
+import java.nio.file.StandardCopyOption
+import java.security.MessageDigest
+import java.util.zip.ZipFile
+
+// ForgeGradle must remap LDLib independently: fg.deobf does not remap nested JarJar entries.
+// Keep both inputs outside the source tree and the output jar. The installed game only needs Photon.
+def cache = file('.gradle/photon')
+def photon = new File(cache, "photon-forge-${minecraft_version}-${photon_version}.jar")
+def ldlib = new File(cache, "ldlib-forge-${minecraft_version}-${ldlib_version}.jar")
+def source = "https://cdn.modrinth.com/data/gzevkJbM/versions/a7chTVuf/${photon.name}"
+def digest = 'b0bdc63d73f9eda4a38c16e2cedbf80e325f57ba4452fbab8959a8bbc9f3a99754298d8b45376aee69e87ad91508c63ad045d76233b304a6a1de9cbeaf02c8f6'
+def verified = { byte[] data -> MessageDigest.getInstance('SHA-512').digest(data).encodeHex().toString() == digest }
+def storeJar = { File target, byte[] data ->
+    cache.mkdirs()
+    def temp = File.createTempFile(target.name, '.part', cache)
+    try {
+        temp.bytes = data
+        Files.move(temp.toPath(), target.toPath(), StandardCopyOption.REPLACE_EXISTING)
+    } finally {
+        Files.deleteIfExists(temp.toPath())
+    }
+}
+
+if (!photon.isFile() || !verified(photon.bytes)) {
+    if (gradle.startParameter.offline) {
+        throw new GradleException("Missing or invalid Photon jar. Put ${source} in ${cache} before building offline.")
+    }
+    logger.lifecycle("Fetching Photon Forge ${photon_version} from Modrinth")
+    def connection = new URL(source).openConnection()
+    connection.connectTimeout = 30000
+    connection.readTimeout = 120000
+    connection.setRequestProperty('User-Agent', "C010s2/gpt-games Snowfield/${mod_version}")
+    byte[] data = connection.inputStream.withCloseable { it.bytes }
+    if (!verified(data)) throw new GradleException("SHA-512 mismatch for ${source}")
+    storeJar(photon, data)
+}
+new ZipFile(photon).withCloseable { zip ->
+    def entry = zip.getEntry("META-INF/jars/${ldlib.name}")
+    if (!entry) throw new GradleException("${photon.name} does not contain ${ldlib.name}")
+    byte[] data = zip.getInputStream(entry).withCloseable { it.bytes }
+    if (!ldlib.isFile() || !Arrays.equals(data, ldlib.bytes)) storeJar(ldlib, data)
+}
+
+repositories {
+    flatDir {
+        dirs cache
+        content { includeGroup 'snowfield.pinned' }
+    }
+}

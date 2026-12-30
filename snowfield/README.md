@@ -1,10 +1,14 @@
-# 雪原 · Snowfield 1.8.0
+# 雪原 · Snowfield 1.9.0
 
 Minecraft Java 1.20.1  |  Forge 47.4.10  |  Java 17
 
-**[下载雪原 1.8.0 JAR](https://github.com/C010s2/gpt-games/releases/download/snowfield-v1.8.0/ice_world-1.20.1-1.8.0.jar)** · [版本说明](https://github.com/C010s2/gpt-games/releases/tag/snowfield-v1.8.0) · [战场方块](#战斗结束后留下的方块) · [构建与测试](#工程与素材)
+**[下载雪原 1.9.0 JAR](https://github.com/C010s2/gpt-games/releases/download/snowfield-v1.9.0/ice_world-1.20.1-1.9.0.jar)** · [版本说明](https://github.com/C010s2/gpt-games/releases/tag/snowfield-v1.9.0) · [战场方块](#战斗结束后留下的方块) · [构建与测试](#工程与素材)
 
-![雪原武库的物品栏实拍](docs/guide/shot-inventory.webp)
+**需要同时安装 [Photon Editor 1.1.17 Forge 正式包](https://modrinth.com/mod/photon-editor/version/a7chTVuf)**。客户端和独立服务端都要安装。官方正式包已经包含 LDLib 1.0.42 与 MixinExtras 0.5.0。
+
+![冰晶弓蓄力时，三道光带沿着准星外侧收拢](docs/guide/photon-bow.png)
+
+**1.9.0 战斗特效**　七位首领分别使用自己的法印和运动轨迹。冰晶弓从拉弓到箭矢飞行、命中破冰分段播放。雪神的法阵从杖端展开，半血后冰茧碎裂，神剑成形。陨落时，三色光带向神核聚拢，碎晶扩散后重新结成一枚雪花。查看[特效设计和运行说明](docs/photon.md)。
 
 **第一站是獠牙石堡。** 击败冰雪巨魔，用獠牙合成寒王诏书，前往金顶王宫。击败冰雪帝王后，用印玺合成无冬之镜，在浮空神殿迎战雪原唯一的真神。沿途可以随时挑战四座双层迷宫，收集能点燃、震退、治疗或束缚的战利品。
 
@@ -18,7 +22,7 @@ Minecraft Java 1.20.1  |  Forge 47.4.10  |  Java 17
 
 ## 安装和出发
 
-1. 将 `ice_world-1.20.1-1.8.0.jar` 放进当前 Forge 实例的 `mods` 文件夹。升级时移出旧版雪原 JAR。联机请在客户端和服务端都安装同一版本。无需额外模型库。
+1. 移出旧版雪原 JAR，将 `ice_world-1.20.1-1.9.0.jar` 和 `photon-forge-1.20.1-1.1.17.jar` 放进 Forge 实例的 `mods` 文件夹。联机请在客户端和服务端都安装这两个版本。请选用 Photon 正式包，跳过文件名含 `dev-shadow`、`sources` 的开发文件。
 2. 建议首次体验使用开启「生成结构」的新世界，难度选简单、普通或困难。已经建好的世界请先备份，探索雪原中尚未生成的区块。和平难度会移除敌对生物。
 3. 在工作台中心放指南针，正上、正下、正左、正右各放 1 个雪球，得到**雪原罗盘**。在主世界手持右键进入雪原，冷却 3 秒后可再次使用，返回出发处。若原位已堵塞会寻找附近的安全地面。
 4. 带上石镐或更好的镐，准备 2 根骨头、2 个金锭、2 张纸以及一把剑和一张弓。在棱晶谷寻觅晶簇顶端的星辉冰晶，或在 Y=4 至 97 寻找星辉冰矿。三件主线信物一共用到 7 颗星辉冰晶。请用没有精准采集的镐开采。雪地上的极光花也请带上 4 朵。
@@ -379,7 +383,7 @@ Minecraft Java 1.20.1  |  Forge 47.4.10  |  Java 17
 
 ## 工程与素材
 
-从本仓库的 `snowfield/` 目录执行以下操作。使用 JDK 17，在工程根目录运行 `gradlew.bat clean build`，产物在 `build/libs`。首次构建需要下载 ForgeGradle 和对应的依赖。运行 `gradlew.bat runClient` 可进入开发客户端，`gradlew.bat runGameTestServer` 运行集成测试。测试用模组放在 `src/test`。重复运行前，请用 `gradlew.bat clean` 清除构建目录里的测试世界，避免已开启的密室和上次战斗留下的方块影响结果。macOS 和 Linux 可使用 `./gradlew`。
+从本仓库的 `snowfield/` 目录执行以下操作。使用 JDK 17，在工程根目录运行 `gradlew.bat clean build`，产物在 `build/libs`。首次构建会下载 ForgeGradle 及 Photon 正式包，自动校验 Photon 的 SHA-512 并提取映射所需的 LDLib。离线开发说明见 [Photon 说明](docs/photon.md)。运行 `gradlew.bat runClient` 可进入开发客户端，`gradlew.bat runGameTestServer` 运行集成测试。测试用模组放在 `src/test`。重复运行前，请用 `gradlew.bat clean` 清除构建目录里的测试世界，避免已开启的密室和上次战斗留下的方块影响结果。macOS 和 Linux 可使用 `./gradlew`。
 
 用 Python 3.10 或更新版本运行 `python tools/fieldguide.py`，可在 `build/snowfield-guide.html` 生成可离线打开的中文图鉴。图鉴包含配方搜索、各层迷宫路线、首领招式、野生生物分布和十首原声。图片来自独立测试存档，暴风雪实拍中的木屋和灯柱是测试用的参照物。
 

@@ -18,6 +18,8 @@ import net.minecraft.world.phys.HitResult;
 import net.minecraft.world.phys.Vec3;
 
 public final class FrostOrb extends ThrowableItemProjectile {
+    public static final int LIFETIME = 80;
+
     public FrostOrb(EntityType<? extends FrostOrb> type, Level level) {
         super(type, level);
     }
@@ -47,7 +49,7 @@ public final class FrostOrb extends ThrowableItemProjectile {
     @Override
     public void tick() {
         super.tick();
-        if (!level().isClientSide && tickCount > 80) {
+        if (!level().isClientSide && tickCount > LIFETIME) {
             discard();
         }
     }
@@ -59,10 +61,16 @@ public final class FrostOrb extends ThrowableItemProjectile {
         Vec3 at = result.getLocation();
         boolean boulder = getItem().is(Items.BLUE_ICE);
         double half = boulder ? 3.25 : 4.5;
+        // Real contacts only. A canceled hit, a timeout or phase cleanup must never detonate.
+        if (getOwner() instanceof FrostTroll troll && troll.isAlive()) {
+            troll.arts().begin(BattleTrace.Kind.IMPACT, at, getDeltaMovement());
+        } else if (getOwner() instanceof SnowGoddess queen && queen.isAlive()) {
+            queen.arts().begin(BattleTrace.Kind.IMPACT, at, getDeltaMovement());
+        }
         level.playSound(null, at.x, at.y, at.z, SoundEvents.GENERIC_EXPLODE,
                 SoundSource.HOSTILE, 1.4f, boulder ? 0.65f : 1.2f);
-        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 7, 1.1, 0.5, 1.1, 0);
-        level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, 85, half * 0.56, 0.7, half * 0.56, 0.15);
+        level.sendParticles(ParticleTypes.EXPLOSION, at.x, at.y, at.z, 2, 1.1, 0.5, 1.1, 0);
+        level.sendParticles(ParticleTypes.SNOWFLAKE, at.x, at.y, at.z, 20, half * 0.56, 0.7, half * 0.56, 0.15);
 
         // Explicit 9 x 9 footprint. A vanilla explosion would be radial, would
         // scale its reach by twice the power and could damage the arena.

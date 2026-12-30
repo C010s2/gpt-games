@@ -17,7 +17,7 @@ final class DivineMotion {
     private float up,drop,point,sweep,slash,stance;
     private float toolPitch, toolYaw, toolRoll;
     private boolean staff,blade;
-    float runes,clock,fracture,assembly;
+    float runes,fracture,assembly;
     float wing,t;
     boolean midnight,dying,mirror;
 
@@ -51,7 +51,6 @@ final class DivineMotion {
         point=.24f;
         wing=q.divine()?1:0;
         fold=.10f+.36f*speed;
-        clock=time;
         blade=q.divine()||mirror;
         staff=!blade;
         fracture=0;assembly=1;runes=0;

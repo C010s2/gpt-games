@@ -48,7 +48,7 @@ public final class DivineSpells {
         int color=cast==null?(g.eclipse()?0xca61ff:0x60d8ff):cast.spell().rgb;
         int detail=Minecraft.getInstance().options.particles().get().getId();
         var dust=new DustParticleOptions(new Vector3f((color>>16&255)/255f,(color>>8&255)/255f,(color&255)/255f),.78f);
-        int count=(cast==null?(g.divine()?3:1):5)>>detail;
+        int count=(cast==null?(g.divine()?2:1):0)>>detail;
         for(int j=0;j<count;j++){
             double a=t+j*2.4;
             double u=rng.nextDouble(),r=.53+.39*u;
@@ -68,7 +68,7 @@ public final class DivineSpells {
             if(age>13)continue;
             // No particle contours, lock indicators or path tracers.
             if(age>=0 && age<9 && !z.refuge()){
-                int spray=(age<=2?76:27)>>detail;
+                int spray=(age<=2?21:6)>>detail;
                 for(int j=0;j<spray/n;j++){
                     double a=TURN*rng.nextDouble();
                     Vec3 p=z.lane()?z.from().lerp(z.to(),rng.nextDouble()).add(radial(a,z.radius()*rng.nextDouble()))
@@ -79,7 +79,7 @@ public final class DivineSpells {
             }
             if(cast.spell()==Spell.COMETS && age<0){
                 Vec3 p=z.from().add(-age*.27,-age*.63,age*.15);
-                for(int i=0;i<(7>>detail);i++)world.addParticle(ParticleTypes.END_ROD,true,p.x+rng.nextGaussian(),p.y,p.z+rng.nextGaussian(),.17,.54,-.11);
+                for(int i=0;i<(3>>detail);i++)world.addParticle(ParticleTypes.END_ROD,true,p.x+rng.nextGaussian(),p.y,p.z+rng.nextGaussian(),.17,.54,-.11);
             }
         }
     }

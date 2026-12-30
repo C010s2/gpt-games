@@ -2,6 +2,7 @@ package io.github.n1ming.iceworld.armory;
 
 import com.mojang.blaze3d.vertex.VertexConsumer;
 import io.github.n1ming.iceworld.IceWorld;
+import io.github.n1ming.iceworld.client.PhotonTimeline;
 import net.minecraft.client.Minecraft;
 import net.minecraft.client.multiplayer.ClientLevel;
 import net.minecraft.client.renderer.RenderType;
@@ -29,13 +30,14 @@ public final class WeaponVfx {
             IceWorld.id("textures/entity/regalia.png"),false);
     private static final List<Pulse> live=new ArrayList<>();
     private static ClientLevel level;
-    private record Pulse(Flash flash,long born) {}
+    private record Pulse(Flash flash,long ticket) {}
 
     static void add(Flash flash) {
         update();
         if(level==null)return;
         if(live.size()>=48)live.remove(0);
-        live.add(new Pulse(flash,level.getGameTime()));
+        long ticket=PhotonTimeline.weapon(flash.kind().name(),flash.kind().rgb,flash.at(),flash.end(),flash.melee());
+        if (!flash.melee()) live.add(new Pulse(flash,ticket));
     }
 
     private static void update() {
@@ -66,7 +68,7 @@ public final class WeaponVfx {
         for(var it=live.iterator();it.hasNext();) {
             Pulse pulse=it.next();
             Flash f=pulse.flash;
-            double t=(level.getGameTime()-pulse.born+e.getPartialTick())/(f.melee()?9.:20.);
+            double t=PhotonTimeline.progress(pulse.ticket,e.getPartialTick());
             if(t<0 || t>=1){it.remove();continue;}
             if(eye.distanceToSqr(f.at())<90*90)mesh.draw(f,t);
         }
@@ -165,18 +167,6 @@ public final class WeaponVfx {
                 default->k.rgb;
             };
             double a=min(1,1.7*(1-t)),s=1-pow(1-t,3);
-            if(f.melee()) {
-                Vec3 slash=right.add(up.scale(.63)).normalize();
-                Vec3 start=end.subtract(dir.scale(.72));
-                arc(start,dir,slash,.82+s*.42,-1.8+t,2.48,.094,c,a);
-                if(k==Flash.Kind.GLACIER || k==Flash.Kind.FANG || k==Flash.Kind.MOON)
-                    arc(start,dir,right.subtract(up).normalize(),.81+s*.32,-.84-t,2.31,.052,WHITE,a);
-                for(int j=0;j<7;j++) {
-                    Vec3 v=unit(right,up,j*TURN/7);
-                    spike(end.add(v.scale(.3*s)),end.add(v.scale((.6+.16*(j%3))*s)),.057,c,a);
-                }
-                return;
-            }
             Vec3 mid=o.add(0,1,0);
             switch(k) {
                 case GLACIER, FANG, AURORA, MOON -> {
@@ -267,48 +257,9 @@ public final class WeaponVfx {
                     if(k==Flash.Kind.DISC)arc(mid,X,Z,r*.86,0,TURN,.12,0xff8e25,a);
                 }
                 case PHOENIX -> phoenix(o,dir,right,t,s,a);
-                case ECLIPSE, CLOUD -> {
-                    for(int i=0;i<8;i++){
-                        if(k==Flash.Kind.ECLIPSE) {
-                            arc(mid.add(0,.16*i-.63,0),X,Z,2.35*(1-t),.7*i+t*4,3,.074,c,a);
-                        } else {
-                            arc(o.add(0,(i+1)*s,0),X,Z,1.86-.12*i,i-t*3,5,.055,c,a);
-                        }
-                    }
-                }
-                case RAPIER, DAWN -> {
-                    double reach=k==Flash.Kind.DAWN?5:8;
-                    for(int side=-1;side<=1;side++){
-                        Vec3 p=mid.add(right.scale(side*.42));
-                        Vec3 q=p.add(dir.scale(reach*s));
-                        ray(p.lerp(q,t),q,.06,c,a);
-                        if(k==Flash.Kind.RAPIER){
-                            spike(q.subtract(dir),q,.2,0xffd454,a);
-                            Vec3 last=q;
-                            for(int i=1;i<=19;i++){
-                                Vec3 spiral=unit(right,up,side*TURN/3+9*t+i*.51);
-                                Vec3 next=q.lerp(p,.042*i).add(spiral.scale(.44*sin(PI*i/20)));
-                                ray(last,next,.027,side==0?0xffc215:0xf02d18,a);
-                                last=next;
-                            }
-                        }
-                        else arc(q,right,up,.71,side*PI*.68+t,1.78,.08,c,a);
-                    }
-                }
+                // Motion, crescents and light for these casts are handled by Photon.
+                case ECLIPSE, CLOUD, RAPIER, DAWN -> {}
                 case SUN, ARC, LANCE -> {
-                    Vec3 start=o.add(dir.scale(.48)).add(0,-.17,0);
-                    if(k==Flash.Kind.ARC) {
-                        Vec3 last=start;
-                        for(int j=1;j<=16;j++){
-                            Vec3 q=start.lerp(end,j/16.);
-                            if(j<16)q=q.add(unit(right,up,j*1.9+floor(t*7)).scale(.21+.17*sin(j*4)));
-                            ray(last,q,.049,c,a);last=q;
-                        }
-                    } else {
-                        ray(start,end,.09,c,a);
-                        for(int i=1;i<=5;i++)
-                            arc(start.lerp(end,(i-1+s)/5),right,up,.32+.21*t,t*6+i,5.3,.041,c,a);
-                    }
                     double r=k==Flash.Kind.LANCE?3.5:1.12;
                     arc(end,right,up,r*s,0,TURN,.06,c,a);
                     for(int i=0;i<9;i++) {

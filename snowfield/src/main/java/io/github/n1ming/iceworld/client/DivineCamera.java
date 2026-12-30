@@ -103,9 +103,12 @@ public final class DivineCamera {
             angle=bearing+1.05*sin(PI*t)*cos(t*PI*.98);
         }else{
             double draw=ease(.31,.62,t),release=ease(.676,.835,t);
-            range=3.76+2.18*ease(.06,.4,t)-2.6*draw+21.4*release;
-            eye=1.25+.6*up+2.4*release;
-            look=1.16+up+3.4*release;
+            // Stay inside the cinematic fog (19 blocks in the strongest gust).
+            // Return with the petals and follow the same crystal as PhotonScore.
+            double close=ease(.786,.942,t);
+            range=3.76+2.18*ease(.06,.4,t)-2.6*draw+10.55*release-9.1*close;
+            eye=1.25+.6*up+2.0*release-3.35*close;
+            look=1.16+up+PhotonScore.afterglowHeight(t);
             angle=bearing-.85*sin(t*PI)+.32*release;
         }
         return new Shot(range,eye,look,angle,mix);

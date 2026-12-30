@@ -29,7 +29,7 @@ import static java.lang.Math.*;
 @Mod.EventBusSubscriber(modid=IceWorld.ID)
 public final class BattleTrace {
     public enum Kind {
-        QUAKE(55),SWEEP(23),BOULDER(23),IMPACT(16),BLADE(14),GATE(10),TRAP(29);
+        QUAKE(55),SWEEP(23),BOULDER(23),IMPACT(16),BLADE(14),GATE(10),TRAP(29),NIGHTFALL(60);
         public final int duration;
         Kind(int ticks){duration=ticks;}
     }
@@ -161,8 +161,6 @@ public final class BattleTrace {
             var floor=world.clip(new ClipContext(probe,probe.add(0,-3.25,0),ClipContext.Block.COLLIDER,ClipContext.Fluid.NONE,shot));
             if(floor.getType()==HitResult.Type.BLOCK && floor.getDirection()==net.minecraft.core.Direction.UP)
                 emperor.arts().begin(Kind.TRAP,floor.getLocation(),Vec3.ZERO);
-        }else if(shot instanceof FrostOrb && shot.getOwner() instanceof FrostTroll troll && troll.isAlive()){
-            troll.arts().begin(Kind.IMPACT,hit.getLocation(),Vec3.ZERO);
         }
     }
 }
