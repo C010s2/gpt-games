@@ -12,12 +12,12 @@
   "hud.ice_world.quake": "撼地",
   "hud.ice_world.claw": "横扫",
   "hud.ice_world.boulder": "掷岩",
-  "hud.ice_world.arrival": "月门开启　◆　冰雪之神降临",
+  "hud.ice_world.arrival": "月门开启　◆　埃洛温降临",
   "hud.ice_world.cocoon": "冰茧合拢　◆　神格觉醒",
   "hud.ice_world.awaken": "天冠加冕　◆　真身显现",
   "hud.ice_world.fracture": "天穹开裂　◆　群星坠落",
   "hud.ice_world.silence": "极夜归寂　◆　万象凝止",
   "hud.ice_world.afterglow": "神核破碎　◆　黎明归来",
-  "msg.ice_world.unique": "冰雪之神已在另一座神殿降临。持镜在殿外使用可返回战场。",
+  "msg.ice_world.unique": "埃洛温已在另一座神殿降临。持镜在殿外使用可返回战场。",
   "msg.ice_world.outside_dome": "星幕挡住了攻击。请回到殿心 42 格内，与地面高差不超过 12 格。"
 }

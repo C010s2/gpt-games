@@ -12,19 +12,19 @@ lang=[{},{}]
 def title(key,zh,en):
     lang[0][key]=zh;lang[1][key]=en
 rows=[
-('cinder_wyrm','烬脊地龙','Cinderback Wyrm','cinder_fang','焚岩龙牙','Volcanic Fang',
+('cinder_wyrm','烬脊地龙 · 瓦尔科斯','Varkos, the Cinderback Wyrm','cinder_fang','焚岩龙牙','Volcanic Fang',
  '前方 8 格扇形喷火，造成 12 点伤害并点燃 5 秒，冷却 7 秒','Scorch an 8-block cone for 12 damage and 5 s of burning. Cooldown 7 s.',
  '熔息 扇形地裂 灰烬尾扫 火山花','Magma Breath|Split Fault|Ashen Sweep|Caldera',
  '181419 321f25 522432 812c2f a7432d 70222b a25c39 5e433b b17b60 ffd8b6 d68132 f3b54c dd3020 ff6727 ffd535 fff9b4'),
-('bell_warden','丧钟守望者','Keeper of the Knell','toll_bell','长鸣铜钟','Everchime',
+('bell_warden','丧钟守望者 · 莫蒂默','Mortimer, Keeper of the Knell','toll_bell','长鸣铜钟','Everchime',
  '击退 8 格内敌人并获得 5 秒抗性提升 II，冷却 16 秒','Repel nearby foes within 8 blocks. Resistance II for 5 s. Cooldown 16 s.',
  '断魂钟摆 震荡丧钟 引魂曲 处决十字','Pendulum|Death Knell|Soul Canticle|Cross of Judgment',
  '091428 10293d 234655 886340 327573 4c4062 60504a 715334 b47939 fde28b e9ad48 fdd381 db6221 3be6c7 ffbd40 fff9d4'),
-('thorn_matron','荆棘女爵','Baroness of Briars','rose_diadem','蔷薇荆冠','Briar Diadem',
+('thorn_matron','荆棘女爵 · 罗莎琳德','Rosalind, Baroness of Briars','rose_diadem','蔷薇荆冠','Briar Diadem',
  '为自己和 8 格内同队玩家解毒、解除霜蚀并获得再生 II，冷却 22 秒','Cure poison and frostbite for yourself and teammates within 8 blocks. Regeneration II. Cooldown 22 s.',
  '毒蔷薇 缠枝吮影 汲血花环 双生荆棘','Blight Rose|Bramble Fan|Blood Wreath|Twin Thorns',
  '20112e 3d1a3a 532442 831543 c11f55 8f0c3b f9d5c5 175941 479257 a6d966 ffbe63 fce499 81ce76 ff6294 9ef265 fff4ea'),
-('prism_weaver','镜晶织母','Prism Weaver','weaver_eye','蛛母之瞳','Weaver’s Eye',
+('prism_weaver','镜晶织母 · 西比尔','Sybil, the Prism Weaver','weaver_eye','蛛母之瞳','Weaver’s Eye',
  '束缚 12 格内敌人 2.75 秒并标记 8 秒，冷却 13 秒','Root foes within 12 blocks for 2.75 s. Reveal them for 8 s. Cooldown 13 s.',
  '镜茧 纵横晶网 八方牵丝 折跃伏击','Crystal Cocoon|Prismatic Grid|Eight Threads|Mirror Ambush',
  '101228 241842 382547 53347e 9470de 4646a6 6c87ad 535aac 94b1ce c7edff ceb1f4 f888dd cb728e 5bfbff e266ff fbffff')]

@@ -128,9 +128,9 @@ def entry(name):
     return f'<article data-cat="{family}" data-key="{result} {" ".join(dict.fromkeys(keys))}"><div class="recipe">{grid}</div><div><small>{method}</small><h4>{icon(result)}{title(result)}{count}</h4><p>{costs}</p><p>{info}</p></div></article>'
 allrecipes=''.join(entry(k) for k in order+sorted(set(recipes)-set(order)))
 bosses=[
- ('獠牙石堡','冰雪巨魔','420','岩垒守卫','巨魔獠牙','巨魔高 30 格。拉开距离时留意他手中凝聚的冰岩，近身则绕到背后避开扇形横扫。双拳砸地后，震波从脚下向外推至 14 格，等波峰逼近再跳。外圈会升起两至三格高的<b>浮冰</b>，从缺口穿过，也可以带精准采集工具回收。',[('tusk_keep','獠牙石堡'),('seals','号角战鼓'),('tusk_hall','巨兽裂谷'),('troll_in','破冰降临'),('troll','巨魔近景'),('troll_cast','巨魔出招'),('troll_out','冰躯崩碎')]),
- ('金顶王宫','冰雪帝王','270','甲胄戟卫','帝王印玺、千年冰剑、冰晶弓','3.65 格内，帝王左右横斩后接突刺，命中附加缓慢和霜蚀。弧形剑气还会向前飞出约 11 格，队友要错开站位。<br>一退远，他立刻换弓，每 11 刻一发。中箭会被冰缚，并受到霜蚀和虚弱。箭矢落地 11 刻后会刺出冰锥。离落点至少 2.15 格，再借柱廊靠近。',[('golden_court','金顶王宫'),('royal_seal','剑弓试炼'),('royal_hall','金顶朝堂'),('emperor_in','御剑登场'),('emperor','千年冰剑'),('emperor_cast','弧形剑气'),('bow','冰晶弓'),('emperor_arrow','冰箭连射'),('emperor_out','王冠陨落')]),
- ('浮空神殿','冰雪之神','920','六翼神卫','凛冬之心','雪原唯一的真神，两阶段身高均为 <b>1.95 格</b>。9 秒降临后，她以无翼之姿贴地悬浮，免疫投射物。杖尖展开法阵，7 刻后射出冰爆雪球。横移避开落点周围的 9×9 区域，躲过爆炸、霜蚀和虚弱，等她侧身绕近再挥剑。<br>留在神殿可见证 22 秒的星核陨落。按潜行可退出运镜。在辅助功能中将屏幕扭曲效果调至零，可关闭自动运镜与全屏闪光。',[('sky_sanctum','浮空神殿'),('sky_seal','星盘'),('sky_hall','弦月浮岛'),('goddess_in','极光降临'),('goddess','无翼之姿'),('staff','杖尖法阵'),('growing','神格觉醒'),('ascent','升空展翼'),('divine','凛冬真身'),('eclipse','永夜'),('storm','全境暴雪'),('shelter','屋檐避风'),('goddess_out','星核陨落')])]
+ ('獠牙石堡','frost_troll','420','岩垒守卫','巨魔獠牙','巨魔高 30 格。拉开距离时留意他手中凝聚的冰岩，近身则绕到背后避开扇形横扫。双拳砸地后，震波从脚下向外推至 14 格，等波峰逼近再跳。外圈会升起两至三格高的<b>浮冰</b>，从缺口穿过，也可以带精准采集工具回收。',[('tusk_keep','獠牙石堡'),('seals','号角战鼓'),('tusk_hall','巨兽裂谷'),('troll_in','破冰降临'),('troll','巨魔近景'),('troll_cast','巨魔出招'),('troll_out','冰躯崩碎')]),
+ ('金顶王宫','ice_emperor','270','甲胄戟卫','帝王印玺、千年冰剑、冰晶弓','3.65 格内，帝王左右横斩后接突刺，命中附加缓慢和霜蚀。弧形剑气还会向前飞出约 11 格，队友要错开站位。<br>一退远，他立刻换弓，每 11 刻一发。中箭会被冰缚，并受到霜蚀和虚弱。箭矢落地 11 刻后会刺出冰锥。离落点至少 2.15 格，再借柱廊靠近。',[('golden_court','金顶王宫'),('royal_seal','剑弓试炼'),('royal_hall','金顶朝堂'),('emperor_in','御剑登场'),('emperor','千年冰剑'),('emperor_cast','弧形剑气'),('bow','冰晶弓'),('emperor_arrow','冰箭连射'),('emperor_out','王冠陨落')]),
+ ('浮空神殿','snow_goddess','920','六翼神卫','凛冬之心','雪原唯一的真神，两阶段身高均为 <b>1.95 格</b>。9 秒降临后，她以无翼之姿贴地悬浮，免疫投射物。杖尖展开法阵，7 刻后射出冰爆雪球。横移避开落点周围的 9×9 区域，躲过爆炸、霜蚀和虚弱，等她侧身绕近再挥剑。<br>留在神殿可见证 22 秒的星核陨落。按潜行可退出运镜。在辅助功能中将屏幕扭曲效果调至零，可关闭自动运镜与全屏闪光。',[('sky_sanctum','浮空神殿'),('sky_seal','星盘'),('sky_hall','弦月浮岛'),('goddess_in','极光降临'),('goddess','无翼之姿'),('staff','杖尖法阵'),('growing','神格觉醒'),('ascent','升空展翼'),('divine','凛冬真身'),('eclipse','永夜'),('storm','全境暴雪'),('shelter','屋檐避风'),('goddess_out','星核陨落')])]
 secrets=[
  ('第一进二层木廊有 4 箱，第二进三层另有 2 箱。','第二进底层的左右外廊，各找一块'+title('inscribed_frost_bricks')+'，按下即可打开同侧密室。'),
  ('先上第一进二层找 4 箱，第二进的二层外阁另有 2 箱。','登上第二进二层，左右外廊各有两块錾制石英块。解开机关，进入藏书密室。'),
@@ -145,7 +145,7 @@ def album(entity,scenes):
     controls=''.join(f'<button class="{"on" if n==0 else ""}">{description}</button>' for n,(key,description) in enumerate(scenes))
     return f'<div class="gallery">{crest(entity)}{images}<div class="controls">{controls}</div></div>'
 def palace(i,b):
-    location,boss,hp,guard,drop,tips,scenes=b
+    location,entity,hp,guard,drop,tips,scenes=b
     ritual=lang['msg.ice_world.ritual_'+routes[i+1]]
     routes_inside=[
         [('tusk_ramp','山门雪坡'),('tusk_feast','长屋宴厅'),('tusk_runes','暗门机关'),('tusk_vault','密室宝箱')],
@@ -153,7 +153,7 @@ def palace(i,b):
         [('sky_bridge','空中长廊'),('sky_runes','星台机关'),('sky_vault','星仪密室')]]
     scenes=scenes[:3]+routes_inside[i]+scenes[3:]
     treasure,puzzle=secrets[i]
-    entity=['frost_troll','ice_emperor','snow_goddess'][i]
+    boss=lang['entity.ice_world.'+entity]
     return f'''<section class="palace">{album(entity,scenes)}
     <div><small>0{i+1} &nbsp; ∕ &nbsp; {location} · {hp} 生命</small><h3>{boss}</h3>
     <p class="rite"><b>{scenes[1][1]}</b>{ritual}。{ritual_extras[i]}</p>
@@ -239,7 +239,7 @@ def spells():
         cards.append(f'<div class="spell">{scene}<b>{name}</b><p>{counter}</p></div>')
         if i in (4,8,13):photos.append(f'<figure>{capture("spell"+str(i),name)}<figcaption>{name}　↗</figcaption></figure>')
     return f'''<div id="divine"><small>浮空神殿　/　第二阶段</small><h3>真神的十八招</h3>
-    <p class="lore">传言冰雪之神的一切力量都来自冰雪。她手中的法杖与幻剑，风起时凝形，风息时便归于漫天飞雪。两件兵器都没有实体，玩家无法获得。</p>
+    <p class="lore">传言埃洛温的一切力量都来自冰雪。她手中的法杖与幻剑，风起时凝形，风息时便归于漫天飞雪。两件兵器都没有实体，玩家无法获得。</p>
     <p>血条降到第一枚金色刻度（460 生命），神格觉醒。<b>11 秒</b>的无敌过场中，法杖破碎，冰晶在掌中重新凝成幻剑，背后展开一对半透明晶翼。自此<b>整个雪原天色转暗，原版雪花随风横扫，雾气把露天战场的视距压到约 5 至 8 格</b>，直至她陨落。</p>
     <p>觉醒后她只持剑。你可以用弓迎击，记得站在殿心 42 格内，与殿心高差不超过 12 格。留意血条下的技能名与施法进度，听施法声并观察她的动作。七位首领都不会在地面画出攻击范围。剑雨、分身与连斩的每一轮都能再次命中。</p>
     <div class="moves featured">{"".join(cards[14:])}</div>

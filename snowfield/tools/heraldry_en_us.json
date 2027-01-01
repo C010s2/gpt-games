@@ -12,12 +12,12 @@
   "hud.ice_world.quake": "Quake",
   "hud.ice_world.claw": "Sweep",
   "hud.ice_world.boulder": "Boulder",
-  "hud.ice_world.arrival": "The moon gate opens",
+  "hud.ice_world.arrival": "The moon gate opens  ◆  Elowen descends",
   "hud.ice_world.cocoon": "The frozen chrysalis",
   "hud.ice_world.awaken": "Coronation of winter",
   "hud.ice_world.fracture": "The firmament fractures",
   "hud.ice_world.silence": "The long stillness",
   "hud.ice_world.afterglow": "A new dawn over the ice",
-  "msg.ice_world.unique": "The goddess is already present. Use the mirror outside this sanctum to return to her.",
+  "msg.ice_world.unique": "Elowen awaits at another sanctum. Step outside and use the mirror to return to her.",
   "msg.ice_world.outside_dome": "The veil blocks your strike. Fight within 42 blocks of the centre and 12 blocks of the floor."
 }

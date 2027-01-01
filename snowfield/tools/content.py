@@ -34,11 +34,13 @@ for key,cn,en in [
     ('enter','雪原  ✦  寻找星辉冰晶与极光花','Snowfield  ✦  Seek star ice and aurora blooms'),
     ('home','已回到主世界','Back in the Overworld')
 ]:t('msg.ice_world.'+key,cn,en)
-for key,cn,en in [('frost_troll','冰雪巨魔','Frost Troll'),('ice_emperor','冰雪帝王','Ice Emperor'),
-                  ('snow_goddess','冰雪之神','Goddess of Snow'),('frost_orb','冰爆雪球','Frost Orb')]:
-    t('entity.ice_world.'+key,cn,en)
-    if key=='frost_orb':continue
-    t('item.ice_world.'+key+'_spawn_egg',cn+' · 旧日信物',en+' Relic')
+for key,cn_title,cn_name,en_title,en_name in [
+    ('frost_troll','冰雪巨魔','布罗加恩','the Frost Troll','Brogarn'),
+    ('ice_emperor','冰雪帝王','奥尔德里克','the Ice Emperor','Aldric'),
+    ('snow_goddess','冰雪之神','埃洛温','Goddess of Snow','Elowen')]:
+    t('entity.ice_world.'+key,f'{cn_title} · {cn_name}',f'{en_name}, {en_title}')
+    t('item.ice_world.'+key+'_spawn_egg',f'{cn_name}的旧日信物',f'{en_name}’s Relic')
+t('entity.ice_world.frost_orb','冰爆雪球','Frost Orb')
 for key,cn,en,info,hint in [
  ('snow_compass','雪原罗盘','Snow Compass','右键往返主世界与雪原，可重复使用','Use to travel between the Overworld and Snowfield'),
  ('troll_horn','霜骨号角','Rimebone Horn','右键前往獠牙石堡，潜行查看方位','Travel to Tusk Keep. Sneak to locate.'),
@@ -88,9 +90,9 @@ prev=None
 for obj,cn,en,desc,edesc in [
  ('snow_compass','指针向北','True North','用四个雪球围住指南针，制成雪原罗盘','Surround a compass with four snowballs'),
  ('star_ice','冻结的星光','Fallen Star','在雪原找到星辉冰晶，用骨头制作号角','Find star ice in the Snowfield and craft a horn with bones'),
- ('troll_tusk','撼地者','Earthshaker','夺取巨魔的獠牙，配合金锭与纸制成诏书','Win a tusk and pair it with gold and paper'),
- ('imperial_signet','王权旁落','Dethroned','取回印玺，收集极光花和星辉冰晶制作无冬之镜','Reclaim the signet and craft the mirror with star ice and aurora blooms'),
- ('heart_of_winter','冬尽','Winter’s End','见证真神降临，取得凛冬之心','Witness the ascension and claim the Heart of Winter')]:
+ ('troll_tusk','撼地者','Earthshaker','夺取布罗加恩的獠牙，配合金锭与纸制成诏书','Claim Brogarn’s tusk and pair it with gold and paper'),
+ ('imperial_signet','王权旁落','Dethroned','取得奥尔德里克的印玺，收集极光花和星辉冰晶制作无冬之镜','Claim Aldric’s signet and craft the mirror with star ice and aurora blooms'),
+ ('heart_of_winter','冬尽','Winter’s End','见证埃洛温的神格觉醒，取得凛冬之心','Witness Elowen’s ascension and claim the Heart of Winter')]:
     title='adv.ice_world.'+obj
     t(title,cn,en);t(title+'.desc',desc,edesc)
     objdata={'display':{'icon':{'item':ice(obj)},'title':{'translate':title},'description':{'translate':title+'.desc'},'frame':'challenge' if obj=='heart_of_winter' else 'task'},'criteria':{'obtain':{'trigger':'minecraft:inventory_changed','conditions':{'items':[{'items':[ice(obj)]}]}}}}
