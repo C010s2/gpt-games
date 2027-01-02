@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#c:gems/boreal",
+    "#c:gems/lunar",
+    "#c:gems/star_ice"
+  ]
+}

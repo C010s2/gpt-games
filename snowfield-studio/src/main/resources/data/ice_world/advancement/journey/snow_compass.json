@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "ice_world:snow_compass"
+    },
+    "title": {
+      "translate": "adv.ice_world.snow_compass"
+    },
+    "description": {
+      "translate": "adv.ice_world.snow_compass.desc"
+    },
+    "frame": "task",
+    "background": "ice_world:textures/block/night_bricks.png"
+  },
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:snow_compass"
+            ]
+          }
+        ]
+      }
+    }
+  }
+}

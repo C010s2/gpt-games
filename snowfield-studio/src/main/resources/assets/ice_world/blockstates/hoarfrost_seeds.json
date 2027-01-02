@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "age=0": {
+      "model": "ice_world:block/hoarfrost_seeds_stage0"
+    },
+    "age=1": {
+      "model": "ice_world:block/hoarfrost_seeds_stage1"
+    },
+    "age=2": {
+      "model": "ice_world:block/hoarfrost_seeds_stage2"
+    }
+  }
+}

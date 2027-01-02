@@ -1,0 +1,17 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:crag_ore",
+    "ice_world:deepslate_crag_ore",
+    "ice_world:sunsteel_ore",
+    "ice_world:deepslate_sunsteel_ore",
+    "ice_world:boreal_ore",
+    "ice_world:deepslate_boreal_ore",
+    "ice_world:lunar_ore",
+    "ice_world:deepslate_lunar_ore",
+    "ice_world:ember_ore",
+    "ice_world:deepslate_ember_ore",
+    "ice_world:star_ice_ore",
+    "ice_world:deepslate_star_ice_ore"
+  ]
+}

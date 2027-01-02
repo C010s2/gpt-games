@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:sunsteel_ore",
+    "ice_world:deepslate_sunsteel_ore",
+    "ice_world:sunsteel_block",
+    "ice_world:raw_sunsteel_block",
+    "ice_world:boreal_ore",
+    "ice_world:deepslate_boreal_ore",
+    "ice_world:boreal_block"
+  ]
+}

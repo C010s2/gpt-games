@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "minecraft:iron_ingot"
+    },
+    {
+      "item": "ice_world:star_ice"
+    },
+    {
+      "item": "ice_world:froststone"
+    }
+  ],
+  "result": {
+    "count": 1,
+    "id": "ice_world:crag_ingot"
+  }
+}

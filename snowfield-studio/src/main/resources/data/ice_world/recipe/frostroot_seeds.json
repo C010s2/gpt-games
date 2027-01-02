@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ice_world:frostroot"
+    }
+  ],
+  "category": "misc",
+  "result": {
+    "count": 2,
+    "id": "ice_world:frostroot_seeds"
+  }
+}

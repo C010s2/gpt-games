@@ -1,0 +1,25 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:boreal_gem"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:boreal_sword",
+      "ice_world:boreal_axe",
+      "ice_world:boreal_pickaxe",
+      "ice_world:boreal_shovel",
+      "ice_world:boreal_hoe"
+    ]
+  }
+}

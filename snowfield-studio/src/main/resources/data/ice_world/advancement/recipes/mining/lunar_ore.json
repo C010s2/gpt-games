@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:lunar_ore"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:mining/lunar_ore_smelting",
+      "ice_world:mining/lunar_ore_blasting"
+    ]
+  }
+}

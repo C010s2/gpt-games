@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:rime_planks"
+    }
+  },
+  "group": "wooden_slab",
+  "category": "building",
+  "result": {
+    "count": 6,
+    "id": "ice_world:rime_slab"
+  }
+}

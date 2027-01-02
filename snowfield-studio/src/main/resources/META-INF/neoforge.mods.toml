@@ -1,0 +1,38 @@
+modLoader="javafml"
+loaderVersion="[4,)"
+license="All Rights Reserved"
+[[mods]]
+modId="ice_world"
+version="2.0.0"
+displayName="Snowfield Studio"
+description="The frozen courts of Elowen"
+[[dependencies.ice_world]]
+modId="neoforge"
+type="required"
+versionRange="[21.1.228,21.2)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.ice_world]]
+modId="minecraft"
+type="required"
+versionRange="[1.21.1,1.21.2)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.ice_world]]
+modId="es"
+type="required"
+versionRange="[21.0.0.6.beta,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.ice_world]]
+modId="ldlib2"
+type="required"
+versionRange="[2.2.54.a,)"
+ordering="AFTER"
+side="BOTH"
+[[dependencies.ice_world]]
+modId="photon"
+type="required"
+versionRange="[3.0.0,3.1.0)"
+ordering="AFTER"
+side="BOTH"

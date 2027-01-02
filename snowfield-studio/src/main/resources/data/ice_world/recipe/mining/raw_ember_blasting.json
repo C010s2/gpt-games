@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:raw_ember"
+  },
+  "result": {
+    "id": "ice_world:ember_ingot"
+  },
+  "group": "ice_world:ember_ingot",
+  "cookingtime": 100,
+  "experience": 1.2
+}

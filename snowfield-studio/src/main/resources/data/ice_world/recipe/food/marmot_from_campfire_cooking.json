@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_marmot"
+  },
+  "result": {
+    "id": "ice_world:cooked_marmot"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

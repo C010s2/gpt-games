@@ -1,0 +1,44 @@
+{
+  "inlay": [
+    [
+      12,
+      2,
+      3
+    ],
+    [
+      11,
+      3,
+      3
+    ],
+    [
+      10,
+      4,
+      3
+    ],
+    [
+      11,
+      4,
+      3
+    ],
+    [
+      9,
+      5,
+      3
+    ],
+    [
+      10,
+      5,
+      3
+    ],
+    [
+      10,
+      6,
+      3
+    ]
+  ],
+  "loader": "ice_world:pixel_item",
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "ice_world:item/phoenix_rod"
+  }
+}

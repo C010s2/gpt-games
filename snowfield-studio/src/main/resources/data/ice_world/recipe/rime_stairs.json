@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "P  ",
+    "PP ",
+    "PPP"
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:rime_planks"
+    }
+  },
+  "group": "wooden_stairs",
+  "category": "building",
+  "result": {
+    "count": 4,
+    "id": "ice_world:rime_stairs"
+  }
+}

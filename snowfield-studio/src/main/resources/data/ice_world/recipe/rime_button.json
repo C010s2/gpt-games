@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "ingredients": [
+    {
+      "item": "ice_world:rime_planks"
+    }
+  ],
+  "group": "wooden_button",
+  "category": "redstone",
+  "result": {
+    "count": 1,
+    "id": "ice_world:rime_button"
+  }
+}

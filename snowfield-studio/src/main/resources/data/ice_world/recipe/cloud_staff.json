@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XFX",
+    " P ",
+    " P "
+  ],
+  "key": {
+    "F": {
+      "item": "minecraft:feather"
+    },
+    "P": {
+      "item": "ice_world:rime_planks"
+    },
+    "X": {
+      "item": "ice_world:boreal_gem"
+    }
+  },
+  "result": {
+    "id": "ice_world:cloud_staff"
+  }
+}

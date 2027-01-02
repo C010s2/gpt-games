@@ -1,0 +1,30 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:cooked_alpaca",
+    "ice_world:cooked_bear",
+    "ice_world:cooked_boar",
+    "ice_world:cooked_fox",
+    "ice_world:cooked_ibex",
+    "ice_world:cooked_leopard",
+    "ice_world:cooked_lynx",
+    "ice_world:cooked_mammoth",
+    "ice_world:cooked_marmot",
+    "ice_world:cooked_marten",
+    "ice_world:cooked_mole",
+    "ice_world:cooked_musk_ox",
+    "ice_world:cooked_ray",
+    "ice_world:cooked_rhino",
+    "ice_world:cooked_seal",
+    "ice_world:cooked_shale_maw",
+    "ice_world:cooked_squirrel",
+    "ice_world:cooked_toad_leg",
+    "ice_world:cooked_tortoise",
+    "ice_world:cooked_venison",
+    "ice_world:cooked_walrus",
+    "ice_world:cooked_wildfowl",
+    "ice_world:cooked_wolf",
+    "ice_world:cooked_wyvern",
+    "ice_world:cooked_yak"
+  ]
+}

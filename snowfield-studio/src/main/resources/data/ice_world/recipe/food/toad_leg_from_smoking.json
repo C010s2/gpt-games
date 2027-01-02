@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_toad_leg"
+  },
+  "result": {
+    "id": "ice_world:cooked_toad_leg"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

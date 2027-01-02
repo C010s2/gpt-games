@@ -1,0 +1,54 @@
+{
+  "inlay": [
+    [
+      11,
+      3,
+      3
+    ],
+    [
+      12,
+      3,
+      3
+    ],
+    [
+      9,
+      4,
+      3
+    ],
+    [
+      10,
+      4,
+      3
+    ],
+    [
+      11,
+      4,
+      3
+    ],
+    [
+      7,
+      6,
+      3
+    ],
+    [
+      8,
+      7,
+      2
+    ],
+    [
+      9,
+      7,
+      2
+    ],
+    [
+      8,
+      8,
+      2
+    ]
+  ],
+  "loader": "ice_world:pixel_item",
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "ice_world:item/flare_lance"
+  }
+}

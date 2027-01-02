@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smoking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_mole"
+  },
+  "result": {
+    "id": "ice_world:cooked_mole"
+  },
+  "experience": 0.35,
+  "cookingtime": 100
+}

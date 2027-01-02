@@ -1,0 +1,23 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "  X",
+    " PL",
+    "P  "
+  ],
+  "key": {
+    "L": {
+      "item": "ice_world:dawn_lantern"
+    },
+    "P": {
+      "item": "ice_world:rime_planks"
+    },
+    "X": {
+      "item": "ice_world:ember_ingot"
+    }
+  },
+  "result": {
+    "id": "ice_world:flare_lance"
+  }
+}

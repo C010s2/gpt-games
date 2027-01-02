@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ice_world:star_ice"
+    }
+  },
+  "result": {
+    "id": "ice_world:star_ice_block"
+  }
+}

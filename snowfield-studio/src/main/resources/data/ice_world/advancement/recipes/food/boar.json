@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:raw_boar"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:food/boar_from_smelting",
+      "ice_world:food/boar_from_smoking"
+    ]
+  }
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:frost_bricks"
+  },
+  "result": {
+    "id": "ice_world:cracked_frost_bricks"
+  },
+  "cookingtime": 200,
+  "experience": 0.1
+}

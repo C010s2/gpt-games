@@ -1,0 +1,22 @@
+{
+  "criteria": {
+    "ingredient": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:raw_fox"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:food/fox_from_smelting",
+      "ice_world:food/fox_from_smoking"
+    ]
+  }
+}

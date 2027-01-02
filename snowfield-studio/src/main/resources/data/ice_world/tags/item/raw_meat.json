@@ -1,0 +1,32 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:raw_alpaca",
+    "ice_world:raw_bear",
+    "ice_world:raw_boar",
+    "ice_world:raw_fox",
+    "ice_world:raw_ibex",
+    "ice_world:raw_leopard",
+    "ice_world:raw_lynx",
+    "ice_world:raw_mammoth",
+    "ice_world:raw_marmot",
+    "ice_world:raw_marten",
+    "ice_world:raw_mole",
+    "ice_world:raw_musk_ox",
+    "ice_world:raw_ray",
+    "ice_world:raw_rhino",
+    "ice_world:raw_seal",
+    "ice_world:raw_shale_maw",
+    "ice_world:raw_squirrel",
+    "ice_world:raw_toad_leg",
+    "ice_world:raw_tortoise",
+    "ice_world:raw_venison",
+    "ice_world:raw_walrus",
+    "ice_world:raw_wildfowl",
+    "ice_world:raw_wolf",
+    "ice_world:raw_wyvern",
+    "ice_world:raw_yak",
+    "minecraft:mutton",
+    "minecraft:rabbit"
+  ]
+}

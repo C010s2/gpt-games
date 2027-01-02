@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    "PP"
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:rime_planks"
+    }
+  },
+  "group": "wooden_pressure_plate",
+  "category": "redstone",
+  "result": {
+    "count": 1,
+    "id": "ice_world:rime_pressure_plate"
+  }
+}

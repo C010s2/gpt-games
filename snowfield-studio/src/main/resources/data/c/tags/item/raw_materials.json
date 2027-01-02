@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#c:raw_materials/crag",
+    "#c:raw_materials/sunsteel",
+    "#c:raw_materials/ember"
+  ]
+}

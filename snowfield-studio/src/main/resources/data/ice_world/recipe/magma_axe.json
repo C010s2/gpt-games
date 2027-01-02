@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    "XX",
+    "XP",
+    " P"
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:rime_planks"
+    },
+    "X": {
+      "item": "ice_world:ember_ingot"
+    }
+  },
+  "result": {
+    "id": "ice_world:magma_axe"
+  }
+}

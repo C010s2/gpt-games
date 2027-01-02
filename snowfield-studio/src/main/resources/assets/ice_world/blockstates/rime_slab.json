@@ -1,0 +1,13 @@
+{
+  "variants": {
+    "type=bottom": {
+      "model": "ice_world:block/rime_slab"
+    },
+    "type=top": {
+      "model": "ice_world:block/rime_slab_top"
+    },
+    "type=double": {
+      "model": "ice_world:block/rime_planks"
+    }
+  }
+}

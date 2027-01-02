@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ice_world:block/rime_log_top",
+    "side": "ice_world:block/rime_log"
+  }
+}

@@ -1,0 +1,23 @@
+{
+  "criteria": {
+    "found": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:raw_crag"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:mining/raw_crag_block",
+      "ice_world:mining/raw_crag_smelting",
+      "ice_world:mining/raw_crag_blasting"
+    ]
+  }
+}

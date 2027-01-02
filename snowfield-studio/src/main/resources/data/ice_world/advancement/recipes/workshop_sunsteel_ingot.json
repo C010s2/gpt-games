@@ -1,0 +1,25 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:sunsteel_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:sunsteel_sword",
+      "ice_world:sunsteel_axe",
+      "ice_world:sunsteel_pickaxe",
+      "ice_world:sunsteel_shovel",
+      "ice_world:sunsteel_hoe"
+    ]
+  }
+}

@@ -1,0 +1,19 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " X",
+    "P "
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:rime_planks"
+    },
+    "X": {
+      "item": "ice_world:lunar_prism"
+    }
+  },
+  "result": {
+    "id": "ice_world:eclipse_dagger"
+  }
+}

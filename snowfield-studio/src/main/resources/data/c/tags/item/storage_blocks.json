@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "#c:storage_blocks/crag",
+    "#c:storage_blocks/raw_crag",
+    "#c:storage_blocks/sunsteel",
+    "#c:storage_blocks/raw_sunsteel",
+    "#c:storage_blocks/boreal",
+    "#c:storage_blocks/lunar",
+    "#c:storage_blocks/ember",
+    "#c:storage_blocks/raw_ember",
+    "#c:storage_blocks/star_ice"
+  ]
+}

@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_marten"
+  },
+  "result": {
+    "id": "ice_world:cooked_marten"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

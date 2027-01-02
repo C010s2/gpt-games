@@ -1,0 +1,4 @@
+{
+  "loader": "ice_world:pixel_item",
+  "parent": "ice_world:item/troll_horn"
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:deepslate_ember_ore"
+  },
+  "result": {
+    "id": "ice_world:ember_ingot"
+  },
+  "group": "ice_world:ember_ingot",
+  "cookingtime": 200,
+  "experience": 1.2
+}

@@ -1,0 +1,25 @@
+{
+  "criteria": {
+    "material": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:ember_ingot"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "rewards": {
+    "recipes": [
+      "ice_world:ember_sword",
+      "ice_world:ember_axe",
+      "ice_world:ember_pickaxe",
+      "ice_world:ember_shovel",
+      "ice_world:ember_hoe"
+    ]
+  }
+}

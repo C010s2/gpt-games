@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:raw_crag"
+  },
+  "result": {
+    "id": "ice_world:crag_ingot"
+  },
+  "group": "ice_world:crag_ingot",
+  "cookingtime": 100,
+  "experience": 0.7
+}

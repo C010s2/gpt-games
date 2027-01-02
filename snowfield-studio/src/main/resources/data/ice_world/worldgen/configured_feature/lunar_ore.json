@@ -1,0 +1,45 @@
+{
+  "type": "minecraft:ore",
+  "config": {
+    "size": 5,
+    "discard_chance_on_air_exposure": 0.0,
+    "targets": [
+      {
+        "state": {
+          "Name": "ice_world:deepslate_lunar_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:tag_match",
+          "tag": "minecraft:deepslate_ore_replaceables"
+        }
+      },
+      {
+        "state": {
+          "Name": "ice_world:deepslate_lunar_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "ice_world:night_marble"
+        }
+      },
+      {
+        "state": {
+          "Name": "ice_world:lunar_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:tag_match",
+          "tag": "minecraft:stone_ore_replaceables"
+        }
+      },
+      {
+        "state": {
+          "Name": "ice_world:lunar_ore"
+        },
+        "target": {
+          "predicate_type": "minecraft:block_match",
+          "block": "ice_world:froststone"
+        }
+      }
+    ]
+  }
+}

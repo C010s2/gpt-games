@@ -1,0 +1,20 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "equipment",
+  "pattern": [
+    " XX",
+    " PX",
+    "P  "
+  ],
+  "key": {
+    "P": {
+      "item": "ice_world:rime_planks"
+    },
+    "X": {
+      "item": "ice_world:boreal_gem"
+    }
+  },
+  "result": {
+    "id": "ice_world:aurora_glaive"
+  }
+}

@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:deepslate_star_ice_ore"
+  },
+  "result": {
+    "id": "ice_world:star_ice"
+  },
+  "group": "ice_world:star_ice",
+  "cookingtime": 100,
+  "experience": 0.4
+}

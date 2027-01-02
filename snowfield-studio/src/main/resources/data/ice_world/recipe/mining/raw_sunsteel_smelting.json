@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:smelting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:raw_sunsteel"
+  },
+  "result": {
+    "id": "ice_world:sunsteel_ingot"
+  },
+  "group": "ice_world:sunsteel_ingot",
+  "cookingtime": 200,
+  "experience": 1.0
+}

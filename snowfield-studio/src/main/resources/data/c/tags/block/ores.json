@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ores/crag",
+    "#c:ores/sunsteel",
+    "#c:ores/boreal",
+    "#c:ores/lunar",
+    "#c:ores/ember",
+    "#c:ores/star_ice"
+  ]
+}

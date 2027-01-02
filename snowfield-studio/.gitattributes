@@ -1,0 +1,11 @@
+*.java text eol=lf
+*.py text eol=lf
+*.json text eol=lf
+*.nbt binary
+*.plan binary
+*.esprefab binary
+*.lab binary
+*.glb binary
+*.rig binary
+*.ogg binary
+*.png binary

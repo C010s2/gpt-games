@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:blasting",
+  "category": "blocks",
+  "ingredient": {
+    "item": "ice_world:deepslate_sunsteel_ore"
+  },
+  "result": {
+    "id": "ice_world:sunsteel_ingot"
+  },
+  "group": "ice_world:sunsteel_ingot",
+  "cookingtime": 100,
+  "experience": 1.0
+}

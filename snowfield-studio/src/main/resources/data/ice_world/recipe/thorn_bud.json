@@ -1,0 +1,22 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "pattern": [
+    " S ",
+    "MBM",
+    " S "
+  ],
+  "key": {
+    "S": {
+      "item": "ice_world:star_ice"
+    },
+    "M": {
+      "item": "ice_world:aurora_bloom"
+    },
+    "B": {
+      "item": "minecraft:iron_ingot"
+    }
+  },
+  "result": {
+    "id": "ice_world:thorn_bud"
+  }
+}

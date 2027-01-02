@@ -1,0 +1,12 @@
+{
+  "type": "ice_world:thawing",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:frozen_wolf"
+  },
+  "result": {
+    "id": "ice_world:raw_wolf"
+  },
+  "experience": 0.1,
+  "cookingtime": 80
+}

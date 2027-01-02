@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "count": 1,
+  "ingredient": {
+    "item": "ice_world:night_marble"
+  },
+  "result": {
+    "id": "ice_world:night_bricks"
+  }
+}

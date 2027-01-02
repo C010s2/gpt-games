@@ -1,0 +1,12 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:lunar_ore",
+    "ice_world:deepslate_lunar_ore",
+    "ice_world:lunar_block",
+    "ice_world:ember_ore",
+    "ice_world:deepslate_ember_ore",
+    "ice_world:ember_block",
+    "ice_world:raw_ember_block"
+  ]
+}

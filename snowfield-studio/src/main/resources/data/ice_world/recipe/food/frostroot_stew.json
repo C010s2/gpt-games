@@ -1,0 +1,18 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "food",
+  "ingredients": [
+    {
+      "item": "minecraft:bowl"
+    },
+    {
+      "item": "ice_world:frostroot"
+    },
+    {
+      "tag": "ice_world:cooked_meat"
+    }
+  ],
+  "result": {
+    "id": "ice_world:frostroot_stew"
+  }
+}

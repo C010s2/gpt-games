@@ -1,0 +1,17 @@
+{
+  "type": "minecraft:crafting_shaped",
+  "category": "building",
+  "pattern": [
+    "###",
+    "###",
+    "###"
+  ],
+  "key": {
+    "#": {
+      "item": "ice_world:raw_ember"
+    }
+  },
+  "result": {
+    "id": "ice_world:raw_ember_block"
+  }
+}

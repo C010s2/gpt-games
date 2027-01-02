@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:campfire_cooking",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_rhino"
+  },
+  "result": {
+    "id": "ice_world:cooked_rhino"
+  },
+  "experience": 0.35,
+  "cookingtime": 600
+}

@@ -1,0 +1,7 @@
+{
+  "parent": "minecraft:block/cube_column",
+  "textures": {
+    "end": "ice_world:block/rune_pillar_top",
+    "side": "ice_world:block/rune_pillar"
+  }
+}

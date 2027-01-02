@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:crag_pickaxe",
+    "ice_world:sunsteel_pickaxe",
+    "ice_world:boreal_pickaxe",
+    "ice_world:ember_pickaxe",
+    "ice_world:lunar_pickaxe",
+    "ice_world:seismic_maul"
+  ]
+}

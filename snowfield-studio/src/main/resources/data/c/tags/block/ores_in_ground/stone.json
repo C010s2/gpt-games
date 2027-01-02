@@ -1,0 +1,11 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:crag_ore",
+    "ice_world:sunsteel_ore",
+    "ice_world:boreal_ore",
+    "ice_world:lunar_ore",
+    "ice_world:ember_ore",
+    "ice_world:star_ice_ore"
+  ]
+}

@@ -1,0 +1,29 @@
+{
+  "display": {
+    "icon": {
+      "id": "ice_world:troll_tusk"
+    },
+    "title": {
+      "translate": "adv.ice_world.troll_tusk"
+    },
+    "description": {
+      "translate": "adv.ice_world.troll_tusk.desc"
+    },
+    "frame": "task"
+  },
+  "criteria": {
+    "obtain": {
+      "trigger": "minecraft:inventory_changed",
+      "conditions": {
+        "items": [
+          {
+            "items": [
+              "ice_world:troll_tusk"
+            ]
+          }
+        ]
+      }
+    }
+  },
+  "parent": "ice_world:journey/star_ice"
+}

@@ -1,0 +1,7 @@
+{
+  "variants": {
+    "": {
+      "model": "ice_world:block/mirror_web"
+    }
+  }
+}

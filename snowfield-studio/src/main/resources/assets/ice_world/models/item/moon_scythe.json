@@ -1,0 +1,54 @@
+{
+  "inlay": [
+    [
+      10,
+      2,
+      2
+    ],
+    [
+      11,
+      2,
+      2
+    ],
+    [
+      7,
+      3,
+      2
+    ],
+    [
+      10,
+      3,
+      3
+    ],
+    [
+      12,
+      3,
+      2
+    ],
+    [
+      9,
+      4,
+      2
+    ],
+    [
+      10,
+      4,
+      3
+    ],
+    [
+      12,
+      4,
+      2
+    ],
+    [
+      11,
+      5,
+      2
+    ]
+  ],
+  "loader": "ice_world:pixel_item",
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "ice_world:item/moon_scythe"
+  }
+}

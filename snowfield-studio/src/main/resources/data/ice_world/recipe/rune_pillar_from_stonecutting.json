@@ -1,0 +1,10 @@
+{
+  "type": "minecraft:stonecutting",
+  "count": 1,
+  "ingredient": {
+    "item": "ice_world:froststone"
+  },
+  "result": {
+    "id": "ice_world:rune_pillar"
+  }
+}

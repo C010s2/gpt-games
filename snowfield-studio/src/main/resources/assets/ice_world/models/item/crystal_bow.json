@@ -1,0 +1,112 @@
+{
+  "inlay": [
+    [
+      5,
+      1,
+      3
+    ],
+    [
+      10,
+      1,
+      3
+    ],
+    [
+      11,
+      1,
+      3
+    ],
+    [
+      7,
+      2,
+      3
+    ],
+    [
+      5,
+      3,
+      2
+    ],
+    [
+      6,
+      3,
+      2
+    ],
+    [
+      7,
+      3,
+      3
+    ],
+    [
+      9,
+      3,
+      2
+    ],
+    [
+      13,
+      3,
+      2
+    ],
+    [
+      1,
+      5,
+      3
+    ],
+    [
+      3,
+      5,
+      2
+    ],
+    [
+      3,
+      6,
+      2
+    ],
+    [
+      4,
+      6,
+      2
+    ],
+    [
+      3,
+      7,
+      3
+    ],
+    [
+      3,
+      9,
+      2
+    ],
+    [
+      3,
+      13,
+      2
+    ]
+  ],
+  "loader": "ice_world:pixel_item",
+  "parent": "minecraft:item/bow",
+  "textures": {
+    "layer0": "ice_world:item/crystal_bow"
+  },
+  "overrides": [
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0
+      },
+      "model": "ice_world:item/crystal_bow_0"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.65
+      },
+      "model": "ice_world:item/crystal_bow_1"
+    },
+    {
+      "predicate": {
+        "pulling": 1,
+        "pull": 0.9
+      },
+      "model": "ice_world:item/crystal_bow_2"
+    }
+  ]
+}

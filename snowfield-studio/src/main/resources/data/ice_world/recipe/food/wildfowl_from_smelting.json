@@ -1,0 +1,12 @@
+{
+  "type": "minecraft:smelting",
+  "category": "food",
+  "ingredient": {
+    "item": "ice_world:raw_wildfowl"
+  },
+  "result": {
+    "id": "ice_world:cooked_wildfowl"
+  },
+  "experience": 0.35,
+  "cookingtime": 200
+}

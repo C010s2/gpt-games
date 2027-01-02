@@ -1,0 +1,8 @@
+{
+  "replace": false,
+  "values": [
+    "#c:ingots/crag",
+    "#c:ingots/sunsteel",
+    "#c:ingots/ember"
+  ]
+}

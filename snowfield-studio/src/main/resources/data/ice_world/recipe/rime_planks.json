@@ -1,0 +1,14 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "building",
+  "group": "planks",
+  "ingredients": [
+    {
+      "tag": "ice_world:rime_logs"
+    }
+  ],
+  "result": {
+    "count": 4,
+    "id": "ice_world:rime_planks"
+  }
+}

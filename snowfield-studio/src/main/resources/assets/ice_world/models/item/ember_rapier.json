@@ -1,0 +1,39 @@
+{
+  "inlay": [
+    [
+      3,
+      8,
+      3
+    ],
+    [
+      7,
+      8,
+      3
+    ],
+    [
+      6,
+      9,
+      3
+    ],
+    [
+      3,
+      10,
+      3
+    ],
+    [
+      5,
+      11,
+      2
+    ],
+    [
+      6,
+      12,
+      3
+    ]
+  ],
+  "loader": "ice_world:pixel_item",
+  "parent": "minecraft:item/handheld",
+  "textures": {
+    "layer0": "ice_world:item/ember_rapier"
+  }
+}

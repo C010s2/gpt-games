@@ -1,0 +1,13 @@
+{
+  "type": "minecraft:crafting_shapeless",
+  "category": "misc",
+  "ingredients": [
+    {
+      "item": "ice_world:star_ice_block"
+    }
+  ],
+  "result": {
+    "count": 9,
+    "id": "ice_world:star_ice"
+  }
+}

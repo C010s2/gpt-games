@@ -1,0 +1,14 @@
+{
+  "replace": false,
+  "values": [
+    "ice_world:crag_sword",
+    "ice_world:sunsteel_sword",
+    "ice_world:boreal_sword",
+    "ice_world:ember_sword",
+    "ice_world:lunar_sword",
+    "ice_world:dawn_saber",
+    "ice_world:millennial_ice_sword",
+    "ice_world:ember_rapier",
+    "ice_world:eclipse_dagger"
+  ]
+}
