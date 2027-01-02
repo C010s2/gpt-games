@@ -8,7 +8,6 @@ import net.minecraft.network.syncher.EntityDataAccessor;
 import net.minecraft.network.syncher.EntityDataSerializers;
 import net.minecraft.network.syncher.SynchedEntityData;
 import net.minecraft.server.level.ServerLevel;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.SoundEvents;
 import net.minecraft.tags.DamageTypeTags;
 import net.minecraft.util.Mth;
@@ -37,6 +36,8 @@ public abstract class IceBoss extends Monster {
     private static final EntityDataAccessor<Integer> SCENE =
             SynchedEntityData.defineId(IceBoss.class, EntityDataSerializers.INT);
     private boolean introduced;
+    private final Retaliation retaliation=new Retaliation(this);
+    private final CourtPatrol patrol=new CourtPatrol(this);
 
     private final GiantPart[] parts;
     private BlockPos hall;
@@ -44,6 +45,7 @@ public abstract class IceBoss extends Monster {
     protected IceBoss(EntityType<? extends Monster> type, Level level, int xp, boolean giant) {
         super(type, level);
         this.xpReward = xp;
+        targetSelector.addGoal(0,retaliation);
         setPersistenceRequired();
         parts = giant ? new GiantPart[]{new GiantPart(this)} : new GiantPart[0];
         if (giant) setId(ENTITY_COUNTER.getAndAdd(1 + parts.length) + 1);
@@ -92,6 +94,7 @@ public abstract class IceBoss extends Monster {
 
     @Override public void onAddedToLevel() {
         super.onAddedToLevel();
+        patrol.anchor(position());
         beginArrival();
     }
 
@@ -106,6 +109,10 @@ public abstract class IceBoss extends Monster {
     }
 
     private final CourtAvatars avatar = new CourtAvatars();
+
+    protected final void patrol(double vertical) {
+        if(!inArrival() && isAlive() && !isNoAi())patrol.step(vertical);
+    }
 
     protected final Vec3 hallCenter() {
         return hall == null ? null : Vec3.atBottomCenterOf(hall).add(0,.08,0);
@@ -280,12 +287,25 @@ public abstract class IceBoss extends Monster {
         return player.isAlive() && !player.isCreative() && !player.isSpectator();
     }
 
-    protected final List<ServerPlayer> nearby(Vec3 center, double radius, double vertical) {
-        return serverLevel().getPlayers(p -> vulnerable(p) && Math.abs(p.getY() - center.y) <= vertical
-                && p.position().subtract(center).horizontalDistanceSqr() <= radius * radius);
+    @Override public boolean hurt(DamageSource source,float amount) {
+        boolean accepted=super.hurt(source,amount);
+        if(accepted && amount>0)noticeAttack(source);
+        return accepted;
     }
 
-    protected final boolean hit(Player player, float damage, int chillTicks, double push, double lift) {
+    protected final void noticeAttack(DamageSource source) {
+        retaliation.remember(source);
+    }
+
+    public final boolean combatant(LivingEntity foe) {
+        return retaliation.combatant(foe);
+    }
+
+    protected final List<LivingEntity> nearby(Vec3 center, double radius, double vertical) {
+        return retaliation.nearby(center,radius,vertical);
+    }
+
+    protected final boolean hit(LivingEntity player, float damage, int chillTicks, double push, double lift) {
         if (!player.hurt(damageSources().mobAttack(this), damage)) return false;
         if (chillTicks > 0) player.addEffect(new MobEffectInstance(Bosses.FROSTBITE, chillTicks), this);
         if (push != 0 || lift != 0) {

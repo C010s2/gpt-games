@@ -43,7 +43,9 @@ public final class FrostOrb extends ThrowableItemProjectile {
 
     @Override
     protected boolean canHitEntity(Entity target) {
-        return !(target instanceof IceBoss) && !(target instanceof GiantPart) && super.canHitEntity(target);
+        if(target instanceof GiantPart)return false;
+        if(target instanceof LivingEntity living && getOwner() instanceof IceBoss boss && !boss.combatant(living))return false;
+        return super.canHitEntity(target);
     }
 
     @Override
@@ -75,7 +77,10 @@ public final class FrostOrb extends ThrowableItemProjectile {
         // Explicit 9 x 9 footprint. A vanilla explosion would be radial, would
         // scale its reach by twice the power and could damage the arena.
         var blast = damageSources().explosion(this, getOwner());
-        for (var player : level.getPlayers(IceBoss::vulnerable)) {
+        // Use the diagonal to get candidates, then test the original square footprint below.
+        var victims=getOwner() instanceof IceBoss boss ? boss.nearby(at,half*Math.sqrt(2),half)
+                : new java.util.ArrayList<LivingEntity>(level.getPlayers(IceBoss::vulnerable));
+        for (var player : victims) {
             Vec3 d = player.position().subtract(at);
             if (Math.abs(d.x) > half || Math.abs(d.z) > half || Math.abs(d.y) > half) continue;
             if (!player.hurt(blast, boulder ? 10f : 6f)) continue;

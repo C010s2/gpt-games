@@ -60,9 +60,9 @@ public final class IceEmperor extends IceBoss {
         if (arrowTicks > 0) arrowTicks--;
         LivingEntity target = getTarget();
         if (target == null || !target.isAlive()) {
-            getNavigation().stop();
             equip(true);
             pose(IDLE);
+            patrol(getDeltaMovement().y);
             return;
         }
 

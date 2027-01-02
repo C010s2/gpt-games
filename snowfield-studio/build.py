@@ -47,7 +47,7 @@ def build():
     (out/'compile.log').write_bytes(result.stdout)
     if result.returncode:
         print(result.stdout.decode('utf8','replace')[-300:]);sys.exit(result.returncode)
-    jar=out/'snowfield-studio-2.0.0-neoforge-1.21.1.jar'
+    jar=out/'snowfield-studio-2.0.1-neoforge-1.21.1.jar'
     with zipfile.ZipFile(jar,'w',compression=zipfile.ZIP_DEFLATED) as z:
         for tree in [classes,Path('src/main/resources')]:
             for p in sorted(tree.rglob('*')):

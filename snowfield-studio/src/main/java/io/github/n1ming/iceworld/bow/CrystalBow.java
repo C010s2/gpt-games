@@ -128,6 +128,12 @@ public final class CrystalBow extends BowItem {
         if (!(e.getProjectile() instanceof AbstractArrow arrow) || !(arrow.level() instanceof ServerLevel level)
                 || !arrow.getPersistentData().getBoolean(MARK) || arrow.getPersistentData().getBoolean(BURST)
                 || e.getRayTraceResult().getType()==HitResult.Type.MISS) return;
+        if(arrow.getOwner() instanceof io.github.n1ming.iceworld.boss.IceEmperor emperor
+                && e.getRayTraceResult() instanceof EntityHitResult hit
+                && hit.getEntity() instanceof LivingEntity mob && !emperor.combatant(mob)){
+            e.setCanceled(true);
+            return;
+        }
         arrow.getPersistentData().putBoolean(BURST,true);
         Vec3 at=e.getRayTraceResult().getLocation();
         boolean full=arrow.isCritArrow() && arrow.getOwner() instanceof Player;

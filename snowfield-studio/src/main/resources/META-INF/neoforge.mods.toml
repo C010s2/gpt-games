@@ -3,7 +3,7 @@ loaderVersion="[4,)"
 license="All Rights Reserved"
 [[mods]]
 modId="ice_world"
-version="2.0.0"
+version="2.0.1"
 displayName="Snowfield Studio"
 description="The frozen courts of Elowen"
 [[dependencies.ice_world]]

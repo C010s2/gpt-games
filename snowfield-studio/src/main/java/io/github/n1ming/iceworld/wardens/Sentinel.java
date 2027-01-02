@@ -3,7 +3,6 @@ package io.github.n1ming.iceworld.wardens;
 import io.github.n1ming.iceworld.boss.*;
 import net.minecraft.core.particles.*;
 import net.minecraft.network.syncher.*;
-import net.minecraft.server.level.ServerPlayer;
 import net.minecraft.sounds.*;
 import net.minecraft.world.effect.*;
 import net.minecraft.world.entity.*;
@@ -110,7 +109,18 @@ public final class Sentinel extends IceBoss {
         int time=castClock();
         if(time>0){halt();return;}
         var target=getTarget();
-        if(target==null||!target.isAlive()||!hasLineOfSight(target)){halt();return;}
+        if(target==null||!target.isAlive()){
+            if(time<0){halt();return;}
+            pose(IDLE);
+            patrol(getDeltaMovement().y);
+            return;
+        }
+        if(!hasLineOfSight(target)){
+            if(time<0){halt();return;}
+            if(tickCount%12==0)getNavigation().moveTo(target,1.05);
+            return;
+        }
+        getNavigation().stop();
         face(target);
         Vec3 toward=target.position().subtract(position()).multiply(1,0,1);
         if(toward.length()>(kind==2?7:5) && time>=0) {
@@ -199,7 +209,7 @@ public final class Sentinel extends IceBoss {
         playSound(cue(kind,true),3,.72f+.1f*(id%4));
         if(id==5)playSound(SoundEvents.WARDEN_SONIC_BOOM,3,.72f);
         boolean enraged=getHealth()<getMaxHealth()*.5;
-        for(ServerPlayer p:nearby(position(),42,11)){
+        for(LivingEntity p:nearby(position(),42,11)){
             if(!hasLineOfSight(p)||zones.stream().noneMatch(z->z.contains(p.position())))continue;
             if(id==5 && p.getY()>getY()+.51)continue;
             if(!hit(p,DAMAGE[id]+(enraged?1:0),0,id==6||id==14?-.95:id==2?1.2:.14,id==1||id==4?.61:.15))continue;

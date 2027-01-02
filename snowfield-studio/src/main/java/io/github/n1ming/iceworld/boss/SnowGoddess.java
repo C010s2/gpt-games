@@ -173,6 +173,9 @@ public final class SnowGoddess extends IceBoss {
 
     @Override
     public boolean hurt(DamageSource source, float amount) {
+        // Blocked arrows still reveal the shooter. Keep the shield and the ascension invulnerability intact.
+        if(!transforming() && (shielded() || !divine() && (source.is(DamageTypeTags.IS_PROJECTILE)
+                || source.getDirectEntity() instanceof Projectile)))noticeAttack(source);
         if (shielded() && !source.is(DamageTypes.GENERIC_KILL)) {
             if(!level().isClientSide && shieldFlash()<5) {
                 entityData.set(SHIELD_FLASH,7);
@@ -343,7 +346,11 @@ public final class SnowGoddess extends IceBoss {
         if(floor!=null)hoverBase=floor.y+.56;
         else if(target!=null)hoverBase=target.getY()+.56;
         double dy=Mth.clamp((hoverBase+.18*Math.sin(tickCount*.15)-getY())*.32,-.27,.25);
-        if(target==null){setDeltaMovement(0,dy,0);return;}
+        if(target==null){
+            if(staffTicks()>=0)setDeltaMovement(0,dy,0);
+            else patrol(dy);
+            return;
+        }
         Vec3 diff=target.position().subtract(position()).multiply(1,0,1);
         double d=diff.length(),beat=tickCount%72;
         double speed=awakened?(eclipse()?.61:.48):.285;
@@ -366,7 +373,7 @@ public final class SnowGoddess extends IceBoss {
         Vec3 origin=new Vec3(getX(),floor==null?target.getY():floor.y,getZ());
         var spell=Spell.at(index);
         var plan=DivineCast.plan(spell,origin,target.position(),nearby(origin,44,14).stream().limit(8)
-                .map(ServerPlayer::position).toList(),eclipse(),floor==null?origin:floor);
+                .map(LivingEntity::position).toList(),eclipse(),floor==null?origin:floor);
         setDeltaMovement(Vec3.ZERO);
         struck.clear();
         entityData.set(CLOCK,0);
@@ -383,7 +390,7 @@ public final class SnowGoddess extends IceBoss {
             addEffect(new MobEffectInstance(MobEffects.DAMAGE_RESISTANCE,plan.windup(),0));
         if(spell==Spell.ECLIPSE)for(var player:nearby(origin,45,14)){
             player.addEffect(new MobEffectInstance(MobEffects.MOVEMENT_SPEED,55,1),this);
-            player.displayClientMessage(Component.translatable("skill.ice_world.refuge"),true);
+            if(player instanceof ServerPlayer p)p.displayClientMessage(Component.translatable("skill.ice_world.refuge"),true);
         }
         playSound(switch(spell){
             case LANCES, PINIONS, FISSURE, SPOKES -> SoundEvents.TRIDENT_THUNDER.value();
@@ -473,7 +480,7 @@ public final class SnowGoddess extends IceBoss {
         }
     }
 
-    private void impact(Spell spell,ServerPlayer player){
+    private void impact(Spell spell,LivingEntity player){
         double knock=switch(spell){
             case TEMPEST -> 1.3;
             case AVALANCHE,PINIONS -> .84;

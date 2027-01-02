@@ -46,6 +46,7 @@ public final class FrostTroll extends IceBoss {
             pose(IDLE);
             windup = 0;
             swingRecovery = 0;
+            patrol(getDeltaMovement().y);
             return;
         }
         face(target);

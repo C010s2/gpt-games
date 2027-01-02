@@ -1,12 +1,20 @@
-# 雪原 · Snowfield Studio 2.0.0
+# 雪原 · Snowfield Studio 2.0.1
 
 Minecraft Java 1.21.1 · NeoForge 21.1.228 · JDK 21 · 单人测试版
 
-[下载 JAR](https://github.com/C010s2/gpt-games/releases/download/snowfield-studio-v2.0.0/snowfield-studio-2.0.0-neoforge-1.21.1.jar)　[测试记录](tests/README.md)　[原 Forge 1.20.1 工程](../snowfield)
+[下载 JAR](https://github.com/C010s2/gpt-games/releases/download/snowfield-studio-v2.0.1/snowfield-studio-2.0.1-neoforge-1.21.1.jar)　[测试记录](tests/README.md)　[原 Forge 1.20.1 工程](../snowfield)
 
 ![雪原七位首领的实机合照](docs/court.png)
 
 这张合照在隔离测试场中拍摄。正常游玩时，七位首领分别由各自宫殿深处的仪式唤醒。
+
+## 2.0.1 · 领地巡游与反击
+
+出场动画结束后，即使附近只有创造或旁观模式玩家，七位首领也会在已加载的领地内活动。巨魔缓步巡场，帝王转身巡视，冰神沿弧线悬浮，四位宫殿守卫各有自己的巡游速度和停留节奏。出场、变身和施法时优先完成当前动作。
+
+生物攻击首领后，首领会优先锁定最近出手的攻击者。箭矢按射手追踪，冰神一阶段仍免疫弹射物。范围技能可以命中已参与战斗的生物，路过的动物不会因为站在攻击者身旁就被选作反击对象。攻击者死亡、离开有效范围、持续隐蔽或仇恨到期后，首领会重新寻敌或恢复巡游。原有的生存模式玩家主动索敌保留。
+
+从 2.0.0 更新时，退出游戏并替换原雪原 JAR。前置版本不变，同一个实例只保留一个启用的雪原版本。
 
 ## 安装
 
@@ -56,6 +64,6 @@ python build.py
 python tools/verify.py
 ```
 
-产物在 `build/snowfield-studio-2.0.0-neoforge-1.21.1.jar`。重新生成 GLB 另需 NumPy。
+产物在 `build/snowfield-studio-2.0.1-neoforge-1.21.1.jar`。重新生成 GLB 另需 NumPy。
 
 ![冰神陨落演出的尾声](docs/finale.png)

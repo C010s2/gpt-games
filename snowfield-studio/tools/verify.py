@@ -2,7 +2,7 @@
 import hashlib,json,re,sys,zipfile,gzip
 from pathlib import Path
 base=Path(__file__).resolve().parents[1]
-jar,=(base/'build').glob('snowfield-studio-*.jar')
+jar=base/'build/snowfield-studio-2.0.1-neoforge-1.21.1.jar'
 with zipfile.ZipFile(jar) as z:
     keys=set(z.namelist())
     assert len(keys)==len(z.namelist()) and z.testzip() is None
@@ -30,7 +30,7 @@ with zipfile.ZipFile(jar) as z:
     assert sum(k.startswith('data/ice_world/worldgen/structure/') for k in keys)==7
 print('Verified 9 prefabs, 30 clips, 7 structures and 244 recipes')
 if len(sys.argv)>1:
-    fight,world=(Path(p).read_text(encoding='utf8') for p in sys.argv[1:])
+    fight,world=(Path(p).read_text(encoding='utf8') for p in sys.argv[1:3])
     for log in fight,world:
         assert not re.search('/(ERROR|FATAL)]',log)
         assert 'SNOW_TEST Done' in log
@@ -41,4 +41,17 @@ if len(sys.argv)>1:
     assert world.count('SNOW_TEST Structure ')==7
     assert 'Thawed -> ice_world:raw_alpaca' in world and 'Registered living types: 61' in world
     print('Both isolated runs passed')
+if len(sys.argv)>3:
+    behavior=Path(sys.argv[3]).read_text(encoding='utf8')
+    assert 'PATROL FAIL' not in behavior
+    assert 'PATROL finished failures=0 strides=7' in behavior
+    for boss in ('frost_troll','ice_emperor','snow_goddess','cinder_wyrm','bell_warden','thorn_matron','prism_weaver'):
+        distance=re.search(r'PATROL distance '+boss+r' ([\d.]+)',behavior)
+        assert distance and float(distance[1])>2.5,boss
+        strikes=[int(x) for x in re.findall(r'PATROL counter '+boss+r' tick=(\d+)',behavior)]
+        assert any(281<=t<460 for t in strikes),boss
+        assert any(580<=t<770 for t in strikes),boss
+        if boss=='snow_goddess':assert any(1020<=t<1210 for t in strikes)
+        if boss=='ice_emperor':assert any(1240<=t<1255 for t in strikes)
+    print('Server patrol, counter damage, retargeting and seven client stride clips verified')
 print(hashlib.sha256(jar.read_bytes()).hexdigest(),jar.name)
